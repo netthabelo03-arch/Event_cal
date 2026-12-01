@@ -179,8 +179,7 @@ export async function renderDiscover({ session }) {
   }
 
   const [stage, trending, browse] = await Promise.all([spotlightSection(liveEvents), trendingSection(liveEvents, admin === true), categorySections(liveEvents)]);
-  const content = [
-    topBar({ profile, session, admin }),
+  const events = [
     ...(stage ? [stage] : []),
     // Categories first, above "Never miss what's on".
     browse.bar,
@@ -195,41 +194,96 @@ export async function renderDiscover({ session }) {
     ...(trending ? [trending] : []),
     browse.rows,
   ];
+  const hosts = liveEvents.length > 0
+    ? section('Popular hosts', hostsFrom(liveEvents).slice(0, 12).map(hostCard))
+    : ((sample) => section(sample.title, sample.items.map((item) => sampleCard('host', item))))(SAMPLE_SECTIONS.find((item) => item.kind === 'host'));
 
-  if (liveEvents.length > 0) {
-    content.push(section('Popular hosts', hostsFrom(liveEvents).slice(0, 12).map(hostCard)));
-  } else {
-    const hosts = SAMPLE_SECTIONS.find((sample) => sample.kind === 'host');
-    content.push(section(hosts.title, hosts.items.map((item) => sampleCard('host', item))));
-  }
-  // New music: real tracks once artists have posted, a sample until then.
+  // New music and Artists: real tracks once artists have posted, a sample until then.
   let tracks = [];
   try {
     tracks = await listLiveTracks();
   } catch {
     tracks = [];
   }
+  const music = [];
   if (tracks.length > 0) {
     const cards = await Promise.all(tracks.map(trackCard));
     const row = section('New music', cards.map((card) => card.node));
     setTimeout(() => startPreviews(row, cards.map((card) => card.video)), 0);
-    content.push(row);
-    content.push(section('Artists', artistsFrom(tracks).slice(0, 12).map(artistCard)));
+    music.push(row, section('Artists', artistsFrom(tracks).slice(0, 12).map(artistCard)));
   } else {
-    const music = SAMPLE_SECTIONS.find((sample) => sample.kind === 'artist');
-    content.push(el('p', { class: 'notice', text: 'The music below is a sample until artists post their first tracks.' }));
-    content.push(section(music.title, music.items.map((item) => sampleCard('artist', item))));
+    const sample = SAMPLE_SECTIONS.find((item) => item.kind === 'artist');
+    music.push(
+      el('p', { class: 'notice', text: 'The music below is a sample until artists post their first tracks.' }),
+      section(sample.title, sample.items.map((item) => sampleCard('artist', item))),
+    );
   }
 
+  let roleLink = null;
   if (profile?.role === 'host') {
-    content.push(el('p', { class: 'link-row' }, ['You are signed in as a Host. ', linkTo('#/new-event', 'Promote an event')]));
+    roleLink = el('p', { class: 'link-row' }, ['You are signed in as a Host. ', linkTo('#/new-event', 'Promote an event')]);
   } else if (profile?.role === 'artist') {
-    content.push(el('p', { class: 'link-row' }, ['You are signed in as an Artist. ', linkTo('#/new-track', 'Post your music')]));
+    roleLink = el('p', { class: 'link-row' }, ['You are signed in as an Artist. ', linkTo('#/new-track', 'Post your music')]);
   } else if (profile) {
     // Everyone starts as a Goer; this is the way to become a Host or an Artist.
-    content.push(el('p', { class: 'link-row' }, ['Hosting an event or making music? ', linkTo('#/profile', 'Switch to Host or Artist')]));
+    roleLink = el('p', { class: 'link-row' }, ['Hosting an event or making music? ', linkTo('#/profile', 'Switch to Host or Artist')]);
   }
 
-  content.push(legalLinks());
-  return content;
+  // Signed out: one page, with New music and Artists right under the events.
+  if (!session) {
+    return [topBar({ profile, session, admin }), ...events, ...music, hosts, legalLinks()];
+  }
+
+  // Signed in: Events | Music at the top. Each side shows only its own things, with the same cards.
+  const eventsView = el('div', { class: 'discover-view' }, [...events, hosts, ...(profile?.role !== 'artist' && roleLink ? [roleLink] : [])]);
+  const musicView = el('div', { class: 'discover-view' }, [...music, ...(profile?.role === 'artist' && roleLink ? [roleLink] : [])]);
+  let side = discoverSide(storedSide());
+  const tabs = DISCOVER_SIDES.map((option) => {
+    const tab = el('button', { type: 'button', role: 'tab', class: 'discover-switch__tab', id: `discover-tab-${option.id}`, text: option.name });
+    tab.addEventListener('click', () => show(option.id));
+    return tab;
+  });
+  function show(next) {
+    side = discoverSide(next);
+    tabs.forEach((tab, index) => {
+      const on = DISCOVER_SIDES[index].id === side;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+    });
+    eventsView.hidden = side !== 'events';
+    musicView.hidden = side !== 'music';
+    rememberSide(side);
+  }
+  const switcher = el('div', { class: 'discover-switch', role: 'tablist', 'aria-label': 'Discover' }, tabs);
+  show(side);
+  return [topBar({ profile, session, admin }), switcher, eventsView, musicView, legalLinks()];
+}
+
+/** The two sides of Discover for a signed-in person. */
+export const DISCOVER_SIDES = [
+  { id: 'events', name: 'Events' },
+  { id: 'music', name: 'Music' },
+];
+
+/** A known side, Events otherwise. */
+export function discoverSide(value) {
+  return DISCOVER_SIDES.some((option) => option.id === value) ? value : 'events';
+}
+
+const SIDE_KEY = 'plusespot.discover-side';
+
+function storedSide() {
+  try {
+    return localStorage.getItem(SIDE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberSide(side) {
+  try {
+    localStorage.setItem(SIDE_KEY, side);
+  } catch {
+    // Private browsing: the switch still works, it just starts on Events next time.
+  }
 }
