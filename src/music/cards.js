@@ -22,10 +22,10 @@ export async function trackCard(track) {
 }
 
 /** A card for a real artist, from artistsFrom(). */
+/** An artist in the Artists row: a round profile picture with the name underneath. */
 export function artistCard(artist) {
-  return el('a', { class: 'card card--host', href: `#/artist/${artist.id}` }, [
-    el('span', { class: 'card__art', 'aria-hidden': 'true', text: initials(artist.name) || 'A' }),
-    el('span', { class: 'card__title', text: artist.name }),
-    el('span', { class: 'card__meta', text: `${artist.count} ${artist.count === 1 ? 'track' : 'tracks'}` }),
+  return el('a', { class: 'artist-chip', href: `#/artist/${artist.id}` }, [
+    el('span', { class: 'artist-chip__photo', 'aria-hidden': 'true', text: initials(artist.name) || 'A' }),
+    el('span', { class: 'artist-chip__name', text: artist.name }),
   ]);
 }
