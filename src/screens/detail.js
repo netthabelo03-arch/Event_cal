@@ -13,13 +13,15 @@ import { MAX_CLIP_SECONDS } from '../rules/clip.js';
 import { CATEGORIES, formatWhen, formatWhenRange, ticketsOnSale, isEventId, statusOf } from '../events/rules.js';
 import { friendlyAuthError } from '../auth/errors.js';
 import { findSample, initials } from '../sample.js';
-import { getTrack, listArtistTracks } from '../music/api.js';
+import { getTrack, listArtistTracks, listLiveTracks } from '../music/api.js';
 import { currentTrack, playTrack } from '../music/deck.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
+import { followerCount, artistShows, eventLineup } from '../music/social.js';
+import { followButton, followersLabel, showCard } from '../music/socialui.js';
 import { reportPanel } from '../reports/panel.js';
 import { canReport } from '../reports/reports.js';
 import { queueRow } from '../music/cards.js';
-import { genreName, genreTone, playsLabel, popularFirst, mainGenre } from '../music/rules.js';
+import { genreName, genreTone, playsLabel, popularFirst, mainGenre, artistsFrom } from '../music/rules.js';
 import { loadViewer } from '../viewer.js';
 import { topBar } from '../usermenu.js';
 import { el, icon, linkTo, whileBusy } from '../dom.js';
@@ -163,6 +165,19 @@ async function realEvent(id, viewerId, navigate) {
       el('p', { class: 'event-row__meta' }, ['Hosted by ', linkTo(`#/host/${event.host_id}`, event.host_name || 'a host')]),
     ]),
   );
+  // Artists who accepted the Host's invite, each linking to their music.
+  try {
+    const playing = await eventLineup(event.id);
+    if (playing.length > 0) {
+      const artists = artistsFrom(await listLiveTracks(200)).filter((artist) => playing.includes(artist.id));
+      if (artists.length > 0) {
+        const links = artists.flatMap((artist, index) => [...(index > 0 ? [', '] : []), linkTo(`#/artist/${artist.id}`, artist.name)]);
+        parts.push(el('p', { class: 'event-row__meta event-lineup' }, ['Playing: ', ...links]));
+      }
+    }
+  } catch {
+    // No line-up shown; the event still opens.
+  }
   if (event.description) parts.push(el('p', { class: 'detail__text', text: event.description }));
   // Tickets are on sale until the event ends (a festival keeps selling while it runs).
   if (event.status === 'live' && ticketsOnSale(event, Date.now())) {
@@ -219,7 +234,14 @@ async function realTrack(id, viewerId) {
   const about = [el('p', { class: 'event-row__meta', text: playsLabel(track.play_count) })];
   if (track.about) about.push(el('p', { class: 'detail__text', text: track.about }));
   if (canReport(track, track.artist_id, viewerId)) about.push(reportPanel('track', track.id));
-  return [nowPlayingPage(track, { extra, about })];
+  let shows = [];
+  try {
+    shows = await artistShows(track.artist_id);
+  } catch {
+    shows = [];
+  }
+  const live = shows.slice(0, 3).map((event) => showCard(event, track.artist_name || 'the artist'));
+  return [nowPlayingPage(track, { extra, about, viewerId, live })];
 }
 
 /**
@@ -251,14 +273,31 @@ async function realArtist(artistId, viewerId) {
       // Share sheet closed.
     }
   });
+  const meta = el('p', { class: 'artist-hero__meta', text: `${genreName(genre)} · ${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}` });
+  let followers = null;
+  const showMeta = () => {
+    meta.textContent = `${genreName(genre)} · ${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}${followers === null ? '' : ` · ${followersLabel(followers)}`}`;
+  };
+  followerCount(artistId).then((count) => { followers = count; showMeta(); }).catch(() => {});
+  const followNode = followButton(viewerId, artistId, (change) => {
+    if (followers !== null) followers = Math.max(0, followers + change);
+    showMeta();
+  });
   const hero = el('div', { class: 'artist-hero', style: `--artist-tone:${genreTone(genre)}` }, [
     el('span', { class: 'artist-chip__photo artist-hero__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),
     el('h1', { class: 'artist-hero__name', text: name }),
-    el('p', { class: 'artist-hero__meta', text: `${genreName(genre)} · ${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}` }),
-    el('div', { class: 'artist-hero__buttons' }, [play, share]),
+    meta,
+    el('div', { class: 'artist-hero__buttons' }, [...(followNode ? [followNode] : []), play, share]),
   ]);
+  let shows = [];
+  try {
+    shows = await artistShows(artistId);
+  } catch {
+    shows = [];
+  }
   return [
     hero,
+    ...shows.slice(0, 3).map((event) => showCard(event, name)),
     songList('Popular', popular, { numbered: true, meta: (track) => playsLabel(track.play_count), viewerId }),
   ];
 }

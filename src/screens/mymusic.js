@@ -1,6 +1,7 @@
 // My music: an artist's own tracks with their review status, and the way in
 // to posting a new one.
 
+import { invitesCard } from '../music/socialui.js';
 import { listMyTracks } from '../music/api.js';
 import { genreName, playsLabel, formatTime } from '../music/rules.js';
 import { canDispute, checkReason, disputeStatus, disputeErrorMessage, lodgedMessage, hoursLabel, TURNAROUND_HOURS, fileDispute, listMyDisputes } from '../music/disputes.js';
@@ -112,9 +113,10 @@ export async function renderMyMusic({ session }) {
   if (tracks.length === 0) {
     return [...head, el('p', { class: 'lead', text: 'Nothing posted yet. Share a clip of up to 30 seconds of your music.' }), post];
   }
+  const invites = await invitesCard(session.user.id);
   const page = linkTo(`#/artist/${session.user.id}`, 'See your artist page');
   page.className = 'text-link';
   const disputes = await listMyDisputes(session.user.id);
   const rows = tracks.map((track) => trackRow(track, disputes.filter((dispute) => dispute.track_id === track.id)));
-  return [...head, post, page, el('ul', { class: 'event-list' }, rows)];
+  return [...head, post, page, ...(invites ? [invites] : []), el('ul', { class: 'event-list' }, rows)];
 }

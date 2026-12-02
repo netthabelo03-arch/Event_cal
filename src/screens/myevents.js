@@ -1,6 +1,7 @@
 // My events: a host's own events with their review status, and the way in
 // to posting a new one.
 
+import { lineupPanel } from '../music/socialui.js';
 import { listMyEvents, requestEventEnd, latestEndRequest } from '../events/api.js';
 import { addTicketTypes, cancelEvent, eventTakings, getMyPayout, setRefundDays } from '../tickets/api.js';
 import { REFUND_CHOICES, refundPolicyLabel } from '../rules/fees.js';
@@ -343,6 +344,7 @@ function eventRow(event) {
   const upcoming = Date.parse(event.starts_at) > Date.now();
   if (event.status === 'live' || event.status === 'cancelled') lines.push(takingsLine(event));
   if ((event.status === 'live' || event.status === 'in_review') && upcoming) lines.push(refundRulePanel(event));
+  if ((event.status === 'live' || event.status === 'in_review') && !event.cancelled_at && Date.parse(event.ends_at ?? event.starts_at) > Date.now()) lines.push(lineupPanel(event));
   if (event.status === 'live') {
     const view = linkTo(`#/event/${event.id}`, 'View event');
     view.className = 'text-link event-row__link';

@@ -6,6 +6,7 @@ import { currentTrack, upNext, playing, position, toggle, next, previous, seek, 
 import { formatTime, genreName, genreTone } from './rules.js';
 import { queueRow } from './cards.js';
 import { attachBackdrop } from '../events/feed.js';
+import { likeButton } from './socialui.js';
 import { el, icon } from '../dom.js';
 
 const PLAY = '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path>';
@@ -106,9 +107,10 @@ function shareButton(track) {
  * a background coloured from it, the title, the controls, then tabs for what
  * plays next and about the song.
  * @param {object} track the song (already on the deck)
- * @param {{ extra?: HTMLElement[], about?: HTMLElement[] }} parts more for the page and the About tab
+ * @param {{ extra?: HTMLElement[], about?: HTMLElement[], viewerId?: string | null, live?: HTMLElement[] }} parts
+ *   more for the page, the About tab, who is looking (for the heart), and the artist's coming shows
  */
-export function nowPlayingPage(track, { extra = [], about = [] } = {}) {
+export function nowPlayingPage(track, { extra = [], about = [], viewerId = null, live = [] } = {}) {
   const picture = pictureFor('np-picture__video');
   const backdrop = el('canvas', { class: 'np-wash', width: '36', height: '64', 'aria-hidden': 'true' });
   const frame = el('div', { class: 'np-picture' }, picture ? [picture] : []);
@@ -132,6 +134,7 @@ export function nowPlayingPage(track, { extra = [], about = [] } = {}) {
 
   const tabs = [
     { id: 'next', name: 'Up next', body: upNextList() },
+    ...(live.length > 0 ? [{ id: 'live', name: `${track.artist_name || 'Artist'} live`, body: el('div', { class: 'stack' }, live) }] : []),
     { id: 'about', name: 'About', body: el('div', { class: 'stack' }, about) },
   ];
   const tabButtons = tabs.map((tab, index) => {
@@ -154,9 +157,12 @@ export function nowPlayingPage(track, { extra = [], about = [] } = {}) {
       shareButton(track),
     ]),
     frame,
-    el('div', { class: 'np-head' }, [
-      el('h1', { class: 'np-title', text: track.title }),
-      el('p', { class: 'np-by' }, [el('a', { href: `#/artist/${track.artist_id}`, text: track.artist_name || 'An artist' }), ` · ${genreName(track.genre)}`]),
+    el('div', { class: 'np-headline' }, [
+      el('div', { class: 'np-head' }, [
+        el('h1', { class: 'np-title', text: track.title }),
+        el('p', { class: 'np-by' }, [el('a', { href: `#/artist/${track.artist_id}`, text: track.artist_name || 'An artist' }), ` · ${genreName(track.genre)}`]),
+      ]),
+      ...[likeButton(viewerId, track)].filter(Boolean),
     ]),
     progress(),
     controls({ big: true }),
