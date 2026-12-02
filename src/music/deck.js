@@ -267,6 +267,7 @@ export function pictureFor(className) {
   if (!track) return null;
   if (sound && sound.tagName === 'VIDEO') {
     sound.className = `deck__picture ${className}`;
+    fitFrame(sound);
     return sound;
   }
   const video = document.createElement('video');
@@ -278,6 +279,7 @@ export function pictureFor(className) {
   video.crossOrigin = 'anonymous';
   video.preload = 'auto';
   video.setAttribute('aria-hidden', 'true');
+  fitFrame(video);
   // The video's address may still be on its way: take it when it comes.
   const forId = track.id;
   const keepTime = () => {
@@ -288,6 +290,18 @@ export function pictureFor(className) {
   whileShown(video, keepTime);
   setTimeout(keepTime, 0);
   return video;
+}
+
+/**
+ * Whatever frame a video is put in takes the video's own shape (wide, square
+ * or tall), so the whole video shows and nothing is cut off.
+ */
+function fitFrame(video) {
+  const fit = () => {
+    if (video.videoWidth > 0 && video.parentElement) video.parentElement.style.setProperty('--video-ratio', String(video.videoWidth / video.videoHeight));
+  };
+  video.addEventListener('loadedmetadata', fit);
+  setTimeout(fit, 0);
 }
 
 /** Put a borrowed video back out of sight, so leaving a page does not stop the song. */

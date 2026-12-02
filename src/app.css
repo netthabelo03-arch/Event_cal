@@ -430,7 +430,7 @@ body.wide .app { max-width: 1120px; }
 body.wide .clip { max-width: 420px; }
 
 /* Event clips on Discover: the clip fills the picture spot; the playing card is outlined. */
-.card__clip { display: block; object-fit: cover; background: #000; padding: 0; }
+.card__clip { display: block; object-fit: contain; background: #000; padding: 0; } /* the whole clip, never cut */
 .card--playing { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 
 /* Sprint 3: actions under the heading, search button, grids of results. */
@@ -1315,7 +1315,7 @@ body:has(.tabbar:not([hidden])) .app { padding-bottom: calc(88px + env(safe-area
 .np-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 0; background: transparent; color: var(--color-text); }
 .np-icon:hover { background: rgb(255 255 255 / 0.08); }
 .np-picture { --video-ratio: 0.5625; align-self: center; aspect-ratio: var(--video-ratio); width: min(100%, calc(52vh * var(--video-ratio))); width: min(100%, calc(52dvh * var(--video-ratio))); border-radius: var(--radius-card); overflow: hidden; background: #000; box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
-.np-picture video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.np-picture video { display: block; width: 100%; height: 100%; object-fit: contain; }
 .np-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .np-title { margin: 0; font-family: var(--font-heading); font-size: 26px; line-height: 1.2; }
 .np-by { margin: 0; color: var(--color-text-muted); }
@@ -1413,8 +1413,9 @@ button.queue__play { background: transparent; cursor: pointer; }
   .np-panel { position: fixed; z-index: 20; top: 0; right: 0; bottom: 0; width: 320px; box-sizing: border-box; padding: 20px 20px 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; border-left: 1px solid var(--color-line); background: linear-gradient(180deg, #1e1033, #0a0a0a 60%); }
   .np-panel[hidden] { display: none; }
   .np-panel .np-from { text-align: left; }
-  .np-panel__picture { align-self: center; width: 170px; aspect-ratio: 9 / 16; border-radius: 16px; overflow: hidden; background: #000; display: grid; place-items: center; }
-  .np-panel__picture video { width: 100%; height: 100%; object-fit: cover; }
+  /* The frame takes the video's own shape, at most 300px tall and the panel's width. */
+  .np-panel__picture { --video-ratio: 0.5625; align-self: center; aspect-ratio: var(--video-ratio); width: min(100%, calc(300px * var(--video-ratio))); border-radius: 16px; overflow: hidden; background: #000; display: grid; place-items: center; }
+  .np-panel__picture video { width: 100%; height: 100%; object-fit: contain; }
   .np-panel__title { margin: 0; font-family: var(--font-heading); font-size: 20px; font-weight: 700; }
   .np-panel__heading { margin: 8px 0 0; font-size: 14px; }
   .np-panel .queue__art { width: 40px; height: 40px; }

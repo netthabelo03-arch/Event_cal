@@ -46,3 +46,12 @@ test('the music keeps playing between pages: one deck, a player bar, a Now Playi
   const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8');
   assert.match(css, /@media \(min-width: 1280px\) \{\n\s+\/\*[^*]+\*\/\n\s+\.np-panel \{ position: fixed;/, 'the Now Playing panel shows on wide screens');
 });
+
+test('every video shows whole: frames take the video\'s shape, cards never cut the clip', () => {
+  const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8');
+  assert.match(css, /\.card__clip \{ display: block; object-fit: contain;/);
+  assert.match(css, /\.np-panel__picture \{ --video-ratio: 0\.5625; align-self: center; aspect-ratio: var\(--video-ratio\);/);
+  assert.doesNotMatch(css, /\.np-panel__picture video \{[^}]*object-fit: cover/);
+  const deck = readFileSync(new URL('../src/music/deck.js', import.meta.url), 'utf8');
+  assert.match(deck, /function fitFrame\(video\)/);
+});
