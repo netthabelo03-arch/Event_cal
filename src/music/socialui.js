@@ -49,6 +49,12 @@ export function followButton(viewerId, artistId, onChange = () => {}) {
 let likedCache = null;
 let likedFor = null;
 
+/** Forget the liked songs loaded (a different person is using the app now). */
+export function forgetLikes() {
+  likedCache = null;
+  likedFor = null;
+}
+
 /** The songs this person likes, loaded once per visit. */
 export async function myLikes(viewerId) {
   if (!viewerId) return new Set();

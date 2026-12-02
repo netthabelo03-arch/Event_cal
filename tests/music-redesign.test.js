@@ -75,7 +75,13 @@ test('logging out stops the music', () => {
   assert.match(deck, /if \(wasSignedIn && !signedIn\) stopDeck\(\);/);
 });
 
-test('the music stops the moment someone logs out', () => {
+test('a fresh start when the person changes: logged in, logged out, or another account', async () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.match(app, /if \(before !== null && after !== before\) stopDeck\(\);/);
+  assert.match(app, /if \(after !== before\) startFresh\(\);/);
+  const { PERSONAL_LOCAL_KEYS, PERSONAL_SESSION_KEYS } = await import('../src/fresh.js');
+  assert.deepEqual(PERSONAL_LOCAL_KEYS, ['plusespot.recent', 'plusespot.discover-side'], 'quick picks and Discover side cleared');
+  assert.deepEqual(PERSONAL_SESSION_KEYS, ['plusespot.played']);
+  assert.equal(PERSONAL_LOCAL_KEYS.includes('plusespot.guest-songs'), false, 'free songs are not handed out again');
+  const fresh = readFileSync(new URL('../src/fresh.js', import.meta.url), 'utf8');
+  assert.match(fresh, /stopDeck\(\);\n  forgetLikes\(\);/);
 });
