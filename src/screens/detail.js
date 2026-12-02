@@ -288,7 +288,7 @@ async function realArtist(artistId, viewerId) {
   };
   const nameLine = el('h1', { class: 'artist-hero__name', text: name });
   // The tick, and monthly listeners (everyone sees them from 1,000; the artist always).
-  artistBadges([artistId]).then((badges) => {
+  artistBadges([artistId], { fresh: artistId === viewerId }).then((badges) => {
     const badge = badges.get(artistId);
     const tick = tickBadge(badge.tick, 26);
     if (tick) nameLine.append(tick);

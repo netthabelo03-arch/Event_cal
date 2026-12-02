@@ -150,7 +150,7 @@ export async function renderMyMusic({ session }) {
   const total = likes ? [...likes.values()].reduce((sum, count) => sum + count, 0) : null;
   const summary = total === null ? [] : [el('p', { class: 'lead my-likes', text: `Your songs have ${likesLabel(total)} in total. Only you see this.` })];
   try {
-    const badge = (await artistBadges([session.user.id])).get(session.user.id);
+    const badge = (await artistBadges([session.user.id], { fresh: true })).get(session.user.id);
     if (badge.listeners !== null) summary.push(listenersPanel(badge));
   } catch {
     // No listener numbers; the page still works.
