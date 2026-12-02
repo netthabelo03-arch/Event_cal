@@ -1,7 +1,7 @@
 // Review queue: an admin watches each submitted clip and approves or rejects
 // the event. Approved events go live in Discover.
 
-import { PLANNED_FEATURES } from '../config.js';
+import { adminTodo } from '../admin/tasks.js';
 import { listReviewQueue, reviewEvent, clipUrl, listEndRequests, decideEndRequest } from '../events/api.js';
 import { listTrackQueue, reviewTrack, audioUrl } from '../music/api.js';
 import { genreName, formatTime, MAX_AUDIO_SECONDS } from '../music/rules.js';
@@ -259,21 +259,6 @@ function extensionCard(request, onDone) {
   return card;
 }
 
-/** Admins only: features built but switched off, with what it takes to switch each on. */
-function plannedFeatures() {
-  return el('section', { class: 'section planned' }, [
-    el('h2', { class: 'section__title', text: 'Planned features' }),
-    el('p', { class: 'event-row__meta', text: 'Built and kept for later. Only Admins see this note.' }),
-    ...PLANNED_FEATURES.map((feature) => el('div', { class: 'notice stack' }, [
-      el('span', { class: 'chip chip--waiting', text: feature.status }),
-      el('h3', { class: 'event-row__title', text: feature.title }),
-      el('p', { class: 'detail__text', text: feature.text }),
-      el('span', { class: 'field__label', text: 'To switch it on' }),
-      el('ol', { class: 'planned__steps' }, feature.steps.map((step) => el('li', { text: step }))),
-    ])),
-  ]);
-}
-
 export async function renderReview({ session }) {
   const { profile, admin } = await loadViewer(session);
   const back = linkTo('#/', 'Back to Discover');
@@ -348,5 +333,5 @@ export async function renderReview({ session }) {
   } catch (error) {
     return [...head, el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) })];
   }
-  return [...head, count, body, plannedFeatures()];
+  return [...head, count, body, await adminTodo(session.user.id)];
 }
