@@ -2,7 +2,7 @@
 // follows the person around (a full player bar along the bottom on a laptop),
 // and the Now Playing panel on the right of a wide laptop screen.
 
-import { currentTrack, upNext, playing, position, toggle, next, previous, seek, hasPrevious, deckProblem, pictureFor, whileShown, playTrack, onDeck } from './deck.js';
+import { currentTrack, upNext, playing, position, toggle, next, previous, seek, hasPrevious, deckProblem, pictureFor, whileShown, playTrack, onDeck, stopDeck } from './deck.js';
 import { formatTime, genreName, genreTone } from './rules.js';
 import { queueRow } from './cards.js';
 import { attachBackdrop } from '../events/feed.js';
@@ -18,6 +18,7 @@ const NEXT = '<path d="M5 4l11 8-11 8z" fill="currentColor" stroke="none"></path
 const PREV = '<path d="M19 4L8 12l11 8z" fill="currentColor" stroke="none"></path><path d="M6 4v16" stroke-width="3"></path>';
 const DOWN = '<path d="M6 9l6 6 6-6"></path>';
 const SHARE = '<path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6"></path>';
+const CLOSE = '<path d="M6 6l12 12M18 6L6 18"></path>';
 const NOTE = '<path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>';
 
 function iconButton(svg, size, className, label, onClick) {
@@ -315,6 +316,7 @@ function fillBar() {
       ]),
     ]),
     controls(),
+    iconButton(CLOSE, 20, 'mini__close', `Stop ${track.title} and close the player`, stopDeck),
     progress(),
   );
 }

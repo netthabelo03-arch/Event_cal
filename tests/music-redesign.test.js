@@ -55,3 +55,10 @@ test('every video shows whole: frames take the video\'s shape, cards never cut t
   const deck = readFileSync(new URL('../src/music/deck.js', import.meta.url), 'utf8');
   assert.match(deck, /function fitFrame\(video\)/);
 });
+
+test('the player bar has an X that stops the song and closes the player', () => {
+  const np = readFileSync(new URL('../src/music/nowplaying.js', import.meta.url), 'utf8');
+  assert.match(np, /iconButton\(CLOSE, 20, 'mini__close', `Stop \$\{track\.title\} and close the player`, stopDeck\)/);
+  const deck = readFileSync(new URL('../src/music/deck.js', import.meta.url), 'utf8');
+  assert.match(deck, /export function stopDeck\(\) \{\n  token \+= 1;\n  stopSound\(\);\n  track = null;/);
+});
