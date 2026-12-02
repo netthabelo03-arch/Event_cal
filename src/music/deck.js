@@ -25,6 +25,11 @@ export function setSignedIn(yes) {
   signedIn = Boolean(yes);
 }
 
+/** Whether someone is logged in (for the player bar). */
+export function isSignedIn() {
+  return signedIn;
+}
+
 const listeners = new Set();
 let host = null;
 let track = null;
