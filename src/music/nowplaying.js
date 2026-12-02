@@ -7,6 +7,8 @@ import { formatTime, genreName, genreTone } from './rules.js';
 import { queueRow } from './cards.js';
 import { attachBackdrop } from '../events/feed.js';
 import { clipUrl } from '../events/api.js';
+import { audioUrl } from './api.js';
+import { recordClipWithSound, shareSeconds } from './shareclip.js';
 import { likeButton } from './socialui.js';
 import { el, icon } from '../dom.js';
 
@@ -92,63 +94,97 @@ export function playNow(song, list, viewerId = null) {
 }
 
 /** The clip's file name: the song's title, letters and spaces only. */
-export function clipFileName(title) {
-  return `${String(title).replace(/[^\w ]+/g, '').trim().replace(/\s+/g, '-') || 'plusespot'}.mp4`;
+export function clipFileName(title, extension = 'mp4') {
+  return `${String(title).replace(/[^\w ]+/g, '').trim().replace(/\s+/g, '-') || 'plusespot'}.${extension}`;
 }
 
 /**
- * Share a song outside plusespot: only its short video clip, plus a link back.
- * The full song is never shared.
+ * Share a song outside plusespot: only its short video, with sound, plus a
+ * link back. The full song is never shared.
  *
- * Phones only open the share menu straight after a tap, so the clip is fetched
- * first (tap Share), and the share menu opens on a second, separate tap
- * ("Share video"). Where a browser cannot share files (most laptops), the
- * button saves the clip instead, to post it anywhere.
+ * Phones only start sound and open the share menu straight after a tap, so
+ * each of those happens on its own tap:
+ * - a song whose video has its own sound: Share (the video loads), then Share video;
+ * - a song with a separate audio file: Share, then Make video with sound (the
+ *   picture and the start of the song are recorded together, as long as the
+ *   clip, at most 30 seconds), then Share video.
+ * Where a browser cannot share files (most laptops), the last button saves the
+ * video instead, to post it anywhere.
  */
 function shareButton(track) {
   const url = `${window.location.origin}${window.location.pathname}#/track/${track.id}`;
   const text = `${track.title} by ${track.artist_name || 'an artist'} on plusespot`;
   const status = el('p', { class: 'share-sheet__status', role: 'status' });
-  const send = el('button', { type: 'button', class: 'button button--primary button--small', text: 'Preparing video…', disabled: '' });
+  const send = el('button', { type: 'button', class: 'button button--primary button--small', text: 'Getting ready…', disabled: '' });
   const copy = el('button', { type: 'button', class: 'button button--quiet button--small', text: 'Copy link' });
   const sheet = el('div', { class: 'share-sheet', hidden: '' }, [
     el('p', { class: 'share-sheet__title', text: 'Share the short video' }),
     el('div', { class: 'confirm-row' }, [send, copy]),
     status,
   ]);
+  const needsSound = Boolean(track.audio_path);
+  const seconds = shareSeconds(track.clip_seconds, track.audio_seconds);
+  // 'idle' → 'loading' → 'record' (songs with an audio file) → 'recording' → 'ready'
+  let step = 'idle';
+  let sources = null;
   let file = null;
-  let loading = null;
   let canShareFile = false;
 
   const say = (words) => { status.textContent = words; };
-  function prepare() {
-    if (loading) return loading;
-    send.disabled = true;
-    send.textContent = 'Preparing video…';
-    say('');
-    loading = clipUrl(track.clip_path)
-      .then((address) => fetch(address))
-      .then((response) => (response.ok ? response.blob() : Promise.reject(new Error(`status ${response.status}`))))
-      .then((blob) => {
-        file = new File([blob], clipFileName(track.title), { type: blob.type || 'video/mp4' });
-        canShareFile = Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
-        send.textContent = canShareFile ? 'Share video' : 'Save video';
-        send.disabled = false;
-      })
-      .catch(() => {
-        loading = null;
-        send.textContent = 'Try again';
-        send.disabled = false;
-        say('The video could not be loaded. Check the connection and try again.');
-      });
-    return loading;
-  }
+  const button = (words, enabled) => {
+    send.textContent = words;
+    send.disabled = !enabled;
+  };
+  const failed = (words) => {
+    step = 'idle';
+    button('Try again', true);
+    say(words);
+  };
+  const ready = (blob) => {
+    file = new File([blob], clipFileName(track.title, blob.type.includes('webm') ? 'webm' : 'mp4'), { type: blob.type || 'video/mp4' });
+    canShareFile = Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+    step = 'ready';
+    button(canShareFile ? 'Share video' : 'Save video', true);
+    say(needsSound ? `Your ${seconds}-second video with sound is ready.` : '');
+  };
 
-  send.addEventListener('click', () => {
-    if (!file) {
-      prepare();
+  function load() {
+    step = 'loading';
+    button('Getting ready…', false);
+    say('');
+    if (needsSound) {
+      Promise.all([clipUrl(track.clip_path), audioUrl(track.audio_path)])
+        .then(([videoSrc, audioSrc]) => {
+          sources = { videoSrc, audioSrc };
+          step = 'record';
+          button('Make video with sound', true);
+          say(`Makes a ${seconds}-second video of the song. It takes about ${seconds} seconds.`);
+        })
+        .catch(() => failed('The song could not be loaded. Check the connection and try again.'));
       return;
     }
+    clipUrl(track.clip_path)
+      .then((address) => fetch(address))
+      .then((response) => (response.ok ? response.blob() : Promise.reject(new Error(`status ${response.status}`))))
+      .then(ready)
+      .catch(() => failed('The video could not be loaded. Check the connection and try again.'));
+  }
+
+  function record() {
+    step = 'recording';
+    button('Adding the sound…', false);
+    say('Keep this page open.');
+    // Straight from the tap: the recording starts the song's sound.
+    recordClipWithSound({
+      ...sources,
+      seconds,
+      onProgress: (left) => button(left > 0 ? `Adding the sound… ${left}s` : 'Finishing…', false),
+    })
+      .then(({ blob }) => ready(blob))
+      .catch(() => failed('This browser could not make the video with sound. Try Copy link, or try in Chrome or Safari on your phone.'));
+  }
+
+  function shareOrSave() {
     if (canShareFile) {
       // Straight from the tap, with nothing awaited before it.
       navigator.share({ files: [file], title: track.title, text: `${text}: ${url}` })
@@ -156,7 +192,7 @@ function shareButton(track) {
         .catch((error) => { if (error?.name !== 'AbortError') say('Sharing did not work on this device. Try Copy link.'); });
       return;
     }
-    // No file sharing here (most laptops): save the clip to post it anywhere.
+    // No file sharing here (most laptops): save the video to post it anywhere.
     const address = URL.createObjectURL(file);
     const save = el('a', { href: address, download: file.name });
     document.body.append(save);
@@ -164,6 +200,12 @@ function shareButton(track) {
     save.remove();
     setTimeout(() => URL.revokeObjectURL(address), 10000);
     say(`Saved ${file.name}. Post it anywhere, with the link to plusespot.`);
+  }
+
+  send.addEventListener('click', () => {
+    if (step === 'ready') shareOrSave();
+    else if (step === 'record') record();
+    else if (step === 'idle') load();
   });
   copy.addEventListener('click', () => {
     navigator.clipboard.writeText(url).then(() => say('Link copied.'), () => say(url));
@@ -172,7 +214,7 @@ function shareButton(track) {
   const toggle = iconButton(SHARE, 22, 'np-icon', `Share ${track.title}`, () => {
     sheet.hidden = !sheet.hidden;
     toggle.setAttribute('aria-expanded', String(!sheet.hidden));
-    if (!sheet.hidden) prepare();
+    if (!sheet.hidden && step === 'idle') load();
   });
   toggle.setAttribute('aria-expanded', 'false');
   toggle.sheet = sheet;
