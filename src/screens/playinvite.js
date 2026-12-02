@@ -2,6 +2,7 @@
 // link a Host sent them (033): the event, and "Yes, I'm playing" or "No". They
 // can correct how their name is spelled. No account needed.
 
+import { GUEST_ARTIST_LINKS } from '../config.js';
 import { guestInvite, answerGuestInvite } from '../music/social.js';
 import { formatWhenRange } from '../events/rules.js';
 import { brand, el, field, whileBusy, linkTo } from '../dom.js';
@@ -9,6 +10,9 @@ import { brand, el, field, whileBusy, linkTo } from '../dom.js';
 const CLOSED = 'This invite link no longer works. The event may have ended or been cancelled, or the Host removed the invite.';
 
 export async function renderPlayInvite({ id }) {
+  if (!GUEST_ARTIST_LINKS) {
+    return [brand(), el('h1', { class: 'title', text: 'Link closed' }), el('p', { class: 'lead', text: CLOSED })];
+  }
   let invite;
   try {
     invite = await guestInvite(id);

@@ -63,3 +63,14 @@ test('music leaves plusespot only as its short clip and a link', () => {
   assert.match(np, /const clip = await fetch\(await clipUrl\(track\.clip_path\)\)/);
   assert.doesNotMatch(np, /audioUrl\(track\.audio_path\)\)\.then\(\(response\)/, 'the full song file is never shared');
 });
+
+test('artist confirmation by link is switched off for now and listed for Admins', async () => {
+  const { GUEST_ARTIST_LINKS, PLANNED_FEATURES } = await import('../src/config.js');
+  assert.equal(GUEST_ARTIST_LINKS, false);
+  assert.match(PLANNED_FEATURES[0].title, /confirm by link/);
+  const ui = readFileSync(new URL('../src/music/socialui.js', import.meta.url), 'utf8');
+  assert.match(ui, /\.\.\.\(GUEST_ARTIST_LINKS \? \[guestPart\(event\)\] : \[\]\),/);
+  const review = readFileSync(new URL('../src/screens/review.js', import.meta.url), 'utf8');
+  assert.match(review, /return \[\.\.\.head, count, body, plannedFeatures\(\)\];/);
+  assert.match(review, /if \(!admin\) return/, 'only Admins reach the note');
+});

@@ -1,5 +1,6 @@
 // The buttons and cards for follows, likes and line-ups.
 
+import { GUEST_ARTIST_LINKS } from '../config.js';
 import { isFollowing, follow, unfollow, likedIds, like, unlike, hostLineup, inviteArtist, removeArtist, myInvites, acceptInvite, hostGuests, inviteGuest, removeGuest, guestLink, whatsappInvite } from './social.js';
 import { listLiveTracks } from './api.js';
 import { artistsFrom } from './rules.js';
@@ -172,7 +173,7 @@ export function lineupPanel(event) {
     list,
     el('div', { class: 'field-pair' }, [choose, invite]),
     problem,
-    guestPart(event),
+    ...(GUEST_ARTIST_LINKS ? [guestPart(event)] : []),
   ]);
 }
 
