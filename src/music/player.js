@@ -26,7 +26,7 @@ function videoMayMove() {
  *   info?: (HTMLElement | string)[],   shown over the video, above the controls
  *   backHref?: string,                 a round back button over the video (shown on phones)
  *   next?: { label: string, go: () => void } | null,   what plays when this ends, and on the Next button
- *   variant?: 'card' | null,           'card': a wide card with the play button on the right (song and artist pages)
+ *   variant?: 'card' | null,           'card': a card shaped like the video itself (song and artist pages)
  * }} track
  * @returns {{ node: HTMLElement, start: () => void }} start() tries to play at once
  */
@@ -138,6 +138,13 @@ export function trackPlayer({ audioSrc, videoSrc, title, seconds = null, info = 
     ...(sound === video ? [] : [sound]),
   ]);
   // The words and controls take their colours from the video behind them.
+  // The card takes the video's own shape, so the video fills it with nothing cut off.
+  if (variant === 'card') {
+    video.addEventListener('loadedmetadata', () => {
+      const ratio = cardRatio(video.videoWidth, video.videoHeight);
+      if (ratio) node.style.setProperty('--video-ratio', ratio);
+    });
+  }
   attachBackdrop(video, backdrop, { colourTarget: node });
   // Leaving the page stops the music.
   const onLeave = () => setTimeout(() => {
@@ -153,4 +160,10 @@ export function trackPlayer({ audioSrc, videoSrc, title, seconds = null, info = 
     // Browsers may refuse sound that starts by itself; then the play button waits for a tap.
     start: () => { sound.play().catch(() => showState()); },
   };
+}
+
+/** The shape of a video as a CSS number (width ÷ height), or null if unknown. */
+export function cardRatio(width, height) {
+  if (!(width > 0) || !(height > 0)) return null;
+  return String(Math.round((width / height) * 10000) / 10000);
 }

@@ -43,3 +43,13 @@ test('on a phone, a bar at the bottom: Discover, Music, Feed, Tickets', () => {
   const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8');
   assert.match(css, /@media \(min-width: 1024px\) \{\n\s+\.tabbar \{ display: none; \}/, 'laptops use the side menu');
 });
+
+test('the song card takes the video\'s own shape', async () => {
+  const { cardRatio } = await import('../src/music/player.js');
+  assert.equal(cardRatio(1080, 1920), '0.5625');
+  assert.equal(cardRatio(1920, 1080), '1.7778');
+  assert.equal(cardRatio(0, 1920), null);
+  const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8');
+  assert.match(css, /\.player--card \{ --video-ratio: 0\.5625; aspect-ratio: var\(--video-ratio\);/);
+  assert.match(css, /\.player--card \.player__video \{ object-fit: cover;/);
+});
