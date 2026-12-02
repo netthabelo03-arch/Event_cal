@@ -8,6 +8,12 @@ import { friendlyAuthError } from './auth/errors.js';
 import { el, icon, brand, whileBusy } from './dom.js';
 
 const CHEVRON = '<path d="M6 9l6 6 6-6"></path>';
+
+/** Discover's two sides in the laptop side menu, each with its own colour (see app.css). */
+export const DISCOVER_LINKS = [
+  { side: 'events', text: 'Events', svg: '<rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path>' },
+  { side: 'music', text: 'Music', svg: '<path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>' },
+];
 const SEARCH = '<circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path>';
 
 function searchButton() {
@@ -133,9 +139,17 @@ function sideMenu({ name, profile, admin }) {
       error.hidden = false;
     }
   }));
-  return el('nav', { class: 'side-menu', 'aria-label': 'Account' }, [
+  // Discover's two sides, each in its own colour (on a phone they are the buttons at the top of Discover).
+  const sides = DISCOVER_LINKS.map(({ side, text, svg }) => el('a', {
+    href: `#/${side}`,
+    class: `side-menu__item side-menu__item--${side}`,
+    'data-side': side,
+    ...(here === `#/${side}` ? { 'aria-current': 'page' } : {}),
+  }, [el('span', { class: 'side-menu__icon', 'aria-hidden': 'true' }, [icon(svg, 18)]), el('span', { text })]));
+  return el('nav', { class: 'side-menu', 'aria-label': 'Menu' }, [
     el('span', { class: 'side-menu__avatar', 'aria-hidden': 'true', text: name.charAt(0).toUpperCase() }),
     el('span', { class: 'side-menu__name', text: name }),
+    el('div', { class: 'side-menu__list side-menu__list--discover', role: 'group', 'aria-label': 'Discover' }, sides),
     el('div', { class: 'side-menu__list' }, [...links, logOut, error]),
   ]);
 }

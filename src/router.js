@@ -33,6 +33,9 @@ export const WIDE_SCREENS = ['discover', 'detail', 'search'];
 /** The feed's sections besides Events, which is the plain "#/feed". */
 export const FEED_SECTIONS = ['music'];
 
+/** Discover's two sides for signed-in people: #/events and #/music. */
+export const DISCOVER_SIDE_IDS = ['events', 'music'];
+
 /** Screens that fill the whole window, edge to edge. */
 export const FULL_SCREENS = ['feed'];
 
@@ -44,6 +47,10 @@ export function parseRoute(hash) {
   const parts = String(hash ?? '').replace(/^#/, '').split('/').filter(Boolean);
   if (parts.length === 1 && NAMED_SCREENS.includes(parts[0])) {
     return { screen: parts[0] };
+  }
+  if (parts.length === 1 && DISCOVER_SIDE_IDS.includes(parts[0])) {
+    // Discover opened on its Events or Music side (signed in).
+    return { screen: 'discover', id: parts[0] };
   }
   if (parts.length === 2 && parts[0] === 'feed' && FEED_SECTIONS.includes(parts[1])) {
     // The feed opened on its Music section.
@@ -89,7 +96,7 @@ export function resolveRoute(route, signedIn) {
 
 /** @returns {string} the address hash for a route */
 export function hashFor(route) {
-  if (route.screen === 'discover') return '#/';
+  if (route.screen === 'discover') return DISCOVER_SIDE_IDS.includes(route.id) ? `#/${route.id}` : '#/';
   if (route.screen === 'detail') return `#/${route.kind}/${route.id}`;
   if (route.screen === 'order') return `#/order/${route.id}`;
   if (route.screen === 'scan') return `#/scan/${route.id}`;

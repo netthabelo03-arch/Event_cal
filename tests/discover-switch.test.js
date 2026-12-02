@@ -22,6 +22,6 @@ test('signed in: Events | Music at the top; each side shows only its own things'
   assert.match(page, /const eventsView = el\('div', \{ class: 'discover-view' \}, \[\.\.\.events, hosts,/);
   assert.match(page, /const musicView = el\('div', \{ class: 'discover-view' \}, \[\.\.\.music,/);
   assert.match(page, /eventsView\.hidden = side !== 'events';\n\s+musicView\.hidden = side !== 'music';/);
-  assert.match(page, /return \[topBar\(\{ profile, session, admin \}\), switcher, eventsView, musicView, legalLinks\(\)\];/);
+  assert.match(page, /return \[bar, switcher, eventsView, musicView, legalLinks\(\)\];/);
   assert.match(page, /localStorage\.setItem\(SIDE_KEY, side\)/, 'the side chosen last is remembered');
 });

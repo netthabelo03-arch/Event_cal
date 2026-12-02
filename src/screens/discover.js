@@ -161,7 +161,7 @@ async function trendingSection(liveEvents, admin) {
   return node;
 }
 
-export async function renderDiscover({ session }) {
+export async function renderDiscover({ session, id = null }) {
   // Both are allowed to fail: browsing must still work without them.
   let eventsFailed = false;
   const [{ profile, admin }, liveEvents] = await Promise.all([
@@ -237,7 +237,8 @@ export async function renderDiscover({ session }) {
   // Signed in: Events | Music at the top. Each side shows only its own things, with the same cards.
   const eventsView = el('div', { class: 'discover-view' }, [...events, hosts, ...(profile?.role !== 'artist' && roleLink ? [roleLink] : [])]);
   const musicView = el('div', { class: 'discover-view' }, [...music, ...(profile?.role === 'artist' && roleLink ? [roleLink] : [])]);
-  let side = discoverSide(storedSide());
+  // #/events or #/music (the side menu on a laptop) wins; otherwise the side used last.
+  let side = discoverSide(id ?? storedSide());
   const tabs = DISCOVER_SIDES.map((option) => {
     const tab = el('button', { type: 'button', role: 'tab', class: 'discover-switch__tab', id: `discover-tab-${option.id}`, text: option.name });
     tab.addEventListener('click', () => show(option.id));
@@ -253,10 +254,20 @@ export async function renderDiscover({ session }) {
     eventsView.hidden = side !== 'events';
     musicView.hidden = side !== 'music';
     rememberSide(side);
+    // The address and the laptop side menu follow the switch.
+    const hash = `#/${side}`;
+    if (location.hash !== hash) history.replaceState(history.state, '', hash);
+    for (const item of document.querySelectorAll('.side-menu__item[data-side]')) {
+      item.toggleAttribute('aria-current', item.dataset.side === side);
+      if (item.dataset.side === side) item.setAttribute('aria-current', 'page');
+    }
   }
   const switcher = el('div', { class: 'discover-switch', role: 'tablist', 'aria-label': 'Discover' }, tabs);
+  const bar = topBar({ profile, session, admin });
   show(side);
-  return [topBar({ profile, session, admin }), switcher, eventsView, musicView, legalLinks()];
+  // The side menu is on the page only once returned, so mark it again then.
+  setTimeout(() => show(side), 0);
+  return [bar, switcher, eventsView, musicView, legalLinks()];
 }
 
 /** The two sides of Discover for a signed-in person. */
