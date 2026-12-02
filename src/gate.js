@@ -70,3 +70,29 @@ export function guestMayPlay(played, songId, free = FREE_SONGS) {
   if (played.length >= free) return { allowed: false, played };
   return { allowed: true, played: [...played, songId] };
 }
+
+const GUEST_KEY = 'plusespot.guest-songs';
+
+/**
+ * For a signed-out person about to hear a song, anywhere on the site (the
+ * player or the Feed): true if it is one of their free songs (and counts it),
+ * false once the free songs are used up.
+ */
+export function guestTryPlay(songId) {
+  let played = [];
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(GUEST_KEY) ?? '[]');
+    if (Array.isArray(saved)) played = saved;
+  } catch {
+    played = [];
+  }
+  const check = guestMayPlay(played, songId);
+  if (check.allowed) {
+    try {
+      window.localStorage.setItem(GUEST_KEY, JSON.stringify(check.played));
+    } catch {
+      // Without storage the count starts again next visit.
+    }
+  }
+  return check.allowed;
+}

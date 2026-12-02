@@ -4,6 +4,7 @@
 // sound after a tap). Swipe left for Music and right for Events, or use the
 // tabs at the top. Open to everyone; tapping a slide opens its page.
 
+import { guestTryPlay, askToSignIn } from '../gate.js';
 import { listLiveEvents, clipUrl } from '../events/api.js';
 import { listLiveTracks, audioUrl } from '../music/api.js';
 import { formatWhen, formatWhenRange } from '../events/rules.js';
@@ -65,6 +66,7 @@ async function trackSlide(track) {
   });
   // The picture loops; the sound comes from the shared player below.
   slide.video.loop = true;
+  slide.track = track;
   slide.soundSrc = sound.bucket === 'audio' ? await audioUrl(sound.path) : await clipUrl(sound.path);
   return slide;
 }
@@ -87,7 +89,7 @@ async function loadSlides(list, make) {
   return Promise.all(items.map(make));
 }
 
-export async function renderFeed({ id = null } = {}) {
+export async function renderFeed({ session = null, id = null } = {}) {
   const [eventSlides, trackSlides] = await Promise.all([
     loadSlides(() => listLiveEvents(), eventSlide),
     loadSlides(() => listLiveTracks(50), trackSlide),
@@ -107,10 +109,22 @@ export async function renderFeed({ id = null } = {}) {
   };
   showSound();
 
+  // Signed out, the Feed's songs count toward the free songs like anywhere else.
+  const mayHear = (index) => {
+    const track = trackSlides[index]?.track;
+    if (session || !track || guestTryPlay(track.id)) return true;
+    player.pause();
+    soundOn = false;
+    showSound();
+    askToSignIn('songs', '#/feed/music');
+    return false;
+  };
+
   const playTrackSound = (index) => {
     playingTrack = index;
     const src = trackSlides[index]?.soundSrc;
     if (!src) return;
+    if (soundOn && !mayHear(index)) return;
     if (player.src !== src) player.src = src;
     player.currentTime = 0;
     if (soundOn) player.play().catch(() => {});
@@ -124,6 +138,7 @@ export async function renderFeed({ id = null } = {}) {
       return;
     }
     if (playingTrack === -1) playingTrack = 0;
+    if (!mayHear(playingTrack)) return;
     const src = trackSlides[playingTrack]?.soundSrc;
     if (src && player.src !== src) player.src = src;
     player.play().catch(() => {});
