@@ -60,7 +60,8 @@ test('033: artists without an account confirm by a private link; only a fingerpr
 
 test('music leaves plusespot only as its short clip and a link', () => {
   const np = readFileSync(new URL('../src/music/nowplaying.js', import.meta.url), 'utf8');
-  assert.match(np, /const clip = await fetch\(await clipUrl\(track\.clip_path\)\)/);
+  assert.match(np, /loading = clipUrl\(track\.clip_path\)/, 'the short clip, fetched before the share tap');
+  assert.match(np, /\/\/ Straight from the tap, with nothing awaited before it\.\n\s+navigator\.share\(\{ files: \[file\]/, 'the share menu opens straight from a tap');
   assert.doesNotMatch(np, /audioUrl\(track\.audio_path\)\)\.then\(\(response\)/, 'the full song file is never shared');
 });
 

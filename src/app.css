@@ -1487,3 +1487,10 @@ button.text-link { border: 0; background: none; color: var(--color-accent); font
 .todo__title { font-weight: 600; }
 .todo__owner { flex: none; font-size: 12px; color: var(--color-text-muted); }
 .todo__completed summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: #86efac; }
+
+/* Sharing a song's short video */
+.share-sheet { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: rgb(0 0 0 / 0.55); border: 1px solid var(--color-line-strong); }
+.share-sheet[hidden] { display: none; }
+.share-sheet__title { margin: 0; font-weight: 700; }
+.share-sheet__status { margin: 0; font-size: 13px; color: var(--color-text-muted); }
+.share-sheet__status:empty { display: none; }
