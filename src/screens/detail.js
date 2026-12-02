@@ -17,7 +17,7 @@ import { getTrack, listArtistTracks, listLiveTracks } from '../music/api.js';
 import { currentTrack, playTrack } from '../music/deck.js';
 import { askToSignIn } from '../gate.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
-import { followerCount, artistShows, eventLineup } from '../music/social.js';
+import { followerCount, artistShows, eventLineup, eventGuestNames } from '../music/social.js';
 import { followButton, followersLabel, showCard } from '../music/socialui.js';
 import { reportPanel } from '../reports/panel.js';
 import { canReport } from '../reports/reports.js';
@@ -173,13 +173,12 @@ async function realEvent(id, viewerId, navigate) {
   );
   // Artists who accepted the Host's invite, each linking to their music.
   try {
-    const playing = await eventLineup(event.id);
-    if (playing.length > 0) {
-      const artists = artistsFrom(await listLiveTracks(200)).filter((artist) => playing.includes(artist.id));
-      if (artists.length > 0) {
-        const links = artists.flatMap((artist, index) => [...(index > 0 ? [', '] : []), linkTo(`#/artist/${artist.id}`, artist.name)]);
-        parts.push(el('p', { class: 'event-row__meta event-lineup' }, ['Playing: ', ...links]));
-      }
+    const [playing, guests] = await Promise.all([eventLineup(event.id), eventGuestNames(event.id).catch(() => [])]);
+    const artists = playing.length > 0 ? artistsFrom(await listLiveTracks(200)).filter((artist) => playing.includes(artist.id)) : [];
+    // Artists with music on plusespot link to their page; artists without an account are just named.
+    const names = [...artists.map((artist) => linkTo(`#/artist/${artist.id}`, artist.name)), ...guests];
+    if (names.length > 0) {
+      parts.push(el('p', { class: 'event-row__meta event-lineup' }, ['Playing: ', ...names.flatMap((name, index) => [...(index > 0 ? [', '] : []), name])]));
     }
   } catch {
     // No line-up shown; the event still opens.

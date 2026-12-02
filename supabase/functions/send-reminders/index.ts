@@ -17,7 +17,7 @@
 
 import { withSupabase } from 'npm:@supabase/server@^1';
 import webpush from 'npm:web-push@3.6.7';
-import { dueKinds, emailContent, pushPayload, EMAIL_BEFORE_MS, eventSales, salesMilestone, salesNotice, salesEmail, disputeNotice, disputeEmail, extensionNotice, extensionEmail, cleanupDue, removalBatches } from './schedule.js';
+import { dueKinds, emailContent, pushPayload, EMAIL_BEFORE_MS, eventSales, salesMilestone, salesNotice, salesEmail, disputeNotice, disputeEmail, extensionNotice, extensionEmail, guestInviteEmail, cleanupDue, removalBatches } from './schedule.js';
 
 const env = (name) => Deno.env.get(name) ?? '';
 
@@ -243,6 +243,32 @@ export default {
           } catch (problem) {
             result.failures.push(`extension email ${request.id}: ${problem.message}`);
           }
+        }
+      }
+    }
+
+    // Invite links for artists without an account, to the email the Host gave (033).
+    // Waits until email is set up; the link stays valid until the event ends.
+    result.guestInvites = 0;
+    if (emailReady) {
+      const { data: waiting } = await db
+        .from('event_guest_artists')
+        .select('id, email, pending_token, events(title, host_id, ends_at, starts_at, cancelled_at)')
+        .not('pending_token', 'is', null)
+        .limit(100);
+      for (const invite of waiting ?? []) {
+        const event = invite.events;
+        // Claim it and clear the link and address in one step, so it is sent once.
+        const { data: claimed } = await db.from('event_guest_artists')
+          .update({ pending_token: null, email: null, emailed_at: new Date().toISOString() })
+          .eq('id', invite.id).not('pending_token', 'is', null).select('id');
+        if (!claimed?.length || !event || event.cancelled_at || Date.parse(event.ends_at ?? event.starts_at) <= now) continue;
+        try {
+          const { data: host } = await db.from('profiles').select('full_name').eq('id', event.host_id).maybeSingle();
+          await sendEmail(invite.email, guestInviteEmail({ token: invite.pending_token, event_title: event.title, host_name: host?.full_name ?? '' }, env('APP_URL')));
+          result.guestInvites += 1;
+        } catch (problem) {
+          result.failures.push(`guest invite ${invite.id}: ${problem.message}`);
         }
       }
     }

@@ -128,3 +128,64 @@ export async function acceptInvite(eventId, artistId) {
   const { error } = await client.from('event_artists').update({ status: 'confirmed' }).eq('event_id', eventId).eq('artist_id', artistId);
   if (error) throw error;
 }
+
+// ---------- artists without a plusespot account (033) ----------
+
+/** The Host's invites for artists without an account, oldest first. */
+export async function hostGuests(eventId) {
+  const client = await getClient();
+  const { data, error } = await client.from('event_guest_artists').select('id, name, status, emailed_at').eq('event_id', eventId).order('created_at');
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Invite an artist without an account. Returns the private link's secret
+ * (shown to the Host once). With an email address, plusespot also emails it
+ * once email is set up.
+ */
+export async function inviteGuest(eventId, name, email = '') {
+  const client = await getClient();
+  const { data, error } = await client.rpc('invite_guest_artist', { p_event_id: eventId, p_name: name, p_email: email || null });
+  if (error) throw error;
+  return data[0].token;
+}
+
+export async function removeGuest(guestId) {
+  const client = await getClient();
+  const { error } = await client.from('event_guest_artists').delete().eq('id', guestId);
+  if (error) throw error;
+}
+
+/** Names of artists without an account who confirmed for an event. */
+export async function eventGuestNames(eventId) {
+  const client = await getClient();
+  const { data, error } = await client.from('event_guest_artists').select('name').eq('event_id', eventId).eq('status', 'confirmed').order('confirmed_at');
+  if (error) throw error;
+  return data.map((row) => row.name);
+}
+
+/** What an invite link shows; throws 'link_closed' once the event ended or was cancelled. */
+export async function guestInvite(token) {
+  const client = await getClient();
+  const { data, error } = await client.rpc('guest_invite_details', { p_token: token });
+  if (error) throw error;
+  return data[0];
+}
+
+export async function answerGuestInvite(token, yes, name = null) {
+  const client = await getClient();
+  const { error } = await client.rpc('answer_guest_invite', { p_token: token, p_yes: yes, p_name: name });
+  if (error) throw error;
+}
+
+/** The address an invite link opens. */
+export function guestLink(token, base = `${window.location.origin}${window.location.pathname}`) {
+  return `${base}#/play/${token}`;
+}
+
+/** A WhatsApp message carrying the invite. */
+export function whatsappInvite(name, eventTitle, link) {
+  const text = `Hi ${name}, you are invited to play at "${eventTitle}" on plusespot. Please confirm here (no account needed): ${link}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}

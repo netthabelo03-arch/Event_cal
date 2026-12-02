@@ -23,6 +23,7 @@ import { renderTickets } from './screens/tickets.js';
 import { renderOrder } from './screens/order.js';
 import { renderScan } from './screens/scan.js';
 import { renderDoor } from './screens/door.js';
+import { renderPlayInvite } from './screens/playinvite.js';
 import { renderMyMusic } from './screens/mymusic.js';
 import { renderNewTrack } from './screens/newtrack.js';
 import { renderTerms, renderPrivacy } from './screens/legal.js';
@@ -51,6 +52,7 @@ const SCREENS = {
   order: renderOrder,
   scan: renderScan,
   door: renderDoor,
+  play: renderPlayInvite,
   'my-music': renderMyMusic,
   'new-track': renderNewTrack,
   'edit-track': renderNewTrack,

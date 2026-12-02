@@ -23,7 +23,7 @@ export const TERMS = [
   ['Goers, Hosts and Artists', [
     'Everyone starts as a Goer. You can switch to Host to promote events or to Artist to post music.',
     'Hosts and Artists must only post content they have the right to post: your own event, your own music, and video you are allowed to use.',
-    'A Host may invite Artists who have music on plusespot to an event. An Artist is shown as playing at an event only after they accept the invite, and can step out at any time. A Host must not say or suggest that an Artist is playing unless that Artist has agreed.',
+    'A Host may invite artists to an event: artists with music on plusespot accept in the app; artists without an account confirm through a private link the Host sends them, or that we email them. An artist is shown as playing only after they say yes, and can change their answer until the event ends. A Host must not say or suggest that an artist is playing unless that artist has agreed.',
   ]],
   ['What you may not post', [
     'Nothing illegal, hateful, sexually explicit, violent or misleading, and nothing that uses someone else\'s work without permission.',
@@ -50,7 +50,7 @@ export const TERMS = [
   ]],
   ['Boosts', ['A Host can pay to show an event first, marked Promoted, for 1, 3 or 7 days. A boost that has started is not refunded.']],
   ['Music', [
-    'Songs are for listening on plusespot. You may not download, copy or share an Artist\'s music outside plusespot without the Artist\'s permission.',
+    'Songs are for listening on plusespot only. You may not download, record, copy or share a full song outside plusespot. The only part of a song you may share outside plusespot is its short video clip, using the Share button, and a link that opens the song on plusespot.',
     'Play counts and follower counts are shown as numbers. They are a guide and may change.',
   ]],
   ['Reports and disputes', [
@@ -72,7 +72,7 @@ export const PRIVACY = [
     'Your name and role, if you add them to your profile. A Host\'s or Artist\'s name is shown publicly on what they post.',
     'What you post: events, tracks, video clips and audio.',
     'What you do: reminders you set, tickets you buy, refunds you ask for, artists you follow, songs you like, disputes and reports you send.',
-    'If you are a Host: the names you give your door scanners, and which scanner checked in each ticket.',
+    'If you are a Host: the names you give your door scanners, which scanner checked in each ticket, and the names (and email addresses, if you give them) of artists you invite to your events.',
     'If you switch on phone notifications, an address for your browser so we can send them.',
     'Plays and page views are counted without recording who watched or listened.',
   ]],
@@ -94,7 +94,7 @@ export const PRIVACY = [
     'Anyone can see live events and songs, and the name a Host or Artist posts under.',
     'Who you follow and which songs you like are private. An Artist sees how many followers they have, never who they are.',
     'A Host sees how many tickets were taken and each ticket\'s code and whether it was used, not who bought it.',
-    'An Artist\'s name shows on an event only after they accept the Host\'s invite.',
+    'An artist\'s name shows on an event only after they say yes to the Host\'s invite. If a Host gives an artist\'s email address, we use it once to send the invite and then delete it.',
     'Admins can see content and reports in order to review them.',
   ]],
   ['How long we keep it', [
