@@ -9,6 +9,7 @@ import { playNow, songTile } from './nowplaying.js';
 import { queueRow, artistCard, songSquare } from './cards.js';
 import { el, icon, slidingPills } from '../dom.js';
 import { likedSongs } from './social.js';
+import { addTicks } from './ticks.js';
 
 const PLAY = '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path>';
 const HEART = '<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" fill="currentColor"></path>';
@@ -56,7 +57,9 @@ export function musicHome(tracks, { viewerId = null, now = new Date() } = {}) {
     if (chosen.length > 0) parts.push(heroCard(chosen[0], chosen, viewerId));
     const artists = artistsFrom(chosen).slice(0, 12);
     if (artists.length > 0) {
-      parts.push(el('section', { class: 'section' }, [el('h2', { class: 'section__title', text: 'Artists' }), el('div', { class: 'row' }, artists.map(artistCard))]));
+      const row = el('section', { class: 'section' }, [el('h2', { class: 'section__title', text: 'Artists' }), el('div', { class: 'row' }, artists.map(artistCard))]);
+      addTicks(row);
+      parts.push(row);
     }
     parts.push(el('section', { class: 'queue music-home__new', 'aria-label': 'New music' }, [
       el('h2', { class: 'section__title', text: 'New music' }),

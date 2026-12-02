@@ -13,6 +13,7 @@ import { noteView } from '../events/discovery.js';
 import { MAX_CLIP_SECONDS } from '../rules/clip.js';
 import { notePlayed, playlistFor, noteRecent } from './rules.js';
 import { guestTryPlay, askToSignIn } from '../gate.js';
+import { recordListen } from './ticks.js';
 
 const PLAYED_KEY = 'plusespot.played';
 const RECENT_KEY = 'plusespot.recent';
@@ -222,6 +223,8 @@ export async function playTrack(song, { queue: given = null, viewerId = null, au
   }));
   hostNode().append(sound);
   if (song.status === 'live' && song.artist_id !== viewerId) countPlay(song.id);
+  // Logged in: counts toward the artist's monthly listeners (once a day, by the database).
+  if (signedIn && song.status === 'live') recordListen(song.id).catch(() => {});
   if (autoplay) sound.play().catch(tell);
   tell();
 

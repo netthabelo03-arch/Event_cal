@@ -19,6 +19,7 @@ import { askToSignIn } from '../gate.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
 import { followerCount, artistShows, eventLineup, eventGuestNames } from '../music/social.js';
 import { followButton, followersLabel, showCard } from '../music/socialui.js';
+import { artistBadges, tickBadge, listenersLabel, GOLD_LISTENERS } from '../music/ticks.js';
 import { reportPanel } from '../reports/panel.js';
 import { canReport } from '../reports/reports.js';
 import { queueRow } from '../music/cards.js';
@@ -279,10 +280,25 @@ async function realArtist(artistId, viewerId) {
     }
   });
   const meta = el('p', { class: 'artist-hero__meta', text: `${genreName(genre)} · ${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}` });
+  const listeners = el('p', { class: 'artist-hero__listeners' });
+  listeners.hidden = true;
   let followers = null;
   const showMeta = () => {
     meta.textContent = `${genreName(genre)} · ${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}${followers === null ? '' : ` · ${followersLabel(followers)}`}`;
   };
+  const nameLine = el('h1', { class: 'artist-hero__name', text: name });
+  // The tick, and monthly listeners (everyone sees them from 1,000; the artist always).
+  artistBadges([artistId]).then((badges) => {
+    const badge = badges.get(artistId);
+    const tick = tickBadge(badge.tick, 26);
+    if (tick) nameLine.append(tick);
+    if (badge.listeners !== null) {
+      listeners.textContent = artistId === viewerId && badge.listeners < GOLD_LISTENERS
+        ? `${listenersLabel(badge.listeners)} · only you see this until you reach 1,000`
+        : listenersLabel(badge.listeners);
+      listeners.hidden = false;
+    }
+  }).catch(() => {});
   followerCount(artistId).then((count) => { followers = count; showMeta(); }).catch(() => {});
   const followNode = followButton(viewerId, artistId, (change) => {
     if (followers !== null) followers = Math.max(0, followers + change);
@@ -290,7 +306,8 @@ async function realArtist(artistId, viewerId) {
   });
   const hero = el('div', { class: 'artist-hero', style: `--artist-tone:${genreTone(genre)}` }, [
     el('span', { class: 'artist-chip__photo artist-hero__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),
-    el('h1', { class: 'artist-hero__name', text: name }),
+    nameLine,
+    listeners,
     meta,
     el('div', { class: 'artist-hero__buttons' }, [...(followNode ? [followNode] : []), play, share]),
   ]);

@@ -26,7 +26,7 @@ export async function trackCard(track) {
 export function artistCard(artist) {
   return el('a', { class: 'artist-chip', href: `#/artist/${artist.id}` }, [
     el('span', { class: 'artist-chip__photo', 'aria-hidden': 'true', text: initials(artist.name) || 'A' }),
-    el('span', { class: 'artist-chip__name', text: artist.name }),
+    el('span', { class: 'artist-chip__name', 'data-artist-id': artist.id, text: artist.name }),
   ]);
 }
 
