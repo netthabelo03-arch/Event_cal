@@ -27,6 +27,7 @@ import { renderMyMusic } from './screens/mymusic.js';
 import { renderNewTrack } from './screens/newtrack.js';
 import { renderTerms, renderPrivacy } from './screens/legal.js';
 import { forgetViewer } from './viewer.js';
+import { updateTabBar } from './tabbar.js';
 
 const SCREENS = {
   discover: renderDiscover,
@@ -89,8 +90,7 @@ async function show() {
   document.body.classList.toggle('with-showcase', SHOWCASE_SCREENS.includes(route.screen));
   document.body.classList.toggle('wide', WIDE_SCREENS.includes(route.screen));
   document.body.classList.toggle('full', FULL_SCREENS.includes(route.screen));
-  // A track's page fills the phone's screen, as the feed does.
-  document.body.classList.toggle('track-page', route.screen === 'detail' && route.kind === 'track');
+  updateTabBar(route);
 
   // Screens that fetch data are slow; if the person moves on meanwhile,
   // only the newest screen may be drawn.

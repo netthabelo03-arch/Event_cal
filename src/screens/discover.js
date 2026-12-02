@@ -230,6 +230,10 @@ export async function renderDiscover({ session, id = null }) {
   }
 
   // Signed out: one page, with New music and Artists right under the events.
+  // The Music tab in the phone bar (#/music) shows just the music.
+  if (!session && id === 'music') {
+    return [topBar({ profile, session, admin }), ...music, legalLinks()];
+  }
   if (!session) {
     return [topBar({ profile, session, admin }), ...events, ...music, hosts, legalLinks()];
   }
