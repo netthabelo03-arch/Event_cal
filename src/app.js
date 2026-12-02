@@ -28,7 +28,8 @@ import { renderNewTrack } from './screens/newtrack.js';
 import { renderTerms, renderPrivacy } from './screens/legal.js';
 import { forgetViewer } from './viewer.js';
 import { updateTabBar } from './tabbar.js';
-import { reclaim } from './music/deck.js';
+import { reclaim, setSignedIn } from './music/deck.js';
+import { clearSignInReason } from './gate.js';
 import { updatePlayerBar } from './music/nowplaying.js';
 
 const SCREENS = {
@@ -76,6 +77,8 @@ async function show() {
   reclaim();
   const asked = parseRoute(window.location.hash);
   const signedIn = session !== null;
+  setSignedIn(signedIn);
+  if (signedIn) clearSignInReason();
   const route = resolveRoute(asked, signedIn);
 
   if (route.screen !== asked.screen) {

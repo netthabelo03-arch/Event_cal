@@ -1,6 +1,7 @@
 // The tickets box on an event page: each ticket type with a - and + button,
 // the total, and the button that starts paying.
 
+import { askToSignIn } from '../gate.js';
 import { listTicketTypes, startCheckout } from './api.js';
 import { formatRand, availabilityLabel, cartSummary, maxFor, buyLabel, checkoutErrorMessage, remaining, buyable, meterPercent, ticketTone, HELD_NOTE } from './rules.js';
 import { orderPrice, refundNotice } from '../rules/fees.js';
@@ -9,7 +10,7 @@ import { el, icon, whileBusy } from '../dom.js';
 const MINUS = '<path d="M5 12h14"></path>';
 const PLUS = '<path d="M12 5v14M5 12h14"></path>';
 
-export async function ticketsBox(event, navigate) {
+export async function ticketsBox(event, navigate, signedIn = true) {
   let types;
   try {
     types = await listTicketTypes(event.id);
@@ -78,6 +79,11 @@ export async function ticketsBox(event, navigate) {
     message.hidden = true;
     const summary = cartSummary(types, quantities);
     if (summary.count === 0) return;
+    // Anyone can choose tickets; paying needs an account, so the tickets go to the right person.
+    if (!signedIn) {
+      askToSignIn('tickets', `#/event/${event.id}`);
+      return;
+    }
     let result = null;
     let problem = null;
     await whileBusy(buy, summary.totalCents === 0 ? 'Getting your tickets…' : 'Opening payment…', async () => {

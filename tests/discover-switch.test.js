@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 
 const page = readFileSync(new URL('../src/screens/discover.js', import.meta.url), 'utf8');
 
-test('signed out: one page, with New music and Artists right under the events, then hosts', () => {
-  assert.match(page, /if \(!session\) \{\n\s+return \[topBar\(\{ profile, session, admin \}\), \.\.\.events, \.\.\.music, hosts, legalLinks\(\)\];/);
+test('signed out too: Events | Music at the top, the same as after logging in', () => {
+  assert.doesNotMatch(page, /if \(!session\) \{\n\s+return \[topBar/, 'no separate signed-out page');
   // The event list ends with the category rows, so music comes straight after them.
   const events = page.slice(page.indexOf('const events = ['), page.indexOf('];', page.indexOf('const events = [')));
   assert.ok(events.trim().endsWith('browse.rows,'), 'the events part ends with the category rows');

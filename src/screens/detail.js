@@ -15,6 +15,7 @@ import { friendlyAuthError } from '../auth/errors.js';
 import { findSample, initials } from '../sample.js';
 import { getTrack, listArtistTracks, listLiveTracks } from '../music/api.js';
 import { currentTrack, playTrack } from '../music/deck.js';
+import { askToSignIn } from '../gate.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
 import { followerCount, artistShows, eventLineup } from '../music/social.js';
 import { followButton, followersLabel, showCard } from '../music/socialui.js';
@@ -84,6 +85,11 @@ async function realHost(hostId) {
 
 /** "Remind me" and, once set, the phone-notification offer. */
 async function reminderBox(userId, eventId) {
+  if (!userId) {
+    const ask = el('button', { type: 'button', class: 'button', text: 'Remind me' });
+    ask.addEventListener('click', () => askToSignIn('reminder', `#/event/${eventId}`));
+    return el('div', { class: 'stack reminder-box' }, [ask]);
+  }
   let reminded = false;
   try {
     reminded = await hasReminder(userId, eventId);
@@ -181,14 +187,14 @@ async function realEvent(id, viewerId, navigate) {
   if (event.description) parts.push(el('p', { class: 'detail__text', text: event.description }));
   // Tickets are on sale until the event ends (a festival keeps selling while it runs).
   if (event.status === 'live' && ticketsOnSale(event, Date.now())) {
-    const tickets = await ticketsBox(event, navigate);
+    const tickets = await ticketsBox(event, navigate, Boolean(viewerId));
     if (tickets) parts.push(tickets);
   }
   // A reminder only makes sense before the event starts.
   if (event.status === 'live' && Date.parse(event.starts_at) > Date.now()) {
     parts.push(await reminderBox(viewerId, event.id));
   }
-  if (canReport(event, event.host_id, viewerId)) {
+  if (viewerId && canReport(event, event.host_id, viewerId)) {
     parts.push(reportPanel('event', event.id));
   }
   // Count the view, except the host's own visits and visits not yet live.
@@ -233,7 +239,7 @@ async function realTrack(id, viewerId) {
   }
   const about = [el('p', { class: 'event-row__meta', text: playsLabel(track.play_count) })];
   if (track.about) about.push(el('p', { class: 'detail__text', text: track.about }));
-  if (canReport(track, track.artist_id, viewerId)) about.push(reportPanel('track', track.id));
+  if (viewerId && canReport(track, track.artist_id, viewerId)) about.push(reportPanel('track', track.id));
   let shows = [];
   try {
     shows = await artistShows(track.artist_id);
@@ -303,22 +309,24 @@ async function realArtist(artistId, viewerId) {
 }
 
 export async function renderDetail({ session, kind, id, navigate }) {
+  // Open to everyone; some actions (tickets, reminders, a fourth song) ask a signed-out person to log in.
+  const viewerId = session?.user?.id ?? null;
   const { profile, admin } = await loadViewer(session);
   const back = linkTo('#/', 'Back to Discover');
   back.className = 'text-link';
   const bar = topBar({ profile, session, admin });
 
   if (kind === 'event' && isEventId(id)) {
-    return [bar, back, ...(await realEvent(id, session.user.id, navigate))];
+    return [bar, back, ...(await realEvent(id, viewerId, navigate))];
   }
   if (kind === 'host' && isEventId(id)) {
     return [bar, back, ...(await realHost(id))];
   }
   if (kind === 'track' && isEventId(id)) {
-    return [bar, ...(await realTrack(id, session.user.id))];
+    return [bar, ...(await realTrack(id, viewerId))];
   }
   if (kind === 'artist' && isEventId(id)) {
-    return [bar, ...(await realArtist(id, session.user.id))];
+    return [bar, ...(await realArtist(id, viewerId))];
   }
 
   const item = findSample(kind, id);
