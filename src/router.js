@@ -26,7 +26,7 @@ export const PROTECTED_SCREENS = ['profile', 'new-password', 'my-events', 'new-e
  * an account, and the pages of events, songs and artists (open to everyone,
  * but buying tickets or a fourth song asks to log in first; see gate.js).
  */
-export const RETURN_SCREENS = [...PROTECTED_SCREENS, 'detail'];
+export const RETURN_SCREENS = [...PROTECTED_SCREENS, 'detail', 'feed'];
 
 /** Screens that make no sense once signed in. */
 export const GUEST_SCREENS = ['signup', 'signin', 'forgot'];

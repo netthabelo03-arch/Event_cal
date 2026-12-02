@@ -38,3 +38,12 @@ test('laptop side menu before logging in: Events, Music, Log in, Create account,
   const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8');
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{ \.side-menu__blob \{ animation: none; \} \}/);
 });
+
+test('the Feed\'s songs count toward the same free songs', async () => {
+  const { safeNext } = await import('../src/router.js');
+  assert.equal(safeNext('#/feed/music'), '#/feed/music', 'back to the music feed after logging in');
+  const feed = readFileSync(new URL('../src/screens/feed.js', import.meta.url), 'utf8');
+  assert.match(feed, /if \(session \|\| !track \|\| guestTryPlay\(track\.id\)\) return true;/);
+  const deck = readFileSync(new URL('../src/music/deck.js', import.meta.url), 'utf8');
+  assert.match(deck, /if \(!signedIn && !guestTryPlay\(song\.id\)\) \{/, 'one count, shared by the player and the Feed');
+});
