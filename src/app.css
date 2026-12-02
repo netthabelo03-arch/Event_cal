@@ -1198,3 +1198,9 @@ body.full .app { max-width: none; padding: 0; gap: 0; }
 .discover-switch__tab[aria-selected="true"] { background: var(--color-text); color: var(--color-ground); }
 .discover-view { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .discover-view[hidden] { display: none; }
+
+/* Artists row: a round profile picture with the name underneath, no card around it */
+.artist-chip { flex: none; width: 88px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--color-text); text-decoration: none; scroll-snap-align: start; }
+.artist-chip__photo { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--color-surface-raised); color: var(--color-accent); font: 700 28px/1 var(--font-heading); transition: background 0.15s ease; }
+.artist-chip:hover .artist-chip__photo, .artist-chip:focus-visible .artist-chip__photo { background: var(--color-line-strong); }
+.artist-chip__name { max-width: 100%; font-weight: 600; font-size: 14px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
