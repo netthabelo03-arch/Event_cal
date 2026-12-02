@@ -91,29 +91,92 @@ export function playNow(song, list, viewerId = null) {
   playTrack(song, { queue: rest && rest.length > 0 ? rest : null, viewerId });
 }
 
+/** The clip's file name: the song's title, letters and spaces only. */
+export function clipFileName(title) {
+  return `${String(title).replace(/[^\w ]+/g, '').trim().replace(/\s+/g, '-') || 'plusespot'}.mp4`;
+}
+
 /**
- * Share a song outside plusespot: only its short video clip (on phones that
- * can share files) and a link back to plusespot. The full song is never shared.
+ * Share a song outside plusespot: only its short video clip, plus a link back.
+ * The full song is never shared.
+ *
+ * Phones only open the share menu straight after a tap, so the clip is fetched
+ * first (tap Share), and the share menu opens on a second, separate tap
+ * ("Share video"). Where a browser cannot share files (most laptops), the
+ * button saves the clip instead, to post it anywhere.
  */
 function shareButton(track) {
-  return iconButton(SHARE, 22, 'np-icon', `Share ${track.title}`, async () => {
-    const url = `${window.location.origin}${window.location.pathname}#/track/${track.id}`;
-    const text = `${track.title} by ${track.artist_name || 'an artist'} on plusespot`;
-    try {
-      if (navigator.share && navigator.canShare) {
-        const clip = await fetch(await clipUrl(track.clip_path)).then((response) => (response.ok ? response.blob() : null)).catch(() => null);
-        const file = clip ? new File([clip], `${track.title.replace(/[^\w ]+/g, '').trim() || 'plusespot'}.mp4`, { type: clip.type || 'video/mp4' }) : null;
-        if (file && navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: track.title, text: `${text}: ${url}` });
-          return;
-        }
-      }
-      if (navigator.share) await navigator.share({ title: track.title, text, url });
-      else await navigator.clipboard.writeText(url);
-    } catch {
-      // The person closed the share sheet; nothing to do.
+  const url = `${window.location.origin}${window.location.pathname}#/track/${track.id}`;
+  const text = `${track.title} by ${track.artist_name || 'an artist'} on plusespot`;
+  const status = el('p', { class: 'share-sheet__status', role: 'status' });
+  const send = el('button', { type: 'button', class: 'button button--primary button--small', text: 'Preparing video…', disabled: '' });
+  const copy = el('button', { type: 'button', class: 'button button--quiet button--small', text: 'Copy link' });
+  const sheet = el('div', { class: 'share-sheet', hidden: '' }, [
+    el('p', { class: 'share-sheet__title', text: 'Share the short video' }),
+    el('div', { class: 'confirm-row' }, [send, copy]),
+    status,
+  ]);
+  let file = null;
+  let loading = null;
+  let canShareFile = false;
+
+  const say = (words) => { status.textContent = words; };
+  function prepare() {
+    if (loading) return loading;
+    send.disabled = true;
+    send.textContent = 'Preparing video…';
+    say('');
+    loading = clipUrl(track.clip_path)
+      .then((address) => fetch(address))
+      .then((response) => (response.ok ? response.blob() : Promise.reject(new Error(`status ${response.status}`))))
+      .then((blob) => {
+        file = new File([blob], clipFileName(track.title), { type: blob.type || 'video/mp4' });
+        canShareFile = Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+        send.textContent = canShareFile ? 'Share video' : 'Save video';
+        send.disabled = false;
+      })
+      .catch(() => {
+        loading = null;
+        send.textContent = 'Try again';
+        send.disabled = false;
+        say('The video could not be loaded. Check the connection and try again.');
+      });
+    return loading;
+  }
+
+  send.addEventListener('click', () => {
+    if (!file) {
+      prepare();
+      return;
     }
+    if (canShareFile) {
+      // Straight from the tap, with nothing awaited before it.
+      navigator.share({ files: [file], title: track.title, text: `${text}: ${url}` })
+        .then(() => say('Shared.'))
+        .catch((error) => { if (error?.name !== 'AbortError') say('Sharing did not work on this device. Try Copy link.'); });
+      return;
+    }
+    // No file sharing here (most laptops): save the clip to post it anywhere.
+    const address = URL.createObjectURL(file);
+    const save = el('a', { href: address, download: file.name });
+    document.body.append(save);
+    save.click();
+    save.remove();
+    setTimeout(() => URL.revokeObjectURL(address), 10000);
+    say(`Saved ${file.name}. Post it anywhere, with the link to plusespot.`);
   });
+  copy.addEventListener('click', () => {
+    navigator.clipboard.writeText(url).then(() => say('Link copied.'), () => say(url));
+  });
+
+  const toggle = iconButton(SHARE, 22, 'np-icon', `Share ${track.title}`, () => {
+    sheet.hidden = !sheet.hidden;
+    toggle.setAttribute('aria-expanded', String(!sheet.hidden));
+    if (!sheet.hidden) prepare();
+  });
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.sheet = sheet;
+  return toggle;
 }
 
 /**
@@ -136,6 +199,7 @@ export function nowPlayingPage(track, { extra = [], about = [], viewerId = null,
     shape();
   }
   const page = el('div', { class: 'np' }, []);
+  const share = shareButton(track);
   if (picture) attachBackdrop(picture, backdrop, { colourTarget: page });
 
   const trouble = el('p', { class: 'field__error', role: 'alert' });
@@ -168,8 +232,9 @@ export function nowPlayingPage(track, { extra = [], about = [], viewerId = null,
     el('div', { class: 'np-top' }, [
       el('a', { href: '#/music', class: 'np-icon', 'aria-label': 'Back to music' }, [icon(DOWN, 24)]),
       el('p', { class: 'np-from', text: `Playing from ${track.artist_name || 'an artist'}` }),
-      shareButton(track),
+      share,
     ]),
+    share.sheet,
     frame,
     el('div', { class: 'np-headline' }, [
       el('div', { class: 'np-head' }, [
