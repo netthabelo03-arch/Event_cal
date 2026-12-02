@@ -91,7 +91,21 @@ test('Admin to-do list: open items by section, done items green under Completed'
   assert.match(sql, /using \(\(select public\.is_admin\(\)\)\);/, 'only Admins see it');
   assert.match(sql, /grant update \(done_at, done_by\) on public\.admin_tasks to authenticated;/, 'only the tick can change');
   const review = readFileSync(new URL('../src/screens/review.js', import.meta.url), 'utf8');
-  assert.match(review, /return \[\.\.\.head, count, body, await adminTodo\(session\.user\.id\)\];/);
+  assert.match(review, /return \[\.\.\.head, count, body, await mostLikedSection\(\), await adminTodo\(session\.user\.id\)\];/);
   const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8');
   assert.match(css, /\.todo__item--done \{ border-color: rgb\(34 197 94 \/ 0\.5\); background: rgb\(34 197 94 \/ 0\.1\); \}/, 'done is green');
+});
+
+test('like counts: numbers only, for the artist and Admins', async () => {
+  const { likesLabel } = await import('../src/music/rules.js');
+  assert.equal(likesLabel(1), '1 like');
+  assert.equal(likesLabel(0), '0 likes');
+  const sql = readFileSync(new URL('../supabase/035_like_counts.sql', import.meta.url), 'utf8');
+  assert.match(sql, /and \(t\.artist_id = auth\.uid\(\) or public\.is_admin\(\)\);/, 'own songs, or an Admin');
+  assert.match(sql, /if not public\.is_admin\(\) then raise exception 'admins_only'/);
+  assert.match(sql, /revoke all on function public\.track_like_counts\(uuid\[\]\) from public, anon;/, 'listeners and visitors get nothing');
+  const music = readFileSync(new URL('../src/screens/mymusic.js', import.meta.url), 'utf8');
+  assert.match(music, /Your songs have \$\{likesLabel\(total\)\} in total\. Only you see this\./);
+  const review = readFileSync(new URL('../src/screens/review.js', import.meta.url), 'utf8');
+  assert.match(review, /await mostLikedSection\(\)/);
 });

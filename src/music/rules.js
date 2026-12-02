@@ -191,3 +191,9 @@ export function mainGenre(tracks) {
   for (const [genre, count] of counts) if (best === null || count > counts.get(best)) best = genre;
   return best;
 }
+
+/** "1 like", "12 likes". */
+export function likesLabel(count) {
+  const n = Number(count) || 0;
+  return `${n.toLocaleString('en-ZA')} ${n === 1 ? 'like' : 'likes'}`;
+}

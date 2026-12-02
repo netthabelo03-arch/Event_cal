@@ -3,7 +3,8 @@
 
 import { invitesCard } from '../music/socialui.js';
 import { listMyTracks } from '../music/api.js';
-import { genreName, playsLabel, formatTime } from '../music/rules.js';
+import { genreName, playsLabel, formatTime, likesLabel } from '../music/rules.js';
+import { likeCounts } from '../music/social.js';
 import { canDispute, checkReason, disputeStatus, disputeErrorMessage, lodgedMessage, hoursLabel, TURNAROUND_HOURS, fileDispute, listMyDisputes } from '../music/disputes.js';
 import { statusOf } from '../events/rules.js';
 import { friendlyAuthError } from '../auth/errors.js';
@@ -58,7 +59,7 @@ function disputePanel(track) {
   return panel;
 }
 
-function trackRow(track, disputes) {
+function trackRow(track, disputes, likes = null) {
   const status = statusOf(track.status);
   const lines = [
     el('span', { class: 'event-row__title', text: track.title }),
@@ -73,7 +74,8 @@ function trackRow(track, disputes) {
     lines.push(el('a', { href: `#/edit-track/${track.id}`, class: 'button button--quiet button--small event-row__scan', text: 'Edit and send back' }));
   }
   if (track.status === 'live') {
-    lines.push(el('span', { class: 'event-row__meta', text: playsLabel(track.play_count) }));
+    // Only the artist sees how many likes (never who).
+    lines.push(el('span', { class: 'event-row__meta', text: likes === null ? playsLabel(track.play_count) : `${playsLabel(track.play_count)} · ${likesLabel(likes)}` }));
     const view = linkTo(`#/track/${track.id}`, 'View track');
     view.className = 'text-link event-row__link';
     lines.push(view);
@@ -117,6 +119,14 @@ export async function renderMyMusic({ session }) {
   const page = linkTo(`#/artist/${session.user.id}`, 'See your artist page');
   page.className = 'text-link';
   const disputes = await listMyDisputes(session.user.id);
-  const rows = tracks.map((track) => trackRow(track, disputes.filter((dispute) => dispute.track_id === track.id)));
-  return [...head, post, page, ...(invites ? [invites] : []), el('ul', { class: 'event-list' }, rows)];
+  let likes = null;
+  try {
+    likes = await likeCounts(tracks.filter((track) => track.status === 'live').map((track) => track.id));
+  } catch {
+    likes = null;
+  }
+  const rows = tracks.map((track) => trackRow(track, disputes.filter((dispute) => dispute.track_id === track.id), likes ? likes.get(track.id) ?? 0 : null));
+  const total = likes ? [...likes.values()].reduce((sum, count) => sum + count, 0) : null;
+  const summary = total === null ? [] : [el('p', { class: 'lead my-likes', text: `Your songs have ${likesLabel(total)} in total. Only you see this.` })];
+  return [...head, post, page, ...summary, ...(invites ? [invites] : []), el('ul', { class: 'event-list' }, rows)];
 }
