@@ -51,7 +51,8 @@ export const TERMS = [
   ['Boosts', ['A Host can pay to show an event first, marked Promoted, for 1, 3 or 7 days. A boost that has started is not refunded.']],
   ['Music', [
     'Songs are for listening on plusespot only. You may not download, record, copy or share a full song outside plusespot. The only part of a song you may share outside plusespot is its short video clip, using the Share button, and a link that opens the song on plusespot.',
-    'Play counts and follower counts are shown as numbers. They are a guide and may change.',
+    'Play counts, follower counts and monthly listeners are shown as numbers. They are a guide and may change.',
+    'Artists get a gold tick at 1,000 monthly listeners (logged-in people who played their songs in the last 28 days), a platinum tick with 100,000 plays as well, and a diamond tick with 1,000,000 plays. A tick lasts while the artist keeps 1,000 or more monthly listeners. Ticks show how much an artist is listened to on plusespot; they do not confirm who an artist is.',
   ]],
   ['Reports and disputes', [
     'Anyone signed in can report an event or track. We look at every report and may take the item down.',
@@ -75,6 +76,7 @@ export const PRIVACY = [
     'If you are a Host: the names you give your door scanners, and which scanner checked in each ticket.',
     'If you switch on phone notifications, an address for your browser so we can send them.',
     'Plays and page views are counted without recording who watched or listened.',
+    'When you play a song while logged in, we note that you listened to that artist that day (not which song), to count each artist\'s monthly listeners. Only the count is ever shown, and these notes are deleted after 35 days.',
   ]],
   ['Kept on your own device', [
     'Your browser keeps a few things on your phone or computer, not on our systems: the songs you played recently (for quick picks), how many free songs you have played without an account, which side of Discover you last chose, and where to take you back to after you log in.',

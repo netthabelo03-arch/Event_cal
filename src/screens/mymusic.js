@@ -5,6 +5,7 @@ import { invitesCard } from '../music/socialui.js';
 import { listMyTracks } from '../music/api.js';
 import { genreName, playsLabel, formatTime, likesLabel } from '../music/rules.js';
 import { likeCounts } from '../music/social.js';
+import { artistBadges, tickBadge, listenersLabel, GOLD_LISTENERS, TICKS } from '../music/ticks.js';
 import { canDispute, checkReason, disputeStatus, disputeErrorMessage, lodgedMessage, hoursLabel, TURNAROUND_HOURS, fileDispute, listMyDisputes } from '../music/disputes.js';
 import { statusOf } from '../events/rules.js';
 import { friendlyAuthError } from '../auth/errors.js';
@@ -57,6 +58,26 @@ function disputePanel(track) {
     reason.focus?.();
   });
   return panel;
+}
+
+/** The artist's monthly listeners, their tick, and how far they are from gold. */
+function listenersPanel(badge) {
+  const tick = tickBadge(badge.tick, 22);
+  const lines = [
+    el('p', { class: 'listeners-panel__count' }, [listenersLabel(badge.listeners), ...(tick ? [' ', tick] : [])]),
+  ];
+  if (badge.listeners < GOLD_LISTENERS) {
+    lines.push(
+      el('div', { class: 'listeners-panel__bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(GOLD_LISTENERS), 'aria-valuenow': String(badge.listeners), 'aria-label': 'Listeners toward the gold tick' }, [
+        el('span', { style: `width:${Math.min(100, (badge.listeners / GOLD_LISTENERS) * 100)}%` }),
+      ]),
+      el('p', { class: 'event-row__meta', text: `${GOLD_LISTENERS - badge.listeners} more to the gold tick. At 1,000 everyone sees your listeners. Only you see this number for now.` }),
+    );
+  } else {
+    lines.push(el('p', { class: 'event-row__meta', text: `${TICKS[badge.tick].name}. Platinum at 100,000 plays and diamond at 1,000,000, while you keep 1,000+ listeners. Your songs have ${badge.plays.toLocaleString('en-ZA')} plays.` }));
+  }
+  lines.push(el('p', { class: 'event-row__meta', text: 'Listeners: logged-in people who played your songs in the last 28 days, each counted once.' }));
+  return el('div', { class: 'listeners-panel' }, lines);
 }
 
 function trackRow(track, disputes, likes = null) {
@@ -128,5 +149,11 @@ export async function renderMyMusic({ session }) {
   const rows = tracks.map((track) => trackRow(track, disputes.filter((dispute) => dispute.track_id === track.id), likes ? likes.get(track.id) ?? 0 : null));
   const total = likes ? [...likes.values()].reduce((sum, count) => sum + count, 0) : null;
   const summary = total === null ? [] : [el('p', { class: 'lead my-likes', text: `Your songs have ${likesLabel(total)} in total. Only you see this.` })];
+  try {
+    const badge = (await artistBadges([session.user.id])).get(session.user.id);
+    if (badge.listeners !== null) summary.push(listenersPanel(badge));
+  } catch {
+    // No listener numbers; the page still works.
+  }
   return [...head, post, page, ...summary, ...(invites ? [invites] : []), el('ul', { class: 'event-list' }, rows)];
 }

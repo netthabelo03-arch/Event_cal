@@ -11,6 +11,7 @@
 
 import { stopDeck } from './music/deck.js';
 import { forgetLikes } from './music/socialui.js';
+import { forgetBadges } from './music/ticks.js';
 
 export const PERSONAL_LOCAL_KEYS = ['plusespot.recent', 'plusespot.discover-side'];
 export const PERSONAL_SESSION_KEYS = ['plusespot.played'];
@@ -18,6 +19,7 @@ export const PERSONAL_SESSION_KEYS = ['plusespot.played'];
 export function startFresh(win = window) {
   stopDeck();
   forgetLikes();
+  forgetBadges();
   for (const key of PERSONAL_LOCAL_KEYS) {
     try { win.localStorage.removeItem(key); } catch { /* nothing stored */ }
   }

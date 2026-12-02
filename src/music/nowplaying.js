@@ -10,6 +10,7 @@ import { clipUrl } from '../events/api.js';
 import { audioUrl } from './api.js';
 import { recordClipWithSound, shareSeconds } from './shareclip.js';
 import { likeButton } from './socialui.js';
+import { addTicks } from './ticks.js';
 import { el, icon } from '../dom.js';
 
 const PLAY = '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path>';
@@ -282,7 +283,7 @@ export function nowPlayingPage(track, { extra = [], about = [], viewerId = null,
     el('div', { class: 'np-headline' }, [
       el('div', { class: 'np-head' }, [
         el('h1', { class: 'np-title', text: track.title }),
-        el('p', { class: 'np-by' }, [el('a', { href: `#/artist/${track.artist_id}`, text: track.artist_name || 'An artist' }), ` · ${genreName(track.genre)}`]),
+        el('p', { class: 'np-by' }, [el('a', { href: `#/artist/${track.artist_id}`, 'data-artist-id': track.artist_id, text: track.artist_name || 'An artist' }), ` · ${genreName(track.genre)}`]),
       ]),
       ...[likeButton(viewerId, track)].filter(Boolean),
     ]),
@@ -293,6 +294,7 @@ export function nowPlayingPage(track, { extra = [], about = [], viewerId = null,
     el('div', { class: 'np-tabs', role: 'tablist', 'aria-label': 'More about this song' }, tabButtons),
     ...tabs.map((tab) => tab.body),
   );
+  addTicks(page);
   return page;
 }
 
