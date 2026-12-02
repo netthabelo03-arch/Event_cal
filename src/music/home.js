@@ -8,8 +8,10 @@ import { recentIds } from './deck.js';
 import { playNow, songTile } from './nowplaying.js';
 import { queueRow, artistCard, songSquare } from './cards.js';
 import { el, icon, slidingPills } from '../dom.js';
+import { likedSongs } from './social.js';
 
 const PLAY = '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path>';
+const HEART = '<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z" fill="currentColor"></path>';
 
 /** The genre buttons: All, then every genre that has a song, the most common first. */
 export function genreChoices(tracks) {
@@ -65,13 +67,29 @@ export function musicHome(tracks, { viewerId = null, now = new Date() } = {}) {
   }
   show('all');
 
+  // Liked songs: one tile that plays them all, newest like first. Filled in once loaded.
+  const quick = el('div', { class: 'quick', role: 'group', 'aria-label': 'Quick picks' }, picks.map((track) => quickTile(track, picks, viewerId)));
+  if (viewerId) {
+    likedSongs(viewerId).then((liked) => {
+      if (liked.length === 0) return;
+      const tile = el('button', { type: 'button', class: 'quick__tile quick__tile--liked', 'aria-label': `Play your ${liked.length} liked songs` }, [
+        el('span', { class: 'np-tile quick__heart', 'aria-hidden': 'true', style: 'width:52px;height:52px' }, [icon(HEART, 22)]),
+        el('span', { class: 'quick__title', text: 'Liked songs' }),
+      ]);
+      tile.addEventListener('click', () => playNow(liked[0], liked, viewerId));
+      quick.append(tile);
+      quick.hidden = false;
+    }).catch(() => {});
+  }
+  quick.hidden = picks.length < 2;
+
   return [
     el('div', { class: 'music-home__head' }, [
       el('h2', { class: 'music-home__title', text: 'Music' }),
       el('p', { class: 'music-home__hello', text: greeting(now.getHours()) }),
     ]),
     slidingPills('Genre', genreChoices(tracks), 'all', show),
-    ...(picks.length >= 2 ? [el('div', { class: 'quick', role: 'group', 'aria-label': 'Quick picks' }, picks.map((track) => quickTile(track, picks, viewerId)))] : []),
+    quick,
     body,
   ];
 }

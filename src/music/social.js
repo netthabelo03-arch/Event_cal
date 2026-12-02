@@ -1,0 +1,130 @@
+// Follows, liked songs, and which artists play at which events (032).
+// Each function throws on failure; screens show friendlyAuthError(error).
+//
+// Who follows an artist and who liked a song stay private: a person only ever
+// reads their own follows and likes. An artist's follower count comes from
+// artist_follower_count(), which gives the number and nothing else.
+
+import { getClient } from '../auth/client.js';
+
+const TRACK_COLUMNS = 'id, artist_id, artist_name, title, genre, about, clip_path, clip_seconds, status, created_at, play_count, audio_path, audio_seconds';
+const EVENT_COLUMNS = 'id, title, starts_at, ends_at, venue, city, host_name';
+
+// ---------- follows ----------
+
+export async function isFollowing(userId, artistId) {
+  const client = await getClient();
+  const { data, error } = await client.from('follows').select('artist_id').eq('follower_id', userId).eq('artist_id', artistId).maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
+export async function follow(userId, artistId) {
+  const client = await getClient();
+  const { error } = await client.from('follows').insert({ follower_id: userId, artist_id: artistId });
+  // Already following counts as done.
+  if (error && error.code !== '23505') throw error;
+}
+
+export async function unfollow(userId, artistId) {
+  const client = await getClient();
+  const { error } = await client.from('follows').delete().eq('follower_id', userId).eq('artist_id', artistId);
+  if (error) throw error;
+}
+
+export async function followerCount(artistId) {
+  const client = await getClient();
+  const { data, error } = await client.rpc('artist_follower_count', { p_artist_id: artistId });
+  if (error) throw error;
+  return Number(data ?? 0);
+}
+
+// ---------- liked songs ----------
+
+/** The ids of the songs this person likes. */
+export async function likedIds(userId) {
+  const client = await getClient();
+  const { data, error } = await client.from('track_likes').select('track_id').eq('user_id', userId);
+  if (error) throw error;
+  return new Set(data.map((row) => row.track_id));
+}
+
+export async function like(userId, trackId) {
+  const client = await getClient();
+  const { error } = await client.from('track_likes').insert({ user_id: userId, track_id: trackId });
+  if (error && error.code !== '23505') throw error;
+}
+
+export async function unlike(userId, trackId) {
+  const client = await getClient();
+  const { error } = await client.from('track_likes').delete().eq('user_id', userId).eq('track_id', trackId);
+  if (error) throw error;
+}
+
+/** This person's liked songs that are still live, the newest like first. */
+export async function likedSongs(userId) {
+  const client = await getClient();
+  const { data, error } = await client.from('track_likes').select(`created_at, tracks (${TRACK_COLUMNS})`).eq('user_id', userId).order('created_at', { ascending: false });
+  if (error) throw error;
+  return data.map((row) => row.tracks).filter((track) => track && track.status === 'live');
+}
+
+// ---------- who plays at an event ----------
+
+/** An artist's coming shows: events they accepted that have not ended, soonest first. */
+export async function artistShows(artistId, now = Date.now()) {
+  const client = await getClient();
+  const { data, error } = await client.from('event_artists').select(`events (${EVENT_COLUMNS})`).eq('artist_id', artistId).eq('status', 'confirmed');
+  if (error) throw error;
+  return upcomingShows(data.map((row) => row.events), now);
+}
+
+/** Shows that have not ended, soonest first. Pure, for tests. */
+export function upcomingShows(events, now = Date.now()) {
+  return events
+    .filter((event) => event && Date.parse(event.ends_at ?? event.starts_at) > now)
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+}
+
+/** Artists confirmed for an event, by id. */
+export async function eventLineup(eventId) {
+  const client = await getClient();
+  const { data, error } = await client.from('event_artists').select('artist_id').eq('event_id', eventId).eq('status', 'confirmed');
+  if (error) throw error;
+  return data.map((row) => row.artist_id);
+}
+
+/** Everyone invited to or playing at one of the Host's events. */
+export async function hostLineup(eventId) {
+  const client = await getClient();
+  const { data, error } = await client.from('event_artists').select('artist_id, status').eq('event_id', eventId).order('created_at');
+  if (error) throw error;
+  return data;
+}
+
+export async function inviteArtist(eventId, artistId) {
+  const client = await getClient();
+  const { error } = await client.from('event_artists').insert({ event_id: eventId, artist_id: artistId, status: 'invited' });
+  if (error && error.code !== '23505') throw error;
+}
+
+/** Take an artist off an event (the Host), or say no / step out (the artist). */
+export async function removeArtist(eventId, artistId) {
+  const client = await getClient();
+  const { error } = await client.from('event_artists').delete().eq('event_id', eventId).eq('artist_id', artistId);
+  if (error) throw error;
+}
+
+/** Invites waiting for this artist, with the event. */
+export async function myInvites(artistId) {
+  const client = await getClient();
+  const { data, error } = await client.from('event_artists').select(`status, event_id, events (${EVENT_COLUMNS})`).eq('artist_id', artistId).order('created_at', { ascending: false });
+  if (error) throw error;
+  return data.filter((row) => row.events);
+}
+
+export async function acceptInvite(eventId, artistId) {
+  const client = await getClient();
+  const { error } = await client.from('event_artists').update({ status: 'confirmed' }).eq('event_id', eventId).eq('artist_id', artistId);
+  if (error) throw error;
+}

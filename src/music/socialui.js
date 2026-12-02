@@ -1,0 +1,223 @@
+// The buttons and cards for follows, likes and line-ups.
+
+import { isFollowing, follow, unfollow, likedIds, like, unlike, hostLineup, inviteArtist, removeArtist, myInvites, acceptInvite } from './social.js';
+import { listLiveTracks } from './api.js';
+import { artistsFrom } from './rules.js';
+import { formatWhen } from '../events/rules.js';
+import { friendlyAuthError } from '../auth/errors.js';
+import { el, icon, whileBusy } from '../dom.js';
+
+const HEART = '<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"></path>';
+const TICKET = '<path d="M3 8a2 2 0 0 0 0 4v4a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-4a2 2 0 0 0 0-4V5a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"></path>';
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+/** "Followers" wording: "1 follower", "12 followers". */
+export function followersLabel(count) {
+  return `${count.toLocaleString('en-ZA')} ${count === 1 ? 'follower' : 'followers'}`;
+}
+
+/**
+ * Follow / Following. Signed-in people only, and never on your own page.
+ * @param {(change: number) => void} onChange told +1 or -1 when it flips
+ */
+export function followButton(viewerId, artistId, onChange = () => {}) {
+  if (!viewerId || viewerId === artistId) return null;
+  const button = el('button', { type: 'button', class: 'follow-button', 'aria-pressed': 'false', text: 'Follow' });
+  let on = false;
+  const show = () => {
+    button.textContent = on ? 'Following' : 'Follow';
+    button.setAttribute('aria-pressed', String(on));
+  };
+  isFollowing(viewerId, artistId).then((yes) => { on = yes; show(); }).catch(() => {});
+  button.addEventListener('click', async () => {
+    const was = on;
+    on = !on;
+    show();
+    try {
+      if (on) await follow(viewerId, artistId);
+      else await unfollow(viewerId, artistId);
+      onChange(on ? 1 : -1);
+    } catch {
+      on = was;
+      show();
+    }
+  });
+  return button;
+}
+
+let likedCache = null;
+let likedFor = null;
+
+/** The songs this person likes, loaded once per visit. */
+export async function myLikes(viewerId) {
+  if (!viewerId) return new Set();
+  if (likedFor !== viewerId || !likedCache) {
+    likedFor = viewerId;
+    likedCache = likedIds(viewerId).catch(() => new Set());
+  }
+  return likedCache;
+}
+
+/** The heart beside a song. Signed-in people only. */
+export function likeButton(viewerId, track) {
+  if (!viewerId || track.status !== 'live') return null;
+  const button = el('button', { type: 'button', class: 'like-button', 'aria-pressed': 'false', 'aria-label': `Like ${track.title}` }, [icon(HEART, 24)]);
+  let on = false;
+  const show = () => {
+    button.setAttribute('aria-pressed', String(on));
+    button.setAttribute('aria-label', `${on ? 'Unlike' : 'Like'} ${track.title}`);
+  };
+  myLikes(viewerId).then((ids) => { on = ids.has(track.id); show(); });
+  button.addEventListener('click', async () => {
+    const was = on;
+    on = !on;
+    show();
+    try {
+      if (on) await like(viewerId, track.id);
+      else await unlike(viewerId, track.id);
+      const ids = await myLikes(viewerId);
+      if (on) ids.add(track.id);
+      else ids.delete(track.id);
+    } catch {
+      on = was;
+      show();
+    }
+  });
+  return button;
+}
+
+/** "See Tich live": the event's date, name and place, and a Tickets button. */
+export function showCard(event, artistName) {
+  const when = new Date(event.starts_at);
+  const day = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric' }).format(when);
+  const month = MONTHS[Number(new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', month: 'numeric' }).format(when)) - 1];
+  return el('div', { class: 'show-card' }, [
+    el('span', { class: 'show-card__date', 'aria-hidden': 'true' }, [el('span', { class: 'show-card__month', text: month }), el('span', { class: 'show-card__day', text: day })]),
+    el('span', { class: 'show-card__text' }, [
+      el('span', { class: 'show-card__label', text: `See ${artistName} live` }),
+      el('span', { class: 'show-card__title', text: event.title }),
+      el('span', { class: 'show-card__meta', text: `${formatWhen(event.starts_at)} · ${event.venue}` }),
+    ]),
+    el('a', { href: `#/event/${event.id}`, class: 'show-card__tickets', 'aria-label': `Tickets for ${event.title}` }, [icon(TICKET, 18), 'Tickets']),
+  ]);
+}
+
+/**
+ * On a Host's event: the artists playing (or invited), with Remove, and a way
+ * to invite an artist who has music on plusespot. The artist must accept
+ * before their name shows on the event.
+ */
+export function lineupPanel(event) {
+  const list = el('ul', { class: 'lineup__list' });
+  const choose = el('select', { class: 'input lineup__choose', 'aria-label': 'Artist to invite' });
+  const invite = el('button', { type: 'button', class: 'button button--quiet button--small', text: 'Invite' });
+  const problem = el('p', { class: 'field__error', role: 'alert' });
+  problem.hidden = true;
+  let artists = [];
+
+  async function load() {
+    const [rows, tracks] = await Promise.all([hostLineup(event.id), listLiveTracks(200)]);
+    artists = artistsFrom(tracks);
+    const nameOf = (id) => artists.find((artist) => artist.id === id)?.name ?? 'An artist';
+    const taken = new Set(rows.map((row) => row.artist_id));
+    list.replaceChildren(...rows.map((row) => {
+      const remove = el('button', { type: 'button', class: 'text-link', text: 'Remove' });
+      remove.addEventListener('click', () => whileBusy(remove, 'Removing…', async () => {
+        try {
+          await removeArtist(event.id, row.artist_id);
+          await load();
+        } catch (error) {
+          problem.textContent = friendlyAuthError(error);
+          problem.hidden = false;
+        }
+      }));
+      return el('li', { class: 'lineup__row' }, [
+        el('span', { class: 'lineup__name', text: nameOf(row.artist_id) }),
+        el('span', { class: `chip chip--${row.status === 'confirmed' ? 'good' : 'waiting'}`, text: row.status === 'confirmed' ? 'Playing' : 'Invited' }),
+        remove,
+      ]);
+    }));
+    const free = artists.filter((artist) => !taken.has(artist.id));
+    choose.replaceChildren(
+      el('option', { value: '', text: free.length > 0 ? 'Choose an artist' : 'No other artists with music yet' }),
+      ...free.map((artist) => el('option', { value: artist.id, text: artist.name })),
+    );
+    invite.disabled = free.length === 0;
+  }
+
+  invite.addEventListener('click', () => {
+    if (!choose.value) {
+      problem.textContent = 'Choose an artist first.';
+      problem.hidden = false;
+      return;
+    }
+    problem.hidden = true;
+    return whileBusy(invite, 'Inviting…', async () => {
+      try {
+        await inviteArtist(event.id, choose.value);
+        await load();
+      } catch (error) {
+        problem.textContent = friendlyAuthError(error);
+        problem.hidden = false;
+      }
+    });
+  });
+  load().catch((error) => {
+    problem.textContent = friendlyAuthError(error);
+    problem.hidden = false;
+  });
+  return el('div', { class: 'refund-rule lineup' }, [
+    el('span', { class: 'field__label', text: 'Artists playing' }),
+    el('p', { class: 'field__hint', text: 'Invite artists who have music on plusespot. Their name shows on the event, and the event on their page, once they accept.' }),
+    list,
+    el('div', { class: 'field-pair' }, [choose, invite]),
+    problem,
+  ]);
+}
+
+/** On an artist's My music page: invites to play, with Accept and No thanks; shows they accepted, with Step out. */
+export async function invitesCard(artistId) {
+  let rows;
+  try {
+    rows = await myInvites(artistId);
+  } catch {
+    return null;
+  }
+  const upcoming = rows.filter((row) => Date.parse(row.events.ends_at ?? row.events.starts_at) > Date.now());
+  if (upcoming.length === 0) return null;
+  const list = el('ul', { class: 'event-list' });
+  const draw = () => {
+    list.replaceChildren(...upcoming.map((row) => {
+      const event = row.events;
+      const actions = [];
+      if (row.status === 'invited') {
+        const accept = el('button', { type: 'button', class: 'button button--primary button--small', text: 'Accept' });
+        accept.addEventListener('click', () => whileBusy(accept, 'Accepting…', async () => {
+          try {
+            await acceptInvite(event.id, artistId);
+            row.status = 'confirmed';
+            draw();
+          } catch { /* stays as it was */ }
+        }));
+        actions.push(accept);
+      }
+      const leave = el('button', { type: 'button', class: 'text-link', text: row.status === 'invited' ? 'No thanks' : 'Step out' });
+      leave.addEventListener('click', () => whileBusy(leave, 'Saving…', async () => {
+        try {
+          await removeArtist(event.id, artistId);
+          upcoming.splice(upcoming.indexOf(row), 1);
+          draw();
+        } catch { /* stays as it was */ }
+      }));
+      actions.push(leave);
+      return el('li', { class: 'event-row' }, [
+        el('span', { class: 'event-row__title', text: event.title }),
+        el('span', { class: 'event-row__meta', text: `${formatWhen(event.starts_at)} · ${event.venue}${event.host_name ? ` · by ${event.host_name}` : ''}` }),
+        el('span', { class: `chip chip--${row.status === 'confirmed' ? 'good' : 'waiting'}`, text: row.status === 'confirmed' ? 'You are playing' : 'Invited' }),
+        el('div', { class: 'confirm-row' }, actions),
+      ]);
+    }));
+  };
+  draw();
+  return el('section', { class: 'section' }, [el('h2', { class: 'section__title', text: 'Invites to play' }), list]);
+}
