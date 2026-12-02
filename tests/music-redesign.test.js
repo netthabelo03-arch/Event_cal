@@ -62,3 +62,10 @@ test('the player bar has an X that stops the song and closes the player', () => 
   const deck = readFileSync(new URL('../src/music/deck.js', import.meta.url), 'utf8');
   assert.match(deck, /export function stopDeck\(\) \{\n  token \+= 1;\n  stopSound\(\);\n  track = null;/);
 });
+
+test('the player bar shows only to someone logged in with a song on', () => {
+  const np = readFileSync(new URL('../src/music/nowplaying.js', import.meta.url), 'utf8');
+  assert.match(np, /const show = Boolean\(track\) && isSignedIn\(\) && !barHidden\(bar\.route\);/);
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.indexOf('setSignedIn(signedIn);') < app.indexOf('updatePlayerBar(route);'), 'the deck knows before the bar is drawn');
+});

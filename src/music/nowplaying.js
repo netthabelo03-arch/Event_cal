@@ -2,7 +2,7 @@
 // follows the person around (a full player bar along the bottom on a laptop),
 // and the Now Playing panel on the right of a wide laptop screen.
 
-import { currentTrack, upNext, playing, position, toggle, next, previous, seek, hasPrevious, deckProblem, pictureFor, whileShown, playTrack, onDeck, stopDeck } from './deck.js';
+import { currentTrack, upNext, playing, position, toggle, next, previous, seek, hasPrevious, deckProblem, pictureFor, whileShown, playTrack, onDeck, stopDeck, isSignedIn } from './deck.js';
 import { formatTime, genreName, genreTone } from './rules.js';
 import { queueRow } from './cards.js';
 import { attachBackdrop } from '../events/feed.js';
@@ -357,9 +357,11 @@ export function updatePlayerBar(route) {
         shownId = id;
         fillBar();
       }
-      bar.hidden = !track || barHidden(bar.route);
+      // Only for someone logged in with a song on (playing or paused).
+      const show = Boolean(track) && isSignedIn() && !barHidden(bar.route);
+      bar.hidden = !show;
       // The panel shows on wide laptops, beside every screen but the song's own page and the feed.
-      const panelOn = Boolean(track) && !barHidden(bar.route);
+      const panelOn = show;
       if (panelOn && id !== panelId) {
         panelId = id;
         fillPanel();
