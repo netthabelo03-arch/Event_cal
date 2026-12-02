@@ -138,7 +138,7 @@ function stopSound() {
 
 function finished() {
   if (queue.length > 0) next();
-  else {
+  else if (sound) {
     sound.currentTime = 0;
     tell();
   }
@@ -197,17 +197,21 @@ export async function playTrack(song, { queue: given = null, viewerId = null, au
     sound.crossOrigin = 'anonymous';
   }
   sound.src = soundSrc;
-  for (const name of ['play', 'pause', 'loadedmetadata']) sound.addEventListener(name, tell);
-  sound.addEventListener('timeupdate', () => {
+  // Each handler belongs to this song's player; once the player is stopped or
+  // replaced, its late events are ignored.
+  const media = sound;
+  const own = (handler) => () => { if (sound === media) handler(); };
+  for (const name of ['play', 'pause', 'loadedmetadata']) media.addEventListener(name, own(tell));
+  media.addEventListener('timeupdate', own(() => {
     // A song without audio never plays past the clip limit.
-    if (sound.currentTime >= limit()) finished();
+    if (media.currentTime >= limit()) finished();
     else tell();
-  });
-  sound.addEventListener('ended', finished);
-  sound.addEventListener('error', () => {
+  }));
+  media.addEventListener('ended', own(finished));
+  media.addEventListener('error', own(() => {
     problem = 'This song could not be played. Check the connection and try again.';
     tell();
-  });
+  }));
   hostNode().append(sound);
   if (song.status === 'live' && song.artist_id !== viewerId) countPlay(song.id);
   if (autoplay) sound.play().catch(tell);
@@ -232,6 +236,17 @@ export function toggle() {
   problem = '';
   if (sound.paused) sound.play().catch(tell);
   else sound.pause();
+}
+
+/** Stop the song and close the player: nothing is playing afterwards. */
+export function stopDeck() {
+  token += 1;
+  stopSound();
+  track = null;
+  queue = [];
+  history = [];
+  problem = '';
+  tell();
 }
 
 /** The next song in the list. */
