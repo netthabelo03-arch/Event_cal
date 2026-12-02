@@ -134,3 +134,22 @@ export function nextTrack(current, tracks, playedIds = []) {
 export function notePlayed(playedIds, trackId) {
   return [...playedIds.filter((id) => id !== trackId), trackId].slice(-100);
 }
+
+/**
+ * The songs that follow one, in order: unplayed ones first; within each, the
+ * same artist, then the same genre, then the newest of the rest (the order
+ * tracks arrive in). The first one is what nextTrack picks.
+ */
+export function playlistFor(current, tracks, playedIds = [], limit = 10) {
+  const others = tracks.filter((track) => track.id !== current.id);
+  const played = new Set(playedIds);
+  const rank = (track) => (track.artist_id === current.artist_id ? 0 : track.genre === current.genre ? 1 : 2);
+  const byRank = (list) => [...list].sort((a, b) => rank(a) - rank(b));
+  return [...byRank(others.filter((track) => !played.has(track.id))), ...byRank(others.filter((track) => played.has(track.id)))].slice(0, limit);
+}
+
+/** A colour for a song's square in a list, by genre. */
+export function genreTone(genre) {
+  const tones = { amapiano: '#1e3a5f', hiphop: '#4a2f1d', afrobeats: '#3b2a52', house: '#14532d', gospel: '#5b4a14', rnb: '#581c3a', other: '#3f3f46' };
+  return tones[genre] ?? tones.other;
+}

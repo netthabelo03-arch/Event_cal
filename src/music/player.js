@@ -26,10 +26,11 @@ function videoMayMove() {
  *   info?: (HTMLElement | string)[],   shown over the video, above the controls
  *   backHref?: string,                 a round back button over the video (shown on phones)
  *   next?: { label: string, go: () => void } | null,   what plays when this ends, and on the Next button
+ *   variant?: 'card' | null,           'card': a wide card with the play button on the right (song and artist pages)
  * }} track
  * @returns {{ node: HTMLElement, start: () => void }} start() tries to play at once
  */
-export function trackPlayer({ audioSrc, videoSrc, title, seconds = null, info = [], backHref = null, next = null }) {
+export function trackPlayer({ audioSrc, videoSrc, title, seconds = null, info = [], backHref = null, next = null, variant = null }) {
   const moving = videoMayMove();
   const video = el('video', { class: 'player__video', playsinline: '', preload: 'auto', 'aria-hidden': 'true', tabindex: '-1' });
   video.crossOrigin = 'anonymous';
@@ -124,7 +125,7 @@ export function trackPlayer({ audioSrc, videoSrc, title, seconds = null, info = 
   }
   const top = backHref ? [el('a', { href: backHref, class: 'player__back', 'aria-label': 'Back' }, [icon(BACK, 22)])] : [];
 
-  const node = el('div', { class: 'player' }, [
+  const node = el('div', { class: variant === 'card' ? 'player player--card' : 'player' }, [
     backdrop,
     video,
     el('div', { class: 'player__shade', 'aria-hidden': 'true' }),
