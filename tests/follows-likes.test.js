@@ -35,9 +35,42 @@ test('032: followers and likes stay private; artists accept before they show on 
 test('the pages use them', () => {
   const detail = readFileSync(new URL('../src/screens/detail.js', import.meta.url), 'utf8');
   assert.match(detail, /\.\.\.shows\.slice\(0, 3\)\.map\(\(event\) => showCard\(event, name\)\),/);
-  assert.match(detail, /parts\.push\(el\('p', \{ class: 'event-row__meta event-lineup' \}, \['Playing: ', \.\.\.links\]\)\);/);
+  assert.match(detail, /parts\.push\(el\('p', \{ class: 'event-row__meta event-lineup' \}, \['Playing: ', \.\.\.names\.flatMap/);
   const host = readFileSync(new URL('../src/screens/myevents.js', import.meta.url), 'utf8');
   assert.match(host, /lines\.push\(lineupPanel\(event\)\);/);
   const music = readFileSync(new URL('../src/screens/mymusic.js', import.meta.url), 'utf8');
   assert.match(music, /const invites = await invitesCard\(session\.user\.id\);/);
+});
+
+test('033: artists without an account confirm by a private link; only a fingerprint is kept', async () => {
+  const sql = readFileSync(new URL('../supabase/033_guest_artists.sql', import.meta.url), 'utf8');
+  assert.match(sql, /grant select \(id, event_id, name, status, created_at, confirmed_at, emailed_at\) on public\.event_guest_artists to anon, authenticated;/, 'no fingerprint, link or email readable');
+  assert.match(sql, /using \(status = 'confirmed' and exists \(select 1 from public\.events e where e\.id = event_guest_artists\.event_id\)\);/);
+  assert.match(sql, /coalesce\(e\.ends_at, e\.starts_at\) > now\(\);\n  if not found then raise exception 'link_closed'/, 'the link stops when the event ends');
+  const { parseRoute, hashFor } = await import('../src/router.js');
+  const token = 'a'.repeat(64);
+  assert.deepEqual(parseRoute(`#/play/${token}`), { screen: 'play', id: token });
+  assert.equal(hashFor({ screen: 'play', id: token }), `#/play/${token}`);
+  const { whatsappInvite, guestLink } = await import('../src/music/social.js');
+  assert.equal(guestLink(token, 'https://x.test/'), `https://x.test/#/play/${token}`);
+  assert.match(decodeURIComponent(whatsappInvite('DJ Test', 'Amapiano Sundays', 'L')), /Hi DJ Test, you are invited to play at "Amapiano Sundays" on plusespot\. Please confirm here \(no account needed\): L/);
+  const fn = readFileSync(new URL('../supabase/functions/send-reminders/index.ts', import.meta.url), 'utf8');
+  assert.match(fn, /\.update\(\{ pending_token: null, email: null, emailed_at: new Date\(\)\.toISOString\(\) \}\)/, 'link and address cleared once emailed');
+});
+
+test('music leaves plusespot only as its short clip and a link', () => {
+  const np = readFileSync(new URL('../src/music/nowplaying.js', import.meta.url), 'utf8');
+  assert.match(np, /const clip = await fetch\(await clipUrl\(track\.clip_path\)\)/);
+  assert.doesNotMatch(np, /audioUrl\(track\.audio_path\)\)\.then\(\(response\)/, 'the full song file is never shared');
+});
+
+test('artist confirmation by link is switched off for now and listed for Admins', async () => {
+  const { GUEST_ARTIST_LINKS, PLANNED_FEATURES } = await import('../src/config.js');
+  assert.equal(GUEST_ARTIST_LINKS, false);
+  assert.match(PLANNED_FEATURES[0].title, /confirm by link/);
+  const ui = readFileSync(new URL('../src/music/socialui.js', import.meta.url), 'utf8');
+  assert.match(ui, /\.\.\.\(GUEST_ARTIST_LINKS \? \[guestPart\(event\)\] : \[\]\),/);
+  const review = readFileSync(new URL('../src/screens/review.js', import.meta.url), 'utf8');
+  assert.match(review, /return \[\.\.\.head, count, body, plannedFeatures\(\)\];/);
+  assert.match(review, /if \(!admin\) return/, 'only Admins reach the note');
 });

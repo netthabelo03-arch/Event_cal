@@ -240,6 +240,30 @@ export function extensionEmail(request, appUrl) {
 }
 
 // ---------------------------------------------------------------------------
+// Invites for artists without an account (033): emailed once, when the Host
+// gave an address. The email carries the private link; after sending, the
+// link and the address are cleared from the database.
+// ---------------------------------------------------------------------------
+
+/** The invite email for an artist without an account. */
+export function guestInviteEmail(invite, appUrl) {
+  const link = `${appUrl}#/play/${invite.token}`;
+  const title = `You are invited to play at ${invite.event_title}`;
+  const host = invite.host_name ? `${invite.host_name} invited you` : 'You are invited';
+  const text = [title, '', `${host} to play at "${invite.event_title}" on plusespot. Please say yes or no here (no account needed):`, link, '',
+    'If you did not expect this, you can ignore it. Your name only shows on the event if you say yes.'].join('\n');
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#0a0a0a;color:#fafafa;font-family:Arial,sans-serif">
+<div style="max-width:480px;margin:0 auto">
+<p style="color:#4ade80;font-weight:bold;margin:0 0 8px">plusespot</p>
+<h1 style="font-size:22px;margin:0 0 12px">${escapeHtml(title)}</h1>
+<p style="margin:0 0 16px">${escapeHtml(host)} to play at &ldquo;${escapeHtml(invite.event_title)}&rdquo;. No account needed.</p>
+<p style="margin:16px 0"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;background:#22c55e;color:#0a0a0a;font-weight:bold;text-decoration:none;border-radius:999px">Say yes or no</a></p>
+<p style="font-size:12px;color:#a3a3a3">If you did not expect this, you can ignore it. Your name only shows on the event if you say yes.</p>
+</div></body></html>`;
+  return { subject: title, text, html };
+}
+
+// ---------------------------------------------------------------------------
 // Unused uploads: once a day, at about 03:00 Johannesburg time, files that no
 // event or track uses (older than 2 days, see 024_unused_media.sql) are removed.
 // ---------------------------------------------------------------------------

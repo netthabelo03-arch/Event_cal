@@ -13,7 +13,7 @@ export const TABS = [
 ];
 
 /** Screens without the bar: the full-screen feed and the door scanners. */
-export const NO_TAB_SCREENS = ['feed', 'door', 'scan'];
+export const NO_TAB_SCREENS = ['feed', 'door', 'scan', 'play'];
 
 /** Which tab a screen belongs to, or null. */
 export function tabFor(route) {

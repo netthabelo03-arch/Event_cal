@@ -1469,3 +1469,8 @@ button.queue__play { background: transparent; cursor: pointer; }
   100% { transform: translate(-30px, 260px) scale(0.9); }
 }
 @media (prefers-reduced-motion: reduce) { .side-menu__blob { animation: none; } }
+
+.lineup__guests { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--color-line); }
+.lineup__fresh:empty { display: none; }
+button.text-link { border: 0; background: none; color: var(--color-accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 44px; padding: 0 4px; }
+.planned__steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--color-text-muted); }

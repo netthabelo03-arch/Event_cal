@@ -6,6 +6,7 @@ import { currentTrack, upNext, playing, position, toggle, next, previous, seek, 
 import { formatTime, genreName, genreTone } from './rules.js';
 import { queueRow } from './cards.js';
 import { attachBackdrop } from '../events/feed.js';
+import { clipUrl } from '../events/api.js';
 import { likeButton } from './socialui.js';
 import { el, icon } from '../dom.js';
 
@@ -90,11 +91,24 @@ export function playNow(song, list, viewerId = null) {
   playTrack(song, { queue: rest && rest.length > 0 ? rest : null, viewerId });
 }
 
+/**
+ * Share a song outside plusespot: only its short video clip (on phones that
+ * can share files) and a link back to plusespot. The full song is never shared.
+ */
 function shareButton(track) {
   return iconButton(SHARE, 22, 'np-icon', `Share ${track.title}`, async () => {
     const url = `${window.location.origin}${window.location.pathname}#/track/${track.id}`;
+    const text = `${track.title} by ${track.artist_name || 'an artist'} on plusespot`;
     try {
-      if (navigator.share) await navigator.share({ title: track.title, url });
+      if (navigator.share && navigator.canShare) {
+        const clip = await fetch(await clipUrl(track.clip_path)).then((response) => (response.ok ? response.blob() : null)).catch(() => null);
+        const file = clip ? new File([clip], `${track.title.replace(/[^\w ]+/g, '').trim() || 'plusespot'}.mp4`, { type: clip.type || 'video/mp4' }) : null;
+        if (file && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: track.title, text: `${text}: ${url}` });
+          return;
+        }
+      }
+      if (navigator.share) await navigator.share({ title: track.title, text, url });
       else await navigator.clipboard.writeText(url);
     } catch {
       // The person closed the share sheet; nothing to do.
@@ -179,7 +193,7 @@ let panel = null;
 
 /** Screens with no player bar: the feed (its own sound), the door scanners, and the song's own page. */
 function barHidden(route) {
-  return ['feed', 'door', 'scan'].includes(route?.screen) || (route?.screen === 'detail' && route.kind === 'track');
+  return ['feed', 'door', 'scan', 'play'].includes(route?.screen) || (route?.screen === 'detail' && route.kind === 'track');
 }
 
 function fillBar() {

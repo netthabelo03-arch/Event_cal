@@ -1,6 +1,7 @@
 // The buttons and cards for follows, likes and line-ups.
 
-import { isFollowing, follow, unfollow, likedIds, like, unlike, hostLineup, inviteArtist, removeArtist, myInvites, acceptInvite } from './social.js';
+import { GUEST_ARTIST_LINKS } from '../config.js';
+import { isFollowing, follow, unfollow, likedIds, like, unlike, hostLineup, inviteArtist, removeArtist, myInvites, acceptInvite, hostGuests, inviteGuest, removeGuest, guestLink, whatsappInvite } from './social.js';
 import { listLiveTracks } from './api.js';
 import { artistsFrom } from './rules.js';
 import { formatWhen } from '../events/rules.js';
@@ -172,6 +173,7 @@ export function lineupPanel(event) {
     list,
     el('div', { class: 'field-pair' }, [choose, invite]),
     problem,
+    ...(GUEST_ARTIST_LINKS ? [guestPart(event)] : []),
   ]);
 }
 
@@ -220,4 +222,93 @@ export async function invitesCard(artistId) {
   };
   draw();
   return el('section', { class: 'section' }, [el('h2', { class: 'section__title', text: 'Invites to play' }), list]);
+}
+
+/**
+ * For artists without a plusespot account: the Host types the name (and an
+ * email if they have it) and gets a private link to send, on WhatsApp for
+ * example. The artist confirms with no account. The link is shown once.
+ */
+function guestPart(event) {
+  const list = el('ul', { class: 'lineup__list' });
+  const name = el('input', { type: 'text', class: 'input', maxlength: '60', placeholder: 'Artist name', 'aria-label': 'Artist name' });
+  const email = el('input', { type: 'email', class: 'input', maxlength: '254', placeholder: 'Email (optional)', 'aria-label': 'Artist email, optional', autocomplete: 'off' });
+  const create = el('button', { type: 'button', class: 'button button--quiet button--small', text: 'Create invite link' });
+  const fresh = el('div', { class: 'stack lineup__fresh' });
+  const problem = el('p', { class: 'field__error', role: 'alert' });
+  problem.hidden = true;
+  const fail = (error) => {
+    const code = String(error?.message ?? '');
+    problem.textContent = code.includes('bad_email') ? 'Check the email address.' : code.includes('too_many') ? 'An event can have up to 20 invite links.' : friendlyAuthError(error);
+    problem.hidden = false;
+  };
+
+  async function load() {
+    const rows = await hostGuests(event.id);
+    list.replaceChildren(...rows.map((row) => {
+      const remove = el('button', { type: 'button', class: 'text-link', text: 'Remove' });
+      remove.addEventListener('click', () => whileBusy(remove, 'Removing…', async () => {
+        try {
+          await removeGuest(row.id);
+          await load();
+        } catch (error) {
+          fail(error);
+        }
+      }));
+      const state = row.status === 'confirmed' ? ['good', 'Playing'] : row.emailed_at ? ['waiting', 'Emailed, waiting'] : ['waiting', 'Link sent, waiting'];
+      return el('li', { class: 'lineup__row' }, [
+        el('span', { class: 'lineup__name', text: row.name }),
+        el('span', { class: `chip chip--${state[0]}`, text: state[1] }),
+        remove,
+      ]);
+    }));
+  }
+
+  create.addEventListener('click', () => {
+    problem.hidden = true;
+    if (!name.value.trim()) {
+      problem.textContent = 'Type the artist\'s name first.';
+      problem.hidden = false;
+      return;
+    }
+    return whileBusy(create, 'Creating…', async () => {
+      try {
+        const artist = name.value.trim();
+        const token = await inviteGuest(event.id, artist, email.value.trim());
+        const link = guestLink(token);
+        const copy = el('button', { type: 'button', class: 'button button--quiet button--small', text: 'Copy link' });
+        copy.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(link);
+            copy.textContent = 'Copied';
+          } catch {
+            copy.textContent = 'Select the link to copy it';
+          }
+        });
+        fresh.replaceChildren(
+          el('p', { class: 'field__hint', text: `Send this link to ${artist}. It is shown only now.${email.value.trim() ? ' We will also email it once email is switched on.' : ''}` }),
+          el('input', { type: 'text', class: 'input', readonly: '', value: link, 'aria-label': 'Invite link' }),
+          el('div', { class: 'confirm-row' }, [
+            el('a', { href: whatsappInvite(artist, event.title, link), class: 'button button--primary button--small', target: '_blank', rel: 'noopener', text: 'Send on WhatsApp' }),
+            copy,
+          ]),
+        );
+        name.value = '';
+        email.value = '';
+        await load();
+      } catch (error) {
+        fail(error);
+      }
+    });
+  });
+  load().catch(fail);
+  return el('div', { class: 'stack lineup__guests' }, [
+    el('span', { class: 'field__label', text: 'Artist not on plusespot?' }),
+    el('p', { class: 'field__hint', text: 'Create a private link and send it to them. They confirm with no account, and their name shows once they say yes.' }),
+    list,
+    el('div', { class: 'field-pair' }, [name, email]),
+    create,
+    fresh,
+    problem,
+  ]);
 }

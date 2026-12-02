@@ -62,7 +62,11 @@ test('terms and privacy are open to everyone and say they are a draft', () => {
   assert.match(LEGAL_STATUS, /reviewed by a lawyer/);
   const words = (sections) => sections.flatMap(([heading, paragraphs]) => [heading, ...paragraphs]).join(' ');
   assert.match(words(TERMS), /5% of each ticket/);
-  assert.match(words(TERMS), /no booking fee/);
+  assert.match(words(TERMS), /booking fee covers the card payment fee \(2\.9% \+ R1, plus VAT/);
+  assert.match(words(TERMS), /50% of the ticket price 14 days or more before, 25% from 14 days to 7 days before, and nothing in the last 7 days/);
+  assert.match(words(TERMS), /If the Host cancels the event, everyone gets everything back, including the booking fee\./);
+  assert.match(words(TERMS), /up to 3 different songs/);
+  assert.match(words(PRIVACY), /Who you follow and which songs you like are private/);
   assert.match(words(PRIVACY), /POPIA/);
   assert.match(words(PRIVACY), /Information Regulator/);
   assert.match(words(PRIVACY), /never see or store your card details/);

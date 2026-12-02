@@ -11,7 +11,7 @@ Everything here must be done, or decided, before real users are invited. Tick ea
 | 3 | Turn "Verify JWT" off for `paystack-webhook` and set the webhook URL in Paystack (live) | Paystack must be able to tell the app a payment went through | You | ☐ |
 | 4 | Decide the refund policy and how Hosts are paid out; build payouts and refunds | Built in Sprint 10 (Host picks the refund window; Paystack split pays Hosts; buyer pays the booking fee). Test with `docs/sprint-10-test-cases.md` | You, then Claude | ☑ |
 | 4a | Decide who covers refunds when a Host has already been paid: Paystack takes refunds from plusespot's balance, not the Host's | A cancelled event after payout means plusespot pays buyers back out of its own money | You | ☐ |
-| 4b | Update the Terms with the refund rules, the 5% commission and the booking fee | Buyers and Hosts must be told | You, then Claude | ☐ |
+| 4b | Update the Terms with the refund rules, the 5% commission and the booking fee | Buyers and Hosts must be told | Claude (done 2 Dec: also free songs, line-ups, follows and likes, device storage) | ☑ |
 | 5 | Confirm the boost prices (now R50, R120, R250) | They are placeholders | You | ☐ |
 | 5a | Tell Hosts that sales stop at 90% of the tickets they offer | They may want to offer more tickets to sell the number they need | You | ☐ |
 | 6 | Make one real R5 purchase and one boost end to end, then refund them | Proves the live keys and the webhook | You | ☐ |
@@ -22,7 +22,7 @@ Everything here must be done, or decided, before real users are invited. Tick ea
 |---|------|-----|-------|------|
 | 7 | Fix D-006: add the Vault entry named `secret_key`; delete the wrongly named entry | Phone reminders are not being sent | You | ☑ |
 | 8 | Turn "Verify JWT" off for `send-reminders`; check the 5-minute job gets a 200 answer | Same | You, Claude checks | ☑ |
-| 9 | Set up a sending domain and switch on email reminders | The email a day before is part of the product | You, then Claude | ☐ |
+| 9 | Set up a sending domain and switch on email reminders (RESEND_API_KEY, EMAIL_FROM), then, if artist invite links (033) are switched on, redeploy `send-reminders` from `main` | The email a day before is part of the product | You, then Claude | ☐ |
 
 ## Must do: legal
 
