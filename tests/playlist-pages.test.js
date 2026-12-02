@@ -18,17 +18,6 @@ test('a song\'s Next up list: same artist first, then same genre, then the rest;
   assert.equal(genreTone('nonsense'), genreTone('other'));
 });
 
-test('song and artist pages: the song in a big card, then the list', () => {
-  const page = readFileSync(new URL('../src/screens/detail.js', import.meta.url), 'utf8');
-  assert.match(page, /variant: 'card',/);
-  assert.match(page, /parts\.push\(queueSection\('Next up', queue\)\)/);
-  assert.match(page, /caption: 'Latest song'/);
-  assert.match(page, /queueSection\(`More from \$\{name\}`, rest\)/);
-  const cards = readFileSync(new URL('../src/music/cards.js', import.meta.url), 'utf8');
-  assert.match(cards, /export function queueRow\(track\)/);
-  assert.match(cards, /`\$\{track\.artist_name \|\| 'An artist'\} · \$\{genreName\(track\.genre\)\}`/);
-});
-
 test('on a phone, a bar at the bottom: Discover, Music, Feed, Tickets', () => {
   assert.deepEqual(TABS.map((tab) => [tab.text, tab.href]), [['Discover', '#/events'], ['Music', '#/music'], ['Feed', '#/feed'], ['Tickets', '#/tickets']]);
   assert.equal(tabFor({ screen: 'discover' }), 'discover');

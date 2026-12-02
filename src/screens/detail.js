@@ -13,15 +13,19 @@ import { MAX_CLIP_SECONDS } from '../rules/clip.js';
 import { CATEGORIES, formatWhen, formatWhenRange, ticketsOnSale, isEventId, statusOf } from '../events/rules.js';
 import { friendlyAuthError } from '../auth/errors.js';
 import { findSample, initials } from '../sample.js';
-import { getTrack, listArtistTracks, listLiveTracks, recordPlay, audioUrl } from '../music/api.js';
-import { trackPlayer } from '../music/player.js';
+import { getTrack, listArtistTracks } from '../music/api.js';
+import { currentTrack, playTrack } from '../music/deck.js';
+import { nowPlayingPage, playNow } from '../music/nowplaying.js';
 import { reportPanel } from '../reports/panel.js';
 import { canReport } from '../reports/reports.js';
 import { queueRow } from '../music/cards.js';
-import { genreName, playsLabel, notePlayed, playlistFor } from '../music/rules.js';
+import { genreName, genreTone, playsLabel, popularFirst, mainGenre } from '../music/rules.js';
 import { loadViewer } from '../viewer.js';
 import { topBar } from '../usermenu.js';
-import { el, linkTo, whileBusy } from '../dom.js';
+import { el, icon, linkTo, whileBusy } from '../dom.js';
+
+const PLAY_ICON = '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path>';
+const SHARE_ICON = '<path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6"></path>';
 
 const KIND_LABEL = { event: 'Event', host: 'Host', artist: 'Artist', track: 'Track' };
 const COMING = {
@@ -177,116 +181,52 @@ async function realEvent(id, viewerId, navigate) {
   return parts;
 }
 
-/** Count a play at most once a day per track on this device. Never blocks the page. */
-function countPlay(trackId) {
-  const key = 'plusespot.plays';
-  let seen = {};
-  try {
-    seen = JSON.parse(window.localStorage.getItem(key) ?? '{}');
-  } catch {
-    seen = {};
-  }
-  const result = noteView(seen, trackId, Date.now());
-  try {
-    window.localStorage.setItem(key, JSON.stringify(result.seen));
-  } catch {
-    // Without storage every visit counts; that is acceptable.
-  }
-  if (result.count) recordPlay(trackId).catch(() => {});
-}
-
-/**
- * The big card at the top of a song or artist page: the song's video behind
- * its title, "Artist · Genre", the play button and the progress bar.
- */
-async function songCard(track, { caption, next = null }) {
-  return trackPlayer({
-    audioSrc: track.audio_path ? await audioUrl(track.audio_path) : null,
-    videoSrc: await clipUrl(track.clip_path),
-    title: track.title,
-    seconds: track.audio_path ? track.audio_seconds : track.clip_seconds,
-    variant: 'card',
-    info: [
-      el('p', { class: 'caption', text: caption }),
-      el('h1', { class: 'player__title', text: track.title }),
-      el('p', { class: 'player__by' }, [linkTo(`#/artist/${track.artist_id}`, track.artist_name || 'An artist'), ` · ${genreName(track.genre)}`]),
-    ],
-    next,
-  });
-}
-
-/** A titled list of songs, each opening its own page. */
-function queueSection(title, tracks) {
+/** A titled list of songs: each row opens its song, its button plays it here. */
+function songList(title, tracks, { numbered = false, meta = null, viewerId = null } = {}) {
   return el('section', { class: 'queue', 'aria-label': title }, [
     el('h2', { class: 'section__title', text: title }),
-    el('ol', { class: 'queue__list' }, tracks.map(queueRow)),
+    el('ol', { class: 'queue__list' }, tracks.map((track, index) => queueRow(track, {
+      onPlay: () => playNow(track, tracks, viewerId),
+      number: numbered ? index + 1 : null,
+      meta: meta ? meta(track) : null,
+    }))),
   ]);
 }
 
-/** Tracks played in this visit, so the next one is something new. */
-const PLAYED_KEY = 'plusespot.played';
-
-/** A real track: its full clip, who made it and what it is. */
+/**
+ * A song's page is the Now Playing screen. Opening it puts the song on the
+ * deck (or shows it, if it is already playing) and plays it.
+ */
 async function realTrack(id, viewerId) {
-  let track;
-  try {
-    track = await getTrack(id);
-  } catch (error) {
-    return [el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) })];
-  }
-  if (track === null) {
-    return [el('h1', { class: 'title', text: 'Not found' }), el('p', { class: 'lead', text: 'This track is no longer available.' })];
-  }
-  // What plays next: same artist first, then same genre, then the newest of the rest.
-  let played = [];
-  try {
-    played = JSON.parse(window.sessionStorage.getItem(PLAYED_KEY) ?? '[]');
-    if (!Array.isArray(played)) played = [];
-  } catch {
-    played = [];
-  }
-  played = notePlayed(played, track.id);
-  try {
-    window.sessionStorage.setItem(PLAYED_KEY, JSON.stringify(played));
-  } catch {
-    // Without storage a track may come round again sooner; that is acceptable.
-  }
-  // What plays next: same artist first, then same genre, then the newest of the rest.
-  let queue = [];
-  if (track.status === 'live') {
+  let track = currentTrack()?.id === id ? currentTrack() : null;
+  if (!track) {
     try {
-      queue = playlistFor(track, await listLiveTracks(50), played);
-    } catch {
-      queue = [];
+      track = await getTrack(id);
+    } catch (error) {
+      return [el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) })];
     }
+    if (track === null) {
+      return [el('h1', { class: 'title', text: 'Not found' }), el('p', { class: 'lead', text: 'This track is no longer available.' })];
+    }
+    playTrack(track, { viewerId });
   }
-  const upNext = queue[0] ?? null;
 
-  const player = await songCard(track, {
-    caption: 'Now playing',
-    next: upNext ? { label: upNext.title, go: () => { window.location.hash = `#/track/${upNext.id}`; } } : null,
-  });
-  setTimeout(() => player.start(), 0);
-
-  const parts = [player.node];
+  const extra = [];
   if (track.status !== 'live') {
     const status = statusOf(track.status);
-    parts.push(el('span', { class: `chip chip--${status.tone}`, text: track.artist_id === viewerId ? `${status.label} — only you can see this` : status.label }));
-  } else {
-    parts.push(el('p', { class: 'event-row__meta', text: playsLabel(track.play_count) }));
+    extra.push(el('span', { class: `chip chip--${status.tone}`, text: track.artist_id === viewerId ? `${status.label} — only you can see this` : status.label }));
   }
-  if (queue.length > 0) parts.push(queueSection('Next up', queue));
-  if (track.about) parts.push(el('p', { class: 'detail__text', text: track.about }));
-  if (canReport(track, track.artist_id, viewerId)) parts.push(reportPanel('track', track.id));
-  if (track.status === 'live' && track.artist_id !== viewerId) countPlay(track.id);
-  return parts;
+  const about = [el('p', { class: 'event-row__meta', text: playsLabel(track.play_count) })];
+  if (track.about) about.push(el('p', { class: 'detail__text', text: track.about }));
+  if (canReport(track, track.artist_id, viewerId)) about.push(reportPanel('track', track.id));
+  return [nowPlayingPage(track, { extra, about })];
 }
 
 /**
- * A real artist's page: their round picture and name, their newest song in
- * the big card (it plays on a tap), then their other songs to play next.
+ * A real artist's page: a big coloured top with their round picture and name,
+ * a play button for all their songs, then their songs, most played first.
  */
-async function realArtist(artistId) {
+async function realArtist(artistId, viewerId) {
   let tracks;
   try {
     tracks = await listArtistTracks(artistId);
@@ -297,22 +237,29 @@ async function realArtist(artistId) {
     return [el('h1', { class: 'title', text: 'No music yet' }), el('p', { class: 'lead', text: 'This artist has no tracks live right now.' })];
   }
   const name = tracks.find((track) => track.artist_name)?.artist_name || 'An artist';
-  const [newest, ...rest] = tracks;
-  const player = await songCard(newest, {
-    caption: 'Latest song',
-    next: rest[0] ? { label: rest[0].title, go: () => { window.location.hash = `#/track/${rest[0].id}`; } } : null,
+  const popular = popularFirst(tracks);
+  const genre = mainGenre(tracks);
+  const play = el('button', { type: 'button', class: 'artist-hero__play', 'aria-label': `Play ${name}` }, [icon(PLAY_ICON, 24)]);
+  play.addEventListener('click', () => playNow(popular[0], popular, viewerId));
+  const share = el('button', { type: 'button', class: 'artist-hero__share', 'aria-label': `Share ${name}` }, [icon(SHARE_ICON, 20)]);
+  share.addEventListener('click', async () => {
+    const url = `${window.location.origin}${window.location.pathname}#/artist/${artistId}`;
+    try {
+      if (navigator.share) await navigator.share({ title: name, url });
+      else await navigator.clipboard.writeText(url);
+    } catch {
+      // Share sheet closed.
+    }
   });
+  const hero = el('div', { class: 'artist-hero', style: `--artist-tone:${genreTone(genre)}` }, [
+    el('span', { class: 'artist-chip__photo artist-hero__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),
+    el('h1', { class: 'artist-hero__name', text: name }),
+    el('p', { class: 'artist-hero__meta', text: `${genreName(genre)} · ${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}` }),
+    el('div', { class: 'artist-hero__buttons' }, [play, share]),
+  ]);
   return [
-    el('div', { class: 'artist-head' }, [
-      el('span', { class: 'artist-chip__photo artist-head__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),
-      el('div', { class: 'stack' }, [
-        el('p', { class: 'caption', text: 'Artist' }),
-        el('h1', { class: 'title', text: name }),
-        el('p', { class: 'event-row__meta', text: `${tracks.length} ${tracks.length === 1 ? 'song' : 'songs'}` }),
-      ]),
-    ]),
-    player.node,
-    ...(rest.length > 0 ? [queueSection(`More from ${name}`, rest)] : []),
+    hero,
+    songList('Popular', popular, { numbered: true, meta: (track) => playsLabel(track.play_count), viewerId }),
   ];
 }
 
@@ -329,10 +276,10 @@ export async function renderDetail({ session, kind, id, navigate }) {
     return [bar, back, ...(await realHost(id))];
   }
   if (kind === 'track' && isEventId(id)) {
-    return [bar, back, ...(await realTrack(id, session.user.id))];
+    return [bar, ...(await realTrack(id, session.user.id))];
   }
   if (kind === 'artist' && isEventId(id)) {
-    return [bar, back, ...(await realArtist(id))];
+    return [bar, ...(await realArtist(id, session.user.id))];
   }
 
   const item = findSample(kind, id);
