@@ -69,3 +69,13 @@ test('the player bar shows only to someone logged in with a song on', () => {
   const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.ok(app.indexOf('setSignedIn(signedIn);') < app.indexOf('updatePlayerBar(route);'), 'the deck knows before the bar is drawn');
 });
+
+test('logging out stops the music', () => {
+  const deck = readFileSync(new URL('../src/music/deck.js', import.meta.url), 'utf8');
+  assert.match(deck, /if \(wasSignedIn && !signedIn\) stopDeck\(\);/);
+});
+
+test('the music stops the moment someone logs out', () => {
+  const app = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(app, /if \(before !== null && after !== before\) stopDeck\(\);/);
+});

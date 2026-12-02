@@ -22,7 +22,10 @@ let signedIn = false;
 
 /** Told by the app on every screen whether someone is logged in. */
 export function setSignedIn(yes) {
+  const wasSignedIn = signedIn;
   signedIn = Boolean(yes);
+  // Logging out stops the music and closes the player.
+  if (wasSignedIn && !signedIn) stopDeck();
 }
 
 /** Whether someone is logged in (for the player bar). */
