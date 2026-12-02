@@ -1204,3 +1204,46 @@ body.full .app { max-width: none; padding: 0; gap: 0; }
 .artist-chip__photo { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: var(--color-surface-raised); color: var(--color-accent); font: 700 28px/1 var(--font-heading); transition: background 0.15s ease; }
 .artist-chip:hover .artist-chip__photo, .artist-chip:focus-visible .artist-chip__photo { background: var(--color-line-strong); }
 .artist-chip__name { max-width: 100%; font-weight: 600; font-size: 14px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Laptops: the account menu sits down the left side, always open (phones keep the dropdown). */
+.side-menu { display: none; }
+@media (min-width: 1024px) {
+  .side-menu {
+    position: fixed;
+    z-index: 20;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 232px;
+    box-sizing: border-box;
+    padding: 32px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--color-panel);
+    border-right: 1px solid var(--color-line);
+    overflow-y: auto;
+  }
+  .side-menu__avatar { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--color-surface-raised); color: var(--color-accent); font: 700 20px/1 var(--font-heading); }
+  .side-menu__name { margin-bottom: 12px; font-family: var(--font-heading); font-weight: 700; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .side-menu__list { display: flex; flex-direction: column; gap: 4px; }
+  .side-menu__item {
+    min-height: var(--touch-target);
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--color-text-soft);
+    font: 600 15px/1.2 var(--font-body);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .side-menu__item:hover { background: var(--color-surface); color: var(--color-text); }
+  .side-menu__item[aria-current="page"] { background: var(--color-surface-raised); color: var(--color-text); }
+  .side-menu__item--danger, .side-menu__item--danger:hover { margin-top: 8px; color: var(--color-danger); }
+  /* The page moves over to make room; the dropdown button is not needed. */
+  body:has(.side-menu) { padding-left: 232px; }
+  .topbar .user-menu { display: none; }
+}

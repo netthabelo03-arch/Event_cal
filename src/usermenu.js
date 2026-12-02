@@ -1,6 +1,7 @@
 // The bar at the top of signed-in screens: the app name on the left and,
 // on the right, the person's name. Clicking the name opens a small menu
-// with Profile and Log out.
+// with Profile and Log out. On a laptop (1024px and wider) the same menu sits
+// down the left side of the screen instead, always open.
 
 import { signOut } from './auth/api.js';
 import { friendlyAuthError } from './auth/errors.js';
@@ -105,5 +106,36 @@ export function topBar({ profile, session, admin = false }) {
     }
   }));
 
-  return el('header', { class: 'topbar' }, [brand(), el('div', { class: 'topbar__actions' }, [searchButton(), menu])]);
+  return el('header', { class: 'topbar' }, [brand(), el('div', { class: 'topbar__actions' }, [searchButton(), menu]), sideMenu({ name, profile, admin })]);
+}
+
+/**
+ * The account menu as a panel down the left side, for laptops. CSS shows it
+ * from 1024px wide and hides the dropdown button there.
+ */
+function sideMenu({ name, profile, admin }) {
+  const here = typeof location === 'object' ? location.hash || '#/' : '#/';
+  const links = menuLinks(profile, admin).map(({ href, text }) => el('a', {
+    href,
+    class: 'side-menu__item',
+    ...(href === here ? { 'aria-current': 'page' } : {}),
+    text,
+  }));
+  const logOut = el('button', { type: 'button', class: 'side-menu__item side-menu__item--danger', text: 'Log out' });
+  const error = el('p', { class: 'user-menu__error', role: 'alert' });
+  error.hidden = true;
+  logOut.addEventListener('click', () => whileBusy(logOut, 'Logging out…', async () => {
+    error.hidden = true;
+    try {
+      await signOut();
+    } catch (problem) {
+      error.textContent = friendlyAuthError(problem);
+      error.hidden = false;
+    }
+  }));
+  return el('nav', { class: 'side-menu', 'aria-label': 'Account' }, [
+    el('span', { class: 'side-menu__avatar', 'aria-hidden': 'true', text: name.charAt(0).toUpperCase() }),
+    el('span', { class: 'side-menu__name', text: name }),
+    el('div', { class: 'side-menu__list' }, [...links, logOut, error]),
+  ]);
 }
