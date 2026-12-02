@@ -38,3 +38,8 @@ test('logged-in plays count toward listeners; artist page, Now Playing and artis
   const privacy = readFileSync(new URL('../src/screens/legal.js', import.meta.url), 'utf8');
   assert.match(privacy, /these notes are deleted after 35 days/);
 });
+
+test('My music always asks for the artist\'s own numbers fresh', () => {
+  const music = readFileSync(new URL('../src/screens/mymusic.js', import.meta.url), 'utf8');
+  assert.match(music, /artistBadges\(\[session\.user\.id\], \{ fresh: true \}\)/);
+});

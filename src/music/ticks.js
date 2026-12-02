@@ -48,9 +48,12 @@ export async function recordListen(trackId) {
 
 const cache = new Map();
 
-/** Listeners (when shown), plays and tick for artists: a Map of id → { listeners, plays, tick }. */
-export async function artistBadges(artistIds) {
-  const wanted = [...new Set(artistIds)].filter((id) => !cache.has(id));
+/**
+ * Listeners (when shown), plays and tick for artists: a Map of id → { listeners, plays, tick }.
+ * fresh: ask again rather than reuse numbers loaded earlier (an artist's own page in My music).
+ */
+export async function artistBadges(artistIds, { fresh = false } = {}) {
+  const wanted = [...new Set(artistIds)].filter((id) => fresh || !cache.has(id));
   if (wanted.length > 0) {
     const client = await getClient();
     const { data, error } = await client.rpc('artist_badges', { p_artist_ids: wanted });
