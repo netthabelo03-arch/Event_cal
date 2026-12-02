@@ -64,13 +64,32 @@ test('music leaves plusespot only as its short clip and a link', () => {
   assert.doesNotMatch(np, /audioUrl\(track\.audio_path\)\)\.then\(\(response\)/, 'the full song file is never shared');
 });
 
-test('artist confirmation by link is switched off for now and listed for Admins', async () => {
-  const { GUEST_ARTIST_LINKS, PLANNED_FEATURES } = await import('../src/config.js');
+test('artist confirmation by link is switched off for now; the Admin to-do list carries it', async () => {
+  const { GUEST_ARTIST_LINKS } = await import('../src/config.js');
   assert.equal(GUEST_ARTIST_LINKS, false);
-  assert.match(PLANNED_FEATURES[0].title, /confirm by link/);
   const ui = readFileSync(new URL('../src/music/socialui.js', import.meta.url), 'utf8');
   assert.match(ui, /\.\.\.\(GUEST_ARTIST_LINKS \? \[guestPart\(event\)\] : \[\]\),/);
+  const sql = readFileSync(new URL('../supabase/034_admin_tasks.sql', import.meta.url), 'utf8');
+  assert.match(sql, /\('F1', 'Planned features', 'Switch on artist confirmation by link/);
+});
+
+test('Admin to-do list: open items by section, done items green under Completed', async () => {
+  const { splitTasks } = await import('../src/admin/tasks.js');
+  const tasks = [
+    { id: 1, section: 'Legal', title: 'b', done_at: null },
+    { id: 2, section: 'Money', title: 'a', done_at: null },
+    { id: 3, section: 'Money', title: 'c', done_at: '2026-12-01T10:00:00Z' },
+    { id: 4, section: 'Testing', title: 'd', done_at: '2026-12-02T10:00:00Z' },
+  ];
+  const { groups, done, openCount } = splitTasks(tasks);
+  assert.deepEqual(groups.map((group) => group.section), ['Money', 'Legal']);
+  assert.deepEqual(done.map((task) => task.id), [4, 3], 'newest done first');
+  assert.equal(openCount, 2);
+  const sql = readFileSync(new URL('../supabase/034_admin_tasks.sql', import.meta.url), 'utf8');
+  assert.match(sql, /using \(\(select public\.is_admin\(\)\)\);/, 'only Admins see it');
+  assert.match(sql, /grant update \(done_at, done_by\) on public\.admin_tasks to authenticated;/, 'only the tick can change');
   const review = readFileSync(new URL('../src/screens/review.js', import.meta.url), 'utf8');
-  assert.match(review, /return \[\.\.\.head, count, body, plannedFeatures\(\)\];/);
-  assert.match(review, /if \(!admin\) return/, 'only Admins reach the note');
+  assert.match(review, /return \[\.\.\.head, count, body, await adminTodo\(session\.user\.id\)\];/);
+  const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8');
+  assert.match(css, /\.todo__item--done \{ border-color: rgb\(34 197 94 \/ 0\.5\); background: rgb\(34 197 94 \/ 0\.1\); \}/, 'done is green');
 });

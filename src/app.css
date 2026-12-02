@@ -1474,3 +1474,16 @@ button.queue__play { background: transparent; cursor: pointer; }
 .lineup__fresh:empty { display: none; }
 button.text-link { border: 0; background: none; color: var(--color-accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 44px; padding: 0 4px; }
 .planned__steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--color-text-muted); }
+
+/* The Admin to-do list */
+.todo { gap: 14px; }
+.todo__section { margin: 8px 0 0; font-size: 15px; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.todo__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.todo__item { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--color-line-strong); background: rgb(255 255 255 / 0.03); }
+.todo__item .button, .todo__item .text-link { align-self: flex-start; }
+.todo__item--done { border-color: rgb(34 197 94 / 0.5); background: rgb(34 197 94 / 0.1); }
+.todo__item--done .todo__title { color: #86efac; }
+.todo__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.todo__title { font-weight: 600; }
+.todo__owner { flex: none; font-size: 12px; color: var(--color-text-muted); }
+.todo__completed summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; color: #86efac; }
