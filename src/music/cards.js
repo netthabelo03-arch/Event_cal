@@ -33,17 +33,39 @@ export function artistCard(artist) {
 const PLAY_SMALL = '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path>';
 const NOTE = '<path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>';
 
-/** One song in a Next up list: a coloured square, the title, "Artist · Genre" and a play button. Opens the song. */
-export function queueRow(track) {
+/**
+ * One song in a list: a coloured square, the title, "Artist · Genre" (or other
+ * words) and a round play button. The row opens the song's page; with onPlay
+ * the button plays the song where the person is.
+ * @param {object} track
+ * @param {{ onPlay?: () => void, number?: number, meta?: string }} options
+ */
+export function queueRow(track, { onPlay = null, number = null, meta = null } = {}) {
   const href = `#/track/${track.id}`;
+  const play = onPlay
+    ? el('button', { type: 'button', class: 'queue__play', 'aria-label': `Play ${track.title}` }, [icon(PLAY_SMALL, 16)])
+    : el('a', { href, class: 'queue__play', 'aria-label': `Play ${track.title}` }, [icon(PLAY_SMALL, 16)]);
+  if (onPlay) play.addEventListener('click', onPlay);
   return el('li', { class: 'queue__row' }, [
+    ...(number === null ? [] : [el('span', { class: 'queue__number', text: String(number) })]),
     el('a', { href, class: 'queue__link' }, [
       el('span', { class: 'queue__art', 'aria-hidden': 'true', style: `background:${genreTone(track.genre)}` }, [icon(NOTE, 20)]),
       el('span', { class: 'queue__text' }, [
         el('span', { class: 'queue__title', text: track.title }),
-        el('span', { class: 'queue__meta', text: `${track.artist_name || 'An artist'} · ${genreName(track.genre)}` }),
+        el('span', { class: 'queue__meta', text: meta ?? `${track.artist_name || 'An artist'} · ${genreName(track.genre)}` }),
       ]),
     ]),
-    el('a', { href, class: 'queue__play', 'aria-label': `Play ${track.title}` }, [icon(PLAY_SMALL, 16)]),
+    play,
+  ]);
+}
+
+/** A square card for a song on a laptop's music home: its colour, a play button, title and artist. */
+export function songSquare(track, onPlay) {
+  const play = el('button', { type: 'button', class: 'song-square__play', 'aria-label': `Play ${track.title}` }, [icon(PLAY_SMALL, 16)]);
+  play.addEventListener('click', onPlay);
+  return el('div', { class: 'song-square' }, [
+    el('div', { class: 'song-square__art', style: `background:${genreTone(track.genre)}` }, [icon(NOTE, 32), play]),
+    el('a', { href: `#/track/${track.id}`, class: 'song-square__title', text: track.title }),
+    el('span', { class: 'song-square__meta', text: `${track.artist_name || 'An artist'} · ${genreName(track.genre)}` }),
   ]);
 }

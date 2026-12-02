@@ -9,7 +9,7 @@ test('signed out: one page, with New music and Artists right under the events, t
   // The event list ends with the category rows, so music comes straight after them.
   const events = page.slice(page.indexOf('const events = ['), page.indexOf('];', page.indexOf('const events = [')));
   assert.ok(events.trim().endsWith('browse.rows,'), 'the events part ends with the category rows');
-  assert.match(page, /music\.push\(row, section\('Artists', artistsFrom\(tracks\)/, 'New music, then Artists');
+  assert.match(page, /music\.push\(el\('div', \{ class: 'music-home' \}, musicHome\(tracks/, 'the music home comes under the events');
 });
 
 test('signed in: Events | Music at the top; each side shows only its own things', async () => {

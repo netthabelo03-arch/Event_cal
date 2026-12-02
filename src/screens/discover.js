@@ -9,8 +9,7 @@ import { eventCard, hostCard } from '../events/cards.js';
 import { spotlight } from '../events/spotlight.js';
 import { legalLinks } from './legal.js';
 import { listLiveTracks } from '../music/api.js';
-import { trackCard, artistCard } from '../music/cards.js';
-import { artistsFrom } from '../music/rules.js';
+import { musicHome } from '../music/home.js';
 import { clipUrl } from '../events/api.js';
 import { CATEGORIES, formatWhen } from '../events/rules.js';
 import { SAMPLE_SECTIONS, initials } from '../sample.js';
@@ -207,10 +206,7 @@ export async function renderDiscover({ session, id = null }) {
   }
   const music = [];
   if (tracks.length > 0) {
-    const cards = await Promise.all(tracks.map(trackCard));
-    const row = section('New music', cards.map((card) => card.node));
-    setTimeout(() => startPreviews(row, cards.map((card) => card.video)), 0);
-    music.push(row, section('Artists', artistsFrom(tracks).slice(0, 12).map(artistCard)));
+    music.push(el('div', { class: 'music-home' }, musicHome(tracks, { viewerId: session?.user?.id ?? null })));
   } else {
     const sample = SAMPLE_SECTIONS.find((item) => item.kind === 'artist');
     music.push(

@@ -153,3 +153,41 @@ export function genreTone(genre) {
   const tones = { amapiano: '#1e3a5f', hiphop: '#4a2f1d', afrobeats: '#3b2a52', house: '#14532d', gospel: '#5b4a14', rnb: '#581c3a', other: '#3f3f46' };
   return tones[genre] ?? tones.other;
 }
+
+/** The songs played on this device, newest first, at most 12, each once. */
+export function noteRecent(ids, trackId, keep = 12) {
+  return [trackId, ...ids.filter((id) => id !== trackId)].slice(0, keep);
+}
+
+/** "Good morning", "Good afternoon" or "Good evening", by the hour. */
+export function greeting(hour) {
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+/**
+ * The quick picks on the music home: songs played on this device first (newest
+ * first), then the most played of the rest, six in all.
+ */
+export function quickPicks(tracks, recent, count = 6) {
+  const byId = new Map(tracks.map((track) => [track.id, track]));
+  const mine = recent.map((id) => byId.get(id)).filter(Boolean);
+  const taken = new Set(mine.map((track) => track.id));
+  const popular = [...tracks].filter((track) => !taken.has(track.id)).sort((a, b) => (b.play_count ?? 0) - (a.play_count ?? 0));
+  return [...mine, ...popular].slice(0, count);
+}
+
+/** An artist's songs, most played first. */
+export function popularFirst(tracks) {
+  return [...tracks].sort((a, b) => (b.play_count ?? 0) - (a.play_count ?? 0));
+}
+
+/** The genre an artist makes most, from their songs. */
+export function mainGenre(tracks) {
+  const counts = new Map();
+  for (const track of tracks) counts.set(track.genre, (counts.get(track.genre) ?? 0) + 1);
+  let best = null;
+  for (const [genre, count] of counts) if (best === null || count > counts.get(best)) best = genre;
+  return best;
+}

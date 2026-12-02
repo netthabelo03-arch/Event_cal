@@ -28,6 +28,8 @@ import { renderNewTrack } from './screens/newtrack.js';
 import { renderTerms, renderPrivacy } from './screens/legal.js';
 import { forgetViewer } from './viewer.js';
 import { updateTabBar } from './tabbar.js';
+import { reclaim } from './music/deck.js';
+import { updatePlayerBar } from './music/nowplaying.js';
 
 const SCREENS = {
   discover: renderDiscover,
@@ -70,6 +72,8 @@ function loadingScreen() {
 }
 
 async function show() {
+  // A song whose video makes its sound must not stop when its page goes away.
+  reclaim();
   const asked = parseRoute(window.location.hash);
   const signedIn = session !== null;
   const route = resolveRoute(asked, signedIn);
@@ -91,6 +95,7 @@ async function show() {
   document.body.classList.toggle('wide', WIDE_SCREENS.includes(route.screen));
   document.body.classList.toggle('full', FULL_SCREENS.includes(route.screen));
   updateTabBar(route);
+  updatePlayerBar(route);
 
   // Screens that fetch data are slow; if the person moves on meanwhile,
   // only the newest screen may be drawn.
