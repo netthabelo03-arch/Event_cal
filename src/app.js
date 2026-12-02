@@ -30,6 +30,7 @@ import { renderTerms, renderPrivacy } from './screens/legal.js';
 import { forgetViewer } from './viewer.js';
 import { updateTabBar } from './tabbar.js';
 import { reclaim, setSignedIn } from './music/deck.js';
+import { startFresh } from './fresh.js';
 import { clearSignInReason } from './gate.js';
 import { updatePlayerBar } from './music/nowplaying.js';
 
@@ -170,6 +171,9 @@ async function start() {
       // when the tab regains focus. Redrawing then would wipe a half-filled form,
       // so only redraw when who is signed in has changed.
       if (event !== 'PASSWORD_RECOVERY' && before === after) return;
+      // A different person now (logged in, logged out, or another account):
+      // start fresh, with nothing from the last person showing.
+      if (after !== before) startFresh();
       forgetViewer();
       // Deferred, because the accounts library must finish its own work
       // before the app asks it for anything else.
