@@ -37,14 +37,15 @@ test('anyone may browse Discover, the feed and search, signed in or not', () => 
   }
 });
 
-test('a real host page needs a log-in like any item', () => {
+test('pages of events, songs, artists and hosts are open to everyone', () => {
   const route = parseRoute('#/host/3f2c1a9e-8b7d-4c6a-9e5f-0a1b2c3d4e5f');
   assert.deepEqual(route, { screen: 'detail', kind: 'host', id: '3f2c1a9e-8b7d-4c6a-9e5f-0a1b2c3d4e5f' });
-  assert.deepEqual(resolveRoute(route, false), { screen: 'signin' });
+  assert.deepEqual(resolveRoute(route, false), route);
+  assert.equal(safeNext('#/track/3f2c1a9e-8b7d-4c6a-9e5f-0a1b2c3d4e5f'), '#/track/3f2c1a9e-8b7d-4c6a-9e5f-0a1b2c3d4e5f', 'back to the song after logging in');
 });
 
-test('a signed-out person who opens an item or the profile is asked to log in', () => {
-  assert.deepEqual(resolveRoute({ screen: 'detail', kind: 'event', id: 'x' }, false), { screen: 'signin' });
+test('a signed-out person who opens an account screen is asked to log in', () => {
+  assert.equal(PROTECTED_SCREENS.includes('detail'), false);
   for (const screen of PROTECTED_SCREENS) {
     assert.deepEqual(resolveRoute({ screen }, false), { screen: 'signin' });
   }

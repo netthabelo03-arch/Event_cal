@@ -12,10 +12,19 @@ import { clipUrl } from '../events/api.js';
 import { noteView } from '../events/discovery.js';
 import { MAX_CLIP_SECONDS } from '../rules/clip.js';
 import { notePlayed, playlistFor, noteRecent } from './rules.js';
+import { guestMayPlay, askToSignIn } from '../gate.js';
 
 const PLAYED_KEY = 'plusespot.played';
 const RECENT_KEY = 'plusespot.recent';
 const PLAYS_KEY = 'plusespot.plays';
+const GUEST_KEY = 'plusespot.guest-songs';
+
+let signedIn = false;
+
+/** Told by the app on every screen whether someone is logged in. */
+export function setSignedIn(yes) {
+  signedIn = Boolean(yes);
+}
 
 const listeners = new Set();
 let host = null;
@@ -146,6 +155,16 @@ export async function playTrack(song, { queue: given = null, viewerId = null, au
   if (track && track.id === song.id && sound) {
     if (autoplay && sound.paused) sound.play().catch(tell);
     return;
+  }
+  // Signed out: three different songs, then log in to keep listening.
+  if (!signedIn) {
+    const check = guestMayPlay(readJson('localStorage', GUEST_KEY, []), song.id);
+    if (!check.allowed) {
+      if (sound) sound.pause();
+      askToSignIn('songs', `#/track/${song.id}`);
+      return;
+    }
+    writeJson('localStorage', GUEST_KEY, check.played);
   }
   const mine = ++token;
   if (track) history = [track, ...history].slice(0, 20);

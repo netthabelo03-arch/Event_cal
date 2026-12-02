@@ -1,6 +1,7 @@
 // Sign-up screen: create an account with just an email and a password. Everyone starts as a Goer; becoming a Host or Artist, and
 // adding a name, happen later in the profile.
 
+import { signInReason } from '../gate.js';
 import { signUp } from '../auth/api.js';
 import { checkSignUp, passwordRules } from '../auth/validate.js';
 import { friendlyAuthError } from '../auth/errors.js';
@@ -24,9 +25,11 @@ export function renderSignUp() {
     ]),
   ]);
 
+  // Sent here to keep listening or to buy tickets? Say so.
+  const reason = signInReason();
   const intro = el('div', { class: 'stack' }, [
     el('h1', { class: 'title', text: 'Create your account' }),
-    el('p', { class: 'lead', text: 'It is free and takes a few seconds.' }),
+    el('p', { class: 'lead', text: reason ? `${reason.lead.replace(/^Log in or create a free account/, 'Create a free account')}` : 'It is free and takes a few seconds.' }),
   ]);
 
   form.addEventListener('submit', async (event) => {

@@ -1,5 +1,6 @@
 // Sign-in screen.
 
+import { signInReason } from '../gate.js';
 import { signIn } from '../auth/api.js';
 import { checkEmail } from '../auth/validate.js';
 import { friendlyAuthError } from '../auth/errors.js';
@@ -47,11 +48,12 @@ export function renderSignIn() {
 
   // If the person was sent here by clicking an item, say why.
   const wantsItem = peekNext() !== null;
+  const reason = signInReason();
   return [
     brand(),
     el('div', { class: 'stack' }, [
-      el('h1', { class: 'title', text: wantsItem ? 'Log in to see the details' : 'Welcome back' }),
-      el('p', { class: 'lead', text: wantsItem ? 'You only need to log in once on this device.' : 'Log in to your account.' }),
+      el('h1', { class: 'title', text: reason?.title ?? (wantsItem ? 'Log in to carry on' : 'Welcome back') }),
+      el('p', { class: 'lead', text: reason?.lead ?? (wantsItem ? 'You only need to log in once on this device.' : 'Log in to your account.') }),
     ]),
     form,
   ];

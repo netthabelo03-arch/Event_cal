@@ -52,7 +52,7 @@ export function topBar({ profile, session, admin = false }) {
   if (!session) {
     const signUp = el('a', { href: '#/signup', class: 'topbar__link', text: 'Sign up' });
     const logIn = el('a', { href: '#/signin', class: 'button button--primary button--small', text: 'Log in' });
-    return el('header', { class: 'topbar' }, [brand(), el('div', { class: 'topbar__actions' }, [searchButton(), signUp, logIn])]);
+    return el('header', { class: 'topbar' }, [brand(), el('div', { class: 'topbar__actions' }, [searchButton(), signUp, logIn]), guestSideMenu()]);
   }
 
   const name = displayName(profile, session);
@@ -119,6 +119,38 @@ export function topBar({ profile, session, admin = false }) {
  * The account menu as a panel down the left side, for laptops. CSS shows it
  * from 1024px wide and hides the dropdown button there.
  */
+/** Discover's two sides as side-menu links, each in its own colour. */
+function sideLinks(here) {
+  return DISCOVER_LINKS.map(({ side, text, svg }) => el('a', {
+    href: `#/${side}`,
+    class: `side-menu__item side-menu__item--${side}`,
+    'data-side': side,
+    ...(here === `#/${side}` ? { 'aria-current': 'page' } : {}),
+  }, [el('span', { class: 'side-menu__icon', 'aria-hidden': 'true' }, [icon(svg, 18)]), el('span', { text })]));
+}
+
+/**
+ * The laptop side menu before signing in: Events and Music, then Log in and
+ * Create account, over a slowly moving background (still for people who ask
+ * their device for less motion).
+ */
+function guestSideMenu() {
+  const here = typeof location === 'object' ? location.hash || '#/' : '#/';
+  return el('nav', { class: 'side-menu side-menu--guest', 'aria-label': 'Menu' }, [
+    el('div', { class: 'side-menu__motion', 'aria-hidden': 'true' }, [
+      el('span', { class: 'side-menu__blob side-menu__blob--one' }),
+      el('span', { class: 'side-menu__blob side-menu__blob--two' }),
+      el('span', { class: 'side-menu__blob side-menu__blob--three' }),
+    ]),
+    el('p', { class: 'side-menu__hello', text: 'Events and music near you' }),
+    el('div', { class: 'side-menu__list side-menu__list--discover', role: 'group', 'aria-label': 'Discover' }, sideLinks(here)),
+    el('div', { class: 'side-menu__account' }, [
+      el('a', { href: '#/signin', class: 'button button--primary side-menu__button', text: 'Log in' }),
+      el('a', { href: '#/signup', class: 'button button--quiet side-menu__button', text: 'Create account' }),
+    ]),
+  ]);
+}
+
 function sideMenu({ name, profile, admin }) {
   const here = typeof location === 'object' ? location.hash || '#/' : '#/';
   const links = menuLinks(profile, admin).map(({ href, text }) => el('a', {
@@ -140,12 +172,7 @@ function sideMenu({ name, profile, admin }) {
     }
   }));
   // Discover's two sides, each in its own colour (on a phone they are the buttons at the top of Discover).
-  const sides = DISCOVER_LINKS.map(({ side, text, svg }) => el('a', {
-    href: `#/${side}`,
-    class: `side-menu__item side-menu__item--${side}`,
-    'data-side': side,
-    ...(here === `#/${side}` ? { 'aria-current': 'page' } : {}),
-  }, [el('span', { class: 'side-menu__icon', 'aria-hidden': 'true' }, [icon(svg, 18)]), el('span', { text })]));
+  const sides = sideLinks(here);
   return el('nav', { class: 'side-menu', 'aria-label': 'Menu' }, [
     el('span', { class: 'side-menu__avatar', 'aria-hidden': 'true', text: name.charAt(0).toUpperCase() }),
     el('span', { class: 'side-menu__name', text: name }),

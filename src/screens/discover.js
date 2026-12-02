@@ -225,16 +225,8 @@ export async function renderDiscover({ session, id = null }) {
     roleLink = el('p', { class: 'link-row' }, ['Hosting an event or making music? ', linkTo('#/profile', 'Switch to Host or Artist')]);
   }
 
-  // Signed out: one page, with New music and Artists right under the events.
-  // The Music tab in the phone bar (#/music) shows just the music.
-  if (!session && id === 'music') {
-    return [topBar({ profile, session, admin }), ...music, legalLinks()];
-  }
-  if (!session) {
-    return [topBar({ profile, session, admin }), ...events, ...music, hosts, legalLinks()];
-  }
-
-  // Signed in: Events | Music at the top. Each side shows only its own things, with the same cards.
+  // Everyone, signed in or not: Events | Music at the top (the side menu on a
+  // laptop). Each side shows only its own things, with the same cards.
   const eventsView = el('div', { class: 'discover-view' }, [...events, hosts, ...(profile?.role !== 'artist' && roleLink ? [roleLink] : [])]);
   const musicView = el('div', { class: 'discover-view' }, [...music, ...(profile?.role === 'artist' && roleLink ? [roleLink] : [])]);
   // #/events or #/music (the side menu on a laptop) wins; otherwise the side used last.

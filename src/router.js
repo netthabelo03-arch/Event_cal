@@ -19,7 +19,14 @@ const ITEM_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Screens that only a signed-in person may open. */
-export const PROTECTED_SCREENS = ['detail', 'profile', 'new-password', 'my-events', 'new-event', 'review', 'reminders', 'tickets', 'order', 'scan', 'my-music', 'new-track', 'edit-track', 'edit-event', 'payouts'];
+export const PROTECTED_SCREENS = ['profile', 'new-password', 'my-events', 'new-event', 'review', 'reminders', 'tickets', 'order', 'scan', 'my-music', 'new-track', 'edit-track', 'edit-event', 'payouts'];
+
+/**
+ * Where a person may be sent back to after logging in: the screens that need
+ * an account, and the pages of events, songs and artists (open to everyone,
+ * but buying tickets or a fourth song asks to log in first; see gate.js).
+ */
+export const RETURN_SCREENS = [...PROTECTED_SCREENS, 'detail'];
 
 /** Screens that make no sense once signed in. */
 export const GUEST_SCREENS = ['signup', 'signin', 'forgot'];
@@ -117,6 +124,6 @@ export function hashFor(route) {
 export function safeNext(hash) {
   if (typeof hash !== 'string') return null;
   const route = parseRoute(hash);
-  if (!PROTECTED_SCREENS.includes(route.screen) || route.screen === 'new-password') return null;
+  if (!RETURN_SCREENS.includes(route.screen) || route.screen === 'new-password') return null;
   return hashFor(route) === hash ? hash : null;
 }
