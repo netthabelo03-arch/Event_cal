@@ -189,3 +189,22 @@ export function whatsappInvite(name, eventTitle, link) {
   const text = `Hi ${name}, you are invited to play at "${eventTitle}" on plusespot. Please confirm here (no account needed): ${link}`;
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
+
+// ---------- like counts (035): numbers only, for the artist and Admins ----------
+
+/** Likes per song, for songs the caller made (an Admin: any). A Map of id → count. */
+export async function likeCounts(trackIds) {
+  if (trackIds.length === 0) return new Map();
+  const client = await getClient();
+  const { data, error } = await client.rpc('track_like_counts', { p_track_ids: trackIds });
+  if (error) throw error;
+  return new Map(data.map((row) => [row.track_id, Number(row.likes)]));
+}
+
+/** For Admins: the most liked live songs. */
+export async function mostLiked(limit = 20) {
+  const client = await getClient();
+  const { data, error } = await client.rpc('most_liked_tracks', { p_limit: limit });
+  if (error) throw error;
+  return data.map((row) => ({ ...row, likes: Number(row.likes), plays: Number(row.plays) }));
+}

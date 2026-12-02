@@ -1,6 +1,8 @@
 // Review queue: an admin watches each submitted clip and approves or rejects
 // the event. Approved events go live in Discover.
 
+import { mostLiked } from '../music/social.js';
+import { likesLabel, playsLabel } from '../music/rules.js';
 import { adminTodo } from '../admin/tasks.js';
 import { listReviewQueue, reviewEvent, clipUrl, listEndRequests, decideEndRequest } from '../events/api.js';
 import { listTrackQueue, reviewTrack, audioUrl } from '../music/api.js';
@@ -259,6 +261,25 @@ function extensionCard(request, onDone) {
   return card;
 }
 
+/** Admins only: the most liked live songs, with likes and plays. */
+async function mostLikedSection() {
+  let songs;
+  try {
+    songs = await mostLiked(20);
+  } catch (error) {
+    return el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) });
+  }
+  return el('section', { class: 'section' }, [
+    el('h2', { class: 'section__title', text: 'Most liked songs' }),
+    songs.length === 0
+      ? el('p', { class: 'event-row__meta', text: 'No likes yet.' })
+      : el('ol', { class: 'event-list' }, songs.map((song) => el('li', { class: 'event-row' }, [
+        linkTo(`#/track/${song.track_id}`, song.title),
+        el('span', { class: 'event-row__meta', text: `${song.artist_name || 'An artist'} · ${likesLabel(song.likes)} · ${playsLabel(song.plays)}` }),
+      ]))),
+  ]);
+}
+
 export async function renderReview({ session }) {
   const { profile, admin } = await loadViewer(session);
   const back = linkTo('#/', 'Back to Discover');
@@ -333,5 +354,5 @@ export async function renderReview({ session }) {
   } catch (error) {
     return [...head, el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) })];
   }
-  return [...head, count, body, await adminTodo(session.user.id)];
+  return [...head, count, body, await mostLikedSection(), await adminTodo(session.user.id)];
 }
