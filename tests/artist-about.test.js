@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { draftAbout, checkArtistAbout, ABOUT_MAX } from '../src/music/about.js';
+import { draftAbout, checkArtistAbout, ABOUT_MAX, aboutStats } from '../src/music/about.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -38,4 +38,21 @@ test('nothing is published until the artist presses a button', () => {
     assert.ok(box.lastIndexOf("addEventListener('click'", call.index) > 0);
   }
   assert.match(read('../src/screens/detail.js'), /artistAbout\(artistId\)\.then/);
+});
+
+test('the numbers beside the About are plusespot\'s own public counts; likes and hidden listeners stay out', () => {
+  assert.deepEqual(aboutStats({ songs: 3, plays: 2431, followers: 12, listeners: 1250, events: 2 }), [
+    { label: 'Monthly listeners', value: '1,250' },
+    { label: 'Plays', value: '2,431' },
+    { label: 'Songs', value: '3' },
+    { label: 'Followers', value: '12' },
+    { label: 'Coming events', value: '2' },
+  ]);
+  assert.deepEqual(aboutStats({ songs: 1, plays: 8, followers: null, listeners: null, events: 0 }), [
+    { label: 'Plays', value: '8' },
+    { label: 'Song', value: '1' },
+  ], 'listeners under 1,000 are not passed in, so not shown; no events, no tile');
+  const page = read('../src/screens/detail.js');
+  assert.doesNotMatch(page.slice(page.indexOf('const numbers = {'), page.indexOf('const words = el(')), /like/i);
+  assert.match(page, /if \(!sure\) \{ sure = true;/, 'an Admin presses twice to remove an About');
 });

@@ -58,3 +58,28 @@ export async function saveMyAbout(text) {
   if (error) throw error;
   return typeof data === 'string' ? data : '';
 }
+
+/**
+ * The numbers shown with an artist's About, from plusespot's own counts.
+ * Only what is public: songs, plays, followers, coming events, and monthly
+ * listeners once they are shown to everyone (the caller passes null below
+ * that). Likes stay private. Pure, for tests.
+ * @returns {{ label: string, value: string }[]}
+ */
+export function aboutStats({ songs = null, plays = null, followers = null, listeners = null, events = null }) {
+  const show = (n) => Number(n).toLocaleString('en-US');
+  const rows = [];
+  if (listeners !== null) rows.push({ label: 'Monthly listeners', value: show(listeners) });
+  if (plays !== null) rows.push({ label: 'Plays', value: show(plays) });
+  if (songs !== null) rows.push({ label: songs === 1 ? 'Song' : 'Songs', value: show(songs) });
+  if (followers !== null) rows.push({ label: followers === 1 ? 'Follower' : 'Followers', value: show(followers) });
+  if (events) rows.push({ label: events === 1 ? 'Coming event' : 'Coming events', value: show(events) });
+  return rows;
+}
+
+/** An Admin takes an artist's About down. */
+export async function adminClearAbout(artistId) {
+  const client = await getClient();
+  const { error } = await client.rpc('admin_clear_about', { p_artist_id: artistId });
+  if (error) throw error;
+}

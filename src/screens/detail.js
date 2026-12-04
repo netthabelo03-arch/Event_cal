@@ -29,7 +29,7 @@ import { askToSignIn } from '../gate.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
 import { followerCount, artistShows, eventLineup, eventGuestNames } from '../music/social.js';
 import { followButton, followersLabel, nextEventLine } from '../music/socialui.js';
-import { artistAbout } from '../music/about.js';
+import { artistAbout, aboutStats, adminClearAbout } from '../music/about.js';
 import { takeGoToTickets } from '../gotickets.js';
 import { artistBadges, tickBadge, listenersLabel, GOLD_LISTENERS } from '../music/ticks.js';
 import { reportPanel } from '../reports/panel.js';
@@ -506,7 +506,7 @@ async function realTrack(id, viewerId) {
  * A real artist's page: a big coloured top with their round picture and name,
  * a play button for all their songs, then their songs, most played first.
  */
-async function realArtist(artistId, viewerId) {
+async function realArtist(artistId, viewerId, admin = false) {
   let tracks;
   try {
     tracks = await listArtistTracks(artistId);
@@ -574,13 +574,41 @@ async function realArtist(artistId, viewerId) {
     metaSpot,
     el('div', { class: 'artist-hero__buttons' }, [...(followNode ? [followNode] : []), play, share]),
   ]);
-  // About (048): the artist's own approved words, under their songs.
-  const aboutSection = el('section', { class: 'about-artist', 'aria-label': `About ${name}` });
-  aboutSection.hidden = true;
+  // About (048), under their songs: plusespot's own numbers for this artist, then the artist's approved words.
+  const numbers = { songs: tracks.length, plays: tracks.reduce((sum, track) => sum + Number(track.play_count || 0), 0), followers: null, listeners: null, events: shows.length };
+  const statsNode = el('div', { class: 'about-artist__stats' });
+  const drawStats = () => statsNode.replaceChildren(...aboutStats(numbers).map((row) => el('div', { class: 'about-artist__stat' }, [
+    el('span', { class: 'about-artist__value', text: row.value }),
+    el('span', { class: 'about-artist__label', text: row.label }),
+  ])));
+  drawStats();
+  followerCount(artistId).then((count) => { numbers.followers = count; drawStats(); }).catch(() => {});
+  // Monthly listeners only once everyone may see them (from 1,000; the artist always).
+  artistBadges([artistId], { fresh: artistId === viewerId }).then((badges) => { numbers.listeners = badges.get(artistId)?.listeners ?? null; drawStats(); }).catch(() => {});
+  const words = el('div', { class: 'stack' });
+  const aboutSection = el('section', { class: 'about-artist', 'aria-label': `About ${name}` }, [
+    el('h2', { class: 'section__title', text: 'About' }),
+    statsNode,
+    words,
+  ]);
   artistAbout(artistId).then((text) => {
     if (!text) return;
-    aboutSection.append(el('h2', { class: 'section__title', text: 'About' }), el('p', { class: 'detail__text about-artist__text', text }));
-    aboutSection.hidden = false;
+    words.append(el('p', { class: 'detail__text about-artist__text', text }));
+    // An Admin can take an About down: two presses, so it is never by accident.
+    if (admin) {
+      const remove = el('button', { type: 'button', class: 'text-link about-artist__remove', text: 'Admin: remove this About' });
+      let sure = false;
+      remove.addEventListener('click', async () => {
+        if (!sure) { sure = true; remove.textContent = 'Press again to remove it for everyone'; return; }
+        try {
+          await adminClearAbout(artistId);
+          words.replaceChildren(el('p', { class: 'event-row__meta', text: 'About removed.' }));
+        } catch (error) {
+          remove.textContent = friendlyAuthError(error);
+        }
+      });
+      words.append(remove);
+    }
   }).catch(() => {});
   return [
     hero,
@@ -607,7 +635,7 @@ export async function renderDetail({ session, kind, id, navigate }) {
     return [bar, ...(await realTrack(id, viewerId))];
   }
   if (kind === 'artist' && isEventId(id)) {
-    return [bar, ...(await realArtist(id, viewerId))];
+    return [bar, ...(await realArtist(id, viewerId, admin))];
   }
 
   const item = findSample(kind, id);
