@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { draftAbout, checkArtistAbout, ABOUT_MAX, aboutStats, aboutSentence } from '../src/music/about.js';
+import { draftAbout, checkArtistAbout, ABOUT_MAX, aboutStats, aboutSentence, aboutSentenceParts } from '../src/music/about.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -62,5 +62,17 @@ test('the numbers are written out as a sentence', () => {
     'Tich has 1,250 monthly listeners and 2,431 plays on plusespot, with 3 songs, 12 followers and 2 coming events.');
   assert.equal(aboutSentence('New Voice', { songs: 1, plays: 8, followers: null, listeners: null, events: 0 }), 'New Voice has 8 plays on plusespot, with 1 song.');
   assert.equal(aboutSentence('', {}), '');
-  assert.match(read('../src/screens/detail.js'), /statsNode\.textContent = aboutSentence\(name, numbers\);/);
+});
+
+test('the coming events in the sentence are a link to where tickets are bought', () => {
+  assert.deepEqual(aboutSentenceParts('Tich', { songs: 3, plays: 2431, followers: 12, listeners: 1250, events: 2 }), {
+    before: 'Tich has 1,250 monthly listeners and 2,431 plays on plusespot, with 3 songs, 12 followers and ',
+    events: '2 coming events',
+    after: '.',
+  });
+  assert.equal(aboutSentenceParts('Tich', { songs: 1, plays: 9, events: 1 }).events, '1 coming event');
+  assert.deepEqual(aboutSentenceParts('Tich', { songs: 1, plays: 9, events: 0 }), { before: 'Tich has 9 plays on plusespot, with 1 song.', events: '', after: '' });
+  const page = read('../src/screens/detail.js');
+  assert.match(page, /class: 'about-artist__events'/);
+  assert.match(page, /goToTickets\(shows\[0\]\.id\);/, 'one event: straight to its ticket box');
 });

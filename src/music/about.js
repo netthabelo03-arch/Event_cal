@@ -100,3 +100,15 @@ export function aboutSentence(name, numbers) {
   if (heard.length === 0) return `${who} has ${join(rest)} on plusespot.`;
   return `${who} has ${join(heard)} on plusespot${rest.length ? `, with ${join(rest)}` : ''}.`;
 }
+
+/**
+ * The same sentence in three pieces, so the coming events can be a link to
+ * where their tickets are bought: { before, events, after }. `events` is ''
+ * when the artist has none coming. Pure, for tests.
+ */
+export function aboutSentenceParts(name, numbers) {
+  const sentence = aboutSentence(name, numbers);
+  const found = sentence.match(/\d[\d,]* coming events?/);
+  if (!found) return { before: sentence, events: '', after: '' };
+  return { before: sentence.slice(0, found.index), events: found[0], after: sentence.slice(found.index + found[0].length) };
+}

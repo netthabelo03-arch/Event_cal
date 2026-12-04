@@ -2369,3 +2369,5 @@ img.is-whole, video.is-whole { object-fit: contain; }
 .about-artist__numbers { margin: 0; max-width: 68ch; color: var(--color-text-soft); }
 .about-artist__numbers:empty { display: none; }
 .text-link.about-artist__remove { align-self: flex-start; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--color-danger, #b91c1c); cursor: pointer; }
+
+.about-artist__events { color: var(--color-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }

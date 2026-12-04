@@ -29,8 +29,8 @@ import { askToSignIn } from '../gate.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
 import { followerCount, artistShows, eventLineup, eventGuestNames } from '../music/social.js';
 import { followButton, followersLabel, nextEventLine } from '../music/socialui.js';
-import { artistAbout, aboutSentence, adminClearAbout } from '../music/about.js';
-import { takeGoToTickets } from '../gotickets.js';
+import { artistAbout, aboutSentenceParts, adminClearAbout } from '../music/about.js';
+import { takeGoToTickets, goToTickets } from '../gotickets.js';
 import { artistBadges, tickBadge, listenersLabel, GOLD_LISTENERS } from '../music/ticks.js';
 import { reportPanel } from '../reports/panel.js';
 import { canReport } from '../reports/reports.js';
@@ -578,7 +578,24 @@ async function realArtist(artistId, viewerId, admin = false) {
   const numbers = { songs: tracks.length, plays: tracks.reduce((sum, track) => sum + Number(track.play_count || 0), 0), followers: null, listeners: null, events: shows.length };
   // Written out as a sentence, not as tiles (asked for 5 Dec).
   const statsNode = el('p', { class: 'detail__text about-artist__numbers' });
-  const drawStats = () => { statsNode.textContent = aboutSentence(name, numbers); };
+  const drawStats = () => {
+    const parts = aboutSentenceParts(name, numbers);
+    if (!parts.events) { statsNode.textContent = parts.before; return; }
+    // The coming events are a link to where the tickets are bought: one event opens at its
+    // ticket box; several open the list under the artist's name, each row going to its tickets.
+    const link = el('a', { href: `#/event/${shows[0].id}`, class: 'about-artist__events', text: parts.events });
+    link.addEventListener('click', (click) => {
+      const opener = next?.matches?.('.next-events') ? next.querySelector('button.next-event') : null;
+      if (shows.length > 1 && opener) {
+        click.preventDefault();
+        opener.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (opener.getAttribute('aria-expanded') !== 'true') setTimeout(() => opener.click(), 0);
+        return;
+      }
+      goToTickets(shows[0].id);
+    });
+    statsNode.replaceChildren(parts.before, link, parts.after);
+  };
   drawStats();
   followerCount(artistId).then((count) => { numbers.followers = count; drawStats(); }).catch(() => {});
   // Monthly listeners only once everyone may see them (from 1,000; the artist always).
