@@ -18,7 +18,7 @@ import { currentTrack, playTrack } from '../music/deck.js';
 import { askToSignIn } from '../gate.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
 import { followerCount, artistShows, eventLineup, eventGuestNames } from '../music/social.js';
-import { followButton, followersLabel, showCard } from '../music/socialui.js';
+import { followButton, followersLabel, onStageBadge, upcomingShowsSection } from '../music/socialui.js';
 import { artistBadges, tickBadge, listenersLabel, GOLD_LISTENERS } from '../music/ticks.js';
 import { reportPanel } from '../reports/panel.js';
 import { canReport } from '../reports/reports.js';
@@ -246,8 +246,7 @@ async function realTrack(id, viewerId) {
   } catch {
     shows = [];
   }
-  const live = shows.slice(0, 3).map((event) => showCard(event, track.artist_name || 'the artist'));
-  return [nowPlayingPage(track, { extra, about, viewerId, live })];
+  return [nowPlayingPage(track, { extra, about, viewerId, shows })];
 }
 
 /**
@@ -304,22 +303,25 @@ async function realArtist(artistId, viewerId) {
     if (followers !== null) followers = Math.max(0, followers + change);
     showMeta();
   });
-  const hero = el('div', { class: 'artist-hero', style: `--artist-tone:${genreTone(genre)}` }, [
-    el('span', { class: 'artist-chip__photo artist-hero__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),
-    nameLine,
-    listeners,
-    meta,
-    el('div', { class: 'artist-hero__buttons' }, [...(followNode ? [followNode] : []), play, share]),
-  ]);
+  // Coming shows (hosted or playing): a badge in the top, and Upcoming shows below.
   let shows = [];
   try {
     shows = await artistShows(artistId);
   } catch {
     shows = [];
   }
+  const stage = onStageBadge(shows) ?? el('span', { hidden: '' });
+  const hero = el('div', { class: 'artist-hero', style: `--artist-tone:${genreTone(genre)}` }, [
+    el('span', { class: 'artist-chip__photo artist-hero__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),
+    nameLine,
+    listeners,
+    meta,
+    stage,
+    el('div', { class: 'artist-hero__buttons' }, [...(followNode ? [followNode] : []), play, share]),
+  ]);
   return [
     hero,
-    ...shows.slice(0, 3).map((event) => showCard(event, name)),
+    ...(shows.length > 0 ? [upcomingShowsSection(shows, name)] : []),
     songList('Popular', popular, { numbered: true, meta: (track) => playsLabel(track.play_count), viewerId }),
   ];
 }

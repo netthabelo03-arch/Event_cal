@@ -8,7 +8,7 @@
 import { getClient } from '../auth/client.js';
 
 const TRACK_COLUMNS = 'id, artist_id, artist_name, title, genre, about, clip_path, clip_seconds, status, created_at, play_count, audio_path, audio_seconds';
-const EVENT_COLUMNS = 'id, title, starts_at, ends_at, venue, city, host_name';
+const EVENT_COLUMNS = 'id, title, starts_at, ends_at, venue, city, host_name, status, cancelled_at';
 
 // ---------- follows ----------
 
@@ -71,12 +71,42 @@ export async function likedSongs(userId) {
 
 // ---------- who plays at an event ----------
 
-/** An artist's coming shows: events they accepted that have not ended, soonest first. */
+/**
+ * An artist's coming shows, soonest first: events they host, and events whose
+ * Host invited them and they accepted. Each event carries hosting: true when
+ * the artist is its Host. Only live, not cancelled events that have not ended.
+ */
 export async function artistShows(artistId, now = Date.now()) {
+  return (await showsFor([artistId], now)).get(artistId) ?? [];
+}
+
+/** Coming shows for several artists at once: a Map of artist id → events (as artistShows). */
+export async function showsFor(artistIds, now = Date.now()) {
+  const ids = [...new Set(artistIds)];
+  const shows = new Map(ids.map((id) => [id, []]));
+  if (ids.length === 0) return shows;
   const client = await getClient();
-  const { data, error } = await client.from('event_artists').select(`events (${EVENT_COLUMNS})`).eq('artist_id', artistId).eq('status', 'confirmed');
+  const [playing, hosting] = await Promise.all([
+    client.from('event_artists').select(`artist_id, events (${EVENT_COLUMNS})`).in('artist_id', ids).eq('status', 'confirmed'),
+    client.from('events').select(`${EVENT_COLUMNS}, host_id`).in('host_id', ids).eq('status', 'live').is('cancelled_at', null),
+  ]);
+  if (playing.error) throw playing.error;
+  if (hosting.error) throw hosting.error;
+  for (const event of hosting.data) shows.get(event.host_id)?.push({ ...event, hosting: true });
+  for (const row of playing.data) {
+    const list = shows.get(row.artist_id);
+    if (list && row.events && !list.some((event) => event.id === row.events.id)) list.push({ ...row.events, hosting: false });
+  }
+  for (const [id, events] of shows) shows.set(id, upcomingShows(events.filter((event) => event.status === 'live' && !event.cancelled_at), now));
+  return shows;
+}
+
+/** The artists this person follows. */
+export async function followedArtistIds(userId) {
+  const client = await getClient();
+  const { data, error } = await client.from('follows').select('artist_id').eq('follower_id', userId);
   if (error) throw error;
-  return upcomingShows(data.map((row) => row.events), now);
+  return data.map((row) => row.artist_id);
 }
 
 /** Shows that have not ended, soonest first. Pure, for tests. */

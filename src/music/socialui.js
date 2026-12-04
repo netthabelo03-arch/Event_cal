@@ -93,19 +93,64 @@ export function likeButton(viewerId, track) {
   return button;
 }
 
-/** "See Tich live": the event's date, name and place, and a Tickets button. */
-export function showCard(event, artistName) {
-  const when = new Date(event.starts_at);
+function dayAndMonth(iso) {
+  const when = new Date(iso);
   const day = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric' }).format(when);
   const month = MONTHS[Number(new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', month: 'numeric' }).format(when)) - 1];
+  return { day, month };
+}
+
+/** "Tich hosts" or "See Tich live", by whether the artist is the event's Host. */
+export function showLabel(event, artistName) {
+  return event.hosting ? `${artistName} hosts` : `See ${artistName} live`;
+}
+
+/** One coming show: its date, who and what, where, and Get tickets. */
+export function showCard(event, artistName) {
+  const { day, month } = dayAndMonth(event.starts_at);
   return el('div', { class: 'show-card' }, [
     el('span', { class: 'show-card__date', 'aria-hidden': 'true' }, [el('span', { class: 'show-card__month', text: month }), el('span', { class: 'show-card__day', text: day })]),
     el('span', { class: 'show-card__text' }, [
-      el('span', { class: 'show-card__label', text: `See ${artistName} live` }),
+      el('span', { class: 'show-card__label', text: showLabel(event, artistName) }),
       el('span', { class: 'show-card__title', text: event.title }),
       el('span', { class: 'show-card__meta', text: `${formatWhen(event.starts_at)} · ${event.venue}` }),
     ]),
-    el('a', { href: `#/event/${event.id}`, class: 'show-card__tickets', 'aria-label': `Tickets for ${event.title}` }, [icon(TICKET, 18), 'Tickets']),
+    el('a', { href: `#/event/${event.id}`, class: 'show-card__tickets', 'aria-label': `Get tickets for ${event.title}` }, [icon(TICKET, 18), 'Get tickets']),
+  ]);
+}
+
+/**
+ * The update on a song: the artist's next show, right under the title, the way
+ * Apple Music shows tour dates while you listen. The whole banner opens the event.
+ */
+export function liveBanner(event, artistName, more = 0) {
+  const { day, month } = dayAndMonth(event.starts_at);
+  return el('a', { href: `#/event/${event.id}`, class: 'live-banner', 'aria-label': `${showLabel(event, artistName)}: ${event.title}, ${formatWhen(event.starts_at)}. Get tickets` }, [
+    el('span', { class: 'live-banner__date', 'aria-hidden': 'true' }, [el('span', { class: 'show-card__month', text: month }), el('span', { class: 'show-card__day', text: day })]),
+    el('span', { class: 'live-banner__text' }, [
+      el('span', { class: 'live-banner__label' }, [el('span', { class: 'live-banner__dot', 'aria-hidden': 'true' }), event.hosting ? 'Upcoming event' : 'Live soon']),
+      el('span', { class: 'live-banner__title', text: `${showLabel(event, artistName)}: ${event.title}` }),
+      el('span', { class: 'live-banner__meta', text: `${formatWhen(event.starts_at)} · ${event.venue}${more > 0 ? ` · +${more} more ${more === 1 ? 'show' : 'shows'}` : ''}` }),
+    ]),
+    el('span', { class: 'live-banner__cta' }, [icon(TICKET, 16), 'Get tickets']),
+  ]);
+}
+
+/** The badge near the top of an artist's page while they have shows coming. */
+export function onStageBadge(shows) {
+  if (shows.length === 0) return null;
+  const { day, month } = dayAndMonth(shows[0].starts_at);
+  return el('a', { href: '#upcoming-shows', class: 'stage-badge' }, [
+    el('span', { class: 'live-banner__dot', 'aria-hidden': 'true' }),
+    shows.length === 1 ? `Live on ${day} ${month[0]}${month.slice(1).toLowerCase()}` : `${shows.length} upcoming shows · next ${day} ${month[0]}${month.slice(1).toLowerCase()}`,
+  ]);
+}
+
+/** "Upcoming shows": the next five, each with Get tickets. */
+export function upcomingShowsSection(shows, artistName) {
+  return el('section', { class: 'section upcoming-shows', id: 'upcoming-shows', 'aria-label': 'Upcoming shows' }, [
+    el('h2', { class: 'section__title', text: 'Upcoming shows' }),
+    ...shows.slice(0, 5).map((event) => showCard(event, artistName)),
   ]);
 }
 
