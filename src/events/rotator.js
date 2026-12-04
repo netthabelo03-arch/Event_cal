@@ -7,6 +7,7 @@ import { eventMedia, photoUrl } from './photos.js';
 import { PREVIEW_SECONDS } from '../rules/clip.js';
 import { el } from '../dom.js';
 import { frameClip } from '../media/frame.js';
+import { fitPhoto } from '../media/fit.js';
 
 export const PHOTO_SECONDS = 4;
 
@@ -44,6 +45,7 @@ export function rotatingPicture(event, clipUrl, className, { still = false } = {
       ? el('video', { class: 'rotator__slide', muted: '', playsinline: '', loop: '', preload: 'metadata' })
       : el('img', { class: 'rotator__slide', alt: '', loading: 'lazy', decoding: 'async' });
     if (node.tagName === 'VIDEO') node.muted = true;
+    else fitPhoto(node);
     frame.append(node);
     return node;
   });

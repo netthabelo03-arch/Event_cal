@@ -2,6 +2,7 @@
 // needs at least one photo or a video. Photos are shrunk on the phone before
 // upload (at most 1600 px on the long side, JPEG), so they upload fast.
 
+import { fitPhoto } from '../media/fit.js';
 import { getClient } from '../auth/client.js';
 import { el } from '../dom.js';
 import { frameClip } from '../media/frame.js';
@@ -89,9 +90,11 @@ export async function eventPicture(event, className, clipUrl) {
     return { node: video, video };
   }
   const first = event.photo_paths?.[0];
-  const img = el('img', { class: `${className} event-photo`, alt: '', loading: 'lazy', decoding: 'async' });
+  // The frame takes the place's own shape; the photo sits in it, fitted (see media/fit.js).
+  const img = el('img', { class: 'event-photo', alt: '', loading: 'lazy', decoding: 'async' });
+  fitPhoto(img);
   if (first) img.src = await photoUrl(first);
-  return { node: img, video: null };
+  return { node: el('span', { class: `${className} photo-frame` }, [img]), video: null };
 }
 
 /**
@@ -112,6 +115,7 @@ export async function eventGallery(event, clipUrl, { onVideo = () => {} } = {}) 
       return el('div', { class: 'gallery__slide', role: 'group', 'aria-roledescription': 'slide', 'aria-label': `${index + 1} of ${items.length}: video` }, [video]);
     }
     const img = el('img', { class: 'gallery__media', alt: `${event.title}, photo ${index + (items[0]?.kind === 'video' ? 0 : 1)}`, decoding: 'async', loading: index === 0 ? 'eager' : 'lazy' });
+    fitPhoto(img);
     img.src = await photoUrl(item.path);
     return el('div', { class: 'gallery__slide', role: 'group', 'aria-roledescription': 'slide', 'aria-label': `${index + 1} of ${items.length}: photo` }, [img]);
   }));
