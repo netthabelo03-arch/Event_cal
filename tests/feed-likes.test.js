@@ -51,7 +51,7 @@ test('the feed: rail, one clear button, progress line, the bottom bar stays', ()
   assert.match(feed, /video\.play\(\)\.catch\(\(\) => \{ video\.muted = true; video\.play\(\)\.catch\(\(\) => \{\}\); \}\);/, 'a phone that refuses sound still plays the clip');
   const css = read('../src/app.css');
   assert.match(css, /\.fx-slide\.is-playing \.fx-progress > span \{ animation: fx-progress var\(--fx-seconds, 10s\) linear forwards; \}/);
-  assert.match(css, /\.fx-video \{[^}]*object-fit: contain;/, 'the clip is never cut');
+  assert.match(css, /\.fx-video \{[^}]*object-fit: cover;/, 'the clip is cropped to fill the screen (4 Dec)');
   assert.doesNotMatch(css, /\.feed__(info|slide|video|tabs|sound)\b/, 'the old feed styles are gone');
   assert.match(css, /body\.full \.topbar > :not\(\.side-menu\) \{ display: none; \}/, 'on a laptop the feed has the side menu');
   const detail = read('../src/screens/detail.js');
