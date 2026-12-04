@@ -14,11 +14,11 @@ import { CATEGORIES, formatWhen, formatWhenRange, ticketsOnSale, isEventId, stat
 import { friendlyAuthError } from '../auth/errors.js';
 import { findSample, initials } from '../sample.js';
 import { getTrack, listArtistTracks, listLiveTracks } from '../music/api.js';
-import { currentTrack, playTrack } from '../music/deck.js';
+import { currentTrack, playTrack, playing, whileShown } from '../music/deck.js';
 import { askToSignIn } from '../gate.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
 import { followerCount, artistShows, eventLineup, eventGuestNames } from '../music/social.js';
-import { followButton, followersLabel, upcomingShowsSection } from '../music/socialui.js';
+import { followButton, followersLabel, upcomingShowsSection, nextEventLine } from '../music/socialui.js';
 import { takeGoToTickets } from '../gotickets.js';
 import { artistBadges, tickBadge, listenersLabel, GOLD_LISTENERS } from '../music/ticks.js';
 import { reportPanel } from '../reports/panel.js';
@@ -318,11 +318,23 @@ async function realArtist(artistId, viewerId) {
   } catch {
     shows = [];
   }
+  // While this artist's music plays, their next event shows on a line under
+  // genre, songs and followers, opening the event at its tickets.
+  const next = shows[0] ? nextEventLine(shows[0]) : null;
+  const metaSpot = el('div', { class: 'artist-hero__spot' }, [meta, ...(next ? [next] : [])]);
+  if (next) {
+    const swap = () => {
+      const on = currentTrack()?.artist_id === artistId && playing();
+      next.hidden = !on;
+    };
+    whileShown(metaSpot, swap);
+    swap();
+  }
   const hero = el('div', { class: 'artist-hero', style: `--artist-tone:${genreTone(genre)}` }, [
     el('span', { class: 'artist-chip__photo artist-hero__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),
     nameLine,
     listeners,
-    meta,
+    metaSpot,
     el('div', { class: 'artist-hero__buttons' }, [...(followNode ? [followNode] : []), play, share]),
   ]);
   return [

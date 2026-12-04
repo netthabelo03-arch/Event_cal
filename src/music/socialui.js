@@ -137,6 +137,15 @@ export function liveBanner(event, artistName, more = 0) {
   ]);
 }
 
+/** "Next event: Mon 14 Dec · Amapiano Sundays · Get tickets" — one line, opening the event at its tickets. */
+export function nextEventLine(event) {
+  return ticketsLink(event, 'next-event', `Next event: ${event.title}, ${formatWhen(event.starts_at)}. Get tickets`, [
+    el('span', { class: 'live-banner__dot', 'aria-hidden': 'true' }),
+    el('span', { class: 'next-event__text', text: `Next event: ${formatWhen(event.starts_at).split(' · ')[0]} · ${event.title}` }),
+    el('span', { class: 'next-event__cta', text: 'Get tickets ›' }),
+  ]);
+}
+
 /** A link that opens the event straight at its ticket box. */
 function ticketsLink(event, className, label, children) {
   const link = el('a', { href: `#/event/${event.id}`, class: className, 'aria-label': label }, children);

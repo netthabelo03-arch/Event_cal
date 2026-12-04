@@ -26,3 +26,9 @@ test('artist page: Upcoming shows; music home: Upcoming shows from followed and 
   const home = readFileSync(new URL('../src/music/home.js', import.meta.url), 'utf8');
   assert.match(home, /const wanted = \[\.\.\.new Set\(\[\.\.\.followed, \.\.\.recentArtists/);
 });
+
+test('artist page: while their music plays, the next event shows under the info line', () => {
+  const detail = readFileSync(new URL('../src/screens/detail.js', import.meta.url), 'utf8');
+  assert.match(detail, /const on = currentTrack\(\)\?\.artist_id === artistId && playing\(\);\n\s+next\.hidden = !on;\n\s+\};/);
+  assert.doesNotMatch(detail, /meta\.hidden = on;/, 'genre, songs and followers stay');
+});
