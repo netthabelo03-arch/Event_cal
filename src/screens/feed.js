@@ -33,6 +33,7 @@ import { hashFor } from '../router.js';
 import { loadViewer } from '../viewer.js';
 import { topBar } from '../usermenu.js';
 import { el, icon } from '../dom.js';
+import { frameClip } from '../media/frame.js';
 
 const BACK = '<path d="m15 18-6-6 6-6"></path>';
 const SEARCH = '<circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>';
@@ -97,14 +98,15 @@ function whenRow(event) {
  * words, the rail, the buttons and the progress line over it. `open` is where
  * a tap on the picture goes.
  */
-function clipSlide({ open, label, videoSrc, info, rail, buttons, panel = null }) {
+function clipSlide({ open, label, videoSrc, clipPath, info, rail, buttons, panel = null }) {
   const video = el('video', { class: 'fx-video', muted: '', playsinline: '', preload: 'metadata', 'aria-hidden': 'true' });
   video.muted = true;
   // Lets the page read the clip's colours (the storage server allows it).
   video.crossOrigin = 'anonymous';
   video.src = videoSrc;
-  // A blurred copy of the clip fills the screen behind it, so the clip itself
-  // is shown whole (never cut) whatever its shape.
+  // Shown the way its Host or Artist cropped it.
+  frameClip(video, clipPath);
+  // A tiny copy of the clip, read for its colours (see attachBackdrop); it is not shown.
   const backdrop = el('canvas', { class: 'fx-backdrop', width: '36', height: '64', 'aria-hidden': 'true' });
   const prev = el('button', { type: 'button', class: 'fx-step', 'aria-label': 'Previous video' }, [icon(UP, 22)]);
   const next = el('button', { type: 'button', class: 'fx-step', 'aria-label': 'Next video' }, [icon(DOWN, 22)]);
@@ -205,6 +207,7 @@ async function eventSlide(event, context) {
     open: href,
     label: event.title,
     videoSrc: await clipUrl(event.clip_path),
+    clipPath: event.clip_path,
     info: [
       el('span', { class: 'fx-chips' }, [
         ...(event.promoted ? [el('span', { class: 'fx-chip fx-chip--promoted', text: 'Promoted' })] : []),
@@ -279,6 +282,7 @@ async function trackSlide(track, context) {
     open: href,
     label: `${track.title} by ${track.artist_name || 'an artist'}`,
     videoSrc: await clipUrl(track.clip_path),
+    clipPath: track.clip_path,
     info: [
       el('span', { class: 'fx-chips' }, [el('span', { class: 'fx-chip', text: genreName(track.genre) })]),
       el('span', { class: 'fx-by' }, [

@@ -100,10 +100,11 @@ function sendOnce(file, request, onProgress, signal) {
  * @param {string} userId
  * @param {File} file
  * @param {(status: object) => void} onStatus called with every change, see uploadLabel
+ * @param {object | null} crop the part of the video to show (media/cropper.js), written into the file's name
  * @returns {{ path: string, done: Promise<string>, cancel: () => void, retry: () => Promise<string> }}
  */
-export function startClipUpload(userId, file, onStatus = () => {}) {
-  const path = clipPath(userId, file.type, crypto.randomUUID());
+export function startClipUpload(userId, file, onStatus = () => {}, crop = null) {
+  const path = clipPath(userId, file.type, crypto.randomUUID(), crop);
   const controller = new AbortController();
   const total = file.size;
 

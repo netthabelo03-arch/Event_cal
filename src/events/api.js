@@ -24,8 +24,8 @@ export async function clipUrl(path) {
 }
 
 /** Upload a clip in one go (used when no background upload was started). */
-async function uploadClip(client, userId, file) {
-  const path = clipPath(userId, file.type, crypto.randomUUID());
+async function uploadClip(client, userId, file, crop = null) {
+  const path = clipPath(userId, file.type, crypto.randomUUID(), crop);
   const upload = await client.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
   if (upload.error) throw upload.error;
   return path;
@@ -39,7 +39,7 @@ async function uploadClip(client, userId, file) {
 export async function createEvent(userId, hostName, form) {
   const client = await getClient();
   // A video is optional when the event has photos (038).
-  const path = form.clipPath ?? (form.clipFile ? await uploadClip(client, userId, form.clipFile) : null);
+  const path = form.clipPath ?? (form.clipFile ? await uploadClip(client, userId, form.clipFile, form.clipCrop ?? null) : null);
 
   const { data, error } = await client
     .from('events')
@@ -74,7 +74,7 @@ export async function resubmitEvent(userId, eventId, form, ticketTypes) {
   let path = null;
   let seconds = null;
   if (form.clipPath || form.clipFile) {
-    path = form.clipPath ?? await uploadClip(client, userId, form.clipFile);
+    path = form.clipPath ?? await uploadClip(client, userId, form.clipFile, form.clipCrop ?? null);
     seconds = Math.round(form.clipSeconds * 10) / 10;
   }
   const { error } = await client.rpc('resubmit_event', {

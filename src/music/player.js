@@ -9,6 +9,7 @@ import { MAX_CLIP_SECONDS } from '../rules/clip.js';
 import { mayAutoplay } from '../events/preview.js';
 import { attachBackdrop } from '../events/feed.js';
 import { el, icon } from '../dom.js';
+import { frameClip } from '../media/frame.js';
 
 const PLAY = '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path>';
 const PAUSE = '<path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor" stroke="none"></path>';
@@ -35,6 +36,8 @@ export function trackPlayer({ audioSrc, videoSrc, title, seconds = null, info = 
   const video = el('video', { class: 'player__video', playsinline: '', preload: 'auto', 'aria-hidden': 'true', tabindex: '-1' });
   video.crossOrigin = 'anonymous';
   video.src = videoSrc;
+  // The clip's address ends with its path, which carries the Artist's crop.
+  frameClip(video, videoSrc);
   const backdrop = el('canvas', { class: 'feed__backdrop player__backdrop', width: '36', height: '64', 'aria-hidden': 'true' });
 
   // "sound" is what the person hears and what the controls drive.
