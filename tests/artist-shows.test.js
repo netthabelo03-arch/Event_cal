@@ -55,3 +55,9 @@ test('the Next event line opens all the artist\'s coming events, each to its own
   assert.match(ui, /shows\.map\(\(event\) => \{[\s\S]*?ticketsLink\(event, 'artist-events__row'/, 'each row opens its own event');
   assert.match(ui, /event\.hosting \? `\$\{artistName\} hosts` : `\$\{artistName\} plays`/, 'hosted and accepted invites both listed');
 });
+
+test('with more than one event, the Next event line takes turns showing each', () => {
+  const ui = readFileSync(new URL('../src/music/socialui.js', import.meta.url), 'utf8');
+  assert.match(ui, /turn = \(turn \+ 1\) % shows\.length;/);
+  assert.match(ui, /if \(!wrap\.isConnected\) \{\n\s+clearInterval\(timer\);/, 'stops when the page is left');
+});

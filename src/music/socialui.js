@@ -97,6 +97,9 @@ export function showLabel(event, artistName) {
   return event.hosting ? `${artistName} hosts` : `See ${artistName} live`;
 }
 
+/** How long the Next event line shows each event before the next one. */
+export const NEXT_EVENT_TURN_MS = 3500;
+
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 function dayAndMonth(iso) {
@@ -144,6 +147,27 @@ export function nextEventLine(shows, artistName = 'the artist') {
   ]);
   panel.hidden = true;
   const wrap = el('div', { class: 'next-events' }, [button, panel]);
+
+  // The line takes turns showing each coming event, a few seconds each,
+  // resting while the pointer is on it or the list is open.
+  let turn = 0;
+  let resting = false;
+  button.addEventListener('pointerenter', () => { resting = true; });
+  button.addEventListener('pointerleave', () => { resting = false; });
+  const timer = setInterval(() => {
+    if (!wrap.isConnected) {
+      clearInterval(timer);
+      return;
+    }
+    if (resting || !panel.hidden) return;
+    turn = (turn + 1) % shows.length;
+    const event = shows[turn];
+    text.classList.add('next-event__text--out');
+    setTimeout(() => {
+      text.textContent = `${turn === 0 ? 'Next event' : 'Coming up'}: ${formatWhen(event.starts_at).split(' · ')[0]} · ${event.title}`;
+      text.classList.remove('next-event__text--out');
+    }, 250);
+  }, NEXT_EVENT_TURN_MS);
   const setOpen = (open) => {
     panel.hidden = !open;
     button.setAttribute('aria-expanded', String(open));

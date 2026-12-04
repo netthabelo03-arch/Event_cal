@@ -1619,3 +1619,6 @@ button.next-event { cursor: pointer; font: inherit; font-size: 14px; font-weight
 @media (min-width: 1024px) {
   .artist-events { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 460px; z-index: 20; }
 }
+.next-event__text { transition: opacity 0.25s ease, transform 0.25s ease; }
+.next-event__text--out { opacity: 0; transform: translateY(-4px); }
+@media (prefers-reduced-motion: reduce) { .next-event__text { transition: none; } .next-event__text--out { transform: none; } }
