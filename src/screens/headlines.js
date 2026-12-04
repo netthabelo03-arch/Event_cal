@@ -1,7 +1,7 @@
 // Discover's headline changes every few seconds: 70 short lines, each shown
 // in one of five type styles, so the top of the screen works like a small
 // advert. "Find your next event" always comes first; the rest are shuffled,
-// and "Chieftown to the world Masigwena" comes back after every five lines.
+// and "chieftown to the world 👶 Masigwena" comes back after every five lines.
 
 export const HEADLINES = [
   // Finding events
@@ -19,7 +19,7 @@ export const HEADLINES = [
   'Good times, close by',
   'From stadiums to rooftops',
   'Big nights, small nights, all here',
-  'Chieftown to the world Masigwena',
+  'chieftown to the world 👶 Masigwena',
   "Don't hear about it on Monday",
   'Be where it happens',
   'Your next story starts here',
@@ -99,10 +99,13 @@ export const HEADLINE_STYLES = [
 ];
 
 /** The line that comes back again and again. */
-export const REPEATED_HEADLINE = 'Chieftown to the world Masigwena';
+export const REPEATED_HEADLINE = 'chieftown to the world 👶 Masigwena';
 
 /** It shows after every this many other lines. */
 export const REPEAT_AFTER = 5;
+
+/** The one picture a headline may carry. */
+export const HEADLINE_PICTURE = '👶';
 
 /**
  * One round of lines: "Find your next event" first, the others shuffled, and
@@ -148,7 +151,15 @@ export function headline(make) {
     const room = node.clientWidth || (wide ? 560 : 340);
     line.className = `dsc-headline__line dsc-headline__line--${style.id}`;
     line.style.fontSize = `${headlineSize(style.id === 'caps' ? text.toUpperCase() : text, style, room, wide)}px`;
-    line.textContent = text;
+    // A picture in a line (the baby in "chieftown to the world 👶 Masigwena") sits upright and a touch smaller, so it reads as part of the line in every type style.
+    const parts = text.split(HEADLINE_PICTURE);
+    line.replaceChildren(...parts.flatMap((part, at) => {
+      if (at === 0) return [part];
+      const picture = document.createElement('span');
+      picture.className = 'dsc-headline__picture';
+      picture.textContent = HEADLINE_PICTURE;
+      return [picture, part];
+    }));
   }
   show();
   let seen = false;

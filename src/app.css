@@ -2252,3 +2252,5 @@ img.is-whole { object-fit: contain; }
 /* The gallery's pictures are laid over their slide, so a tall one is fitted to it and not cut from the top. */
 .gallery__slide { position: relative; }
 .gallery__media { position: absolute; inset: 0; }
+/* The baby in the Masigwena headline: upright and a touch smaller, in every type style. */
+.dsc-headline__picture { display: inline-block; font-style: normal; font-size: 0.82em; letter-spacing: 0; line-height: 1; vertical-align: 0.04em; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
