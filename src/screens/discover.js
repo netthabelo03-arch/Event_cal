@@ -7,6 +7,7 @@ import { listLiveEvents } from '../events/api.js';
 import { cleanSearch } from '../events/discovery.js';
 import { comingSoon, categoryCounts, ON_TABS, eventsOn, firstTab, emptyTab } from '../events/bits.js';
 import { mosaicTile, sampleTile, categoryCard } from '../events/tiles.js';
+import { featuredEvents, featuredStrip } from '../events/featured.js';
 import { goToTickets } from '../gotickets.js';
 import { savedEvents, saveEvents, sameEvents } from '../events/saved.js';
 import { setDiscoverOnScreen } from '../discoverside.js';
@@ -79,6 +80,10 @@ function eventsSide(liveEvents, { profile, session, eventsFailed }) {
   seeAll.className = 'dsc-section__link';
   const later = el('section', { class: 'dsc-section', 'aria-label': 'More coming up' }, [sectionHead('More coming up', seeAll), laterGrid]);
 
+  // Promoted events take turns in one big tile at the top (events/featured.js).
+  const featured = featuredStrip(featuredEvents(liveEvents), { categoryName, onTickets: goToTickets });
+  const featuredIds = new Set(featured ? featuredEvents(liveEvents).map((event) => event.id) : []);
+
   function tile(event, big) {
     const made = mosaicTile(event, { big, categoryName: categoryName(event.category), onTickets: goToTickets });
     stops.push(made.stop);
@@ -104,7 +109,8 @@ function eventsSide(liveEvents, { profile, session, eventsFailed }) {
       later.hidden = true;
       return;
     }
-    const wanted = liveEvents.filter((event) => !category || event.category === category);
+    // A featured event is not shown a second time below, unless a category was asked for.
+    const wanted = liveEvents.filter((event) => (category ? event.category === category : !featuredIds.has(event.id)));
     const on = eventsOn(wanted, tab);
     onGrid.replaceChildren(...on.slice(0, MOST_ON).map((event, index) => tile(event, index === 0)));
     onGrid.classList.toggle('mz-grid--few', on.length <= 3);
@@ -134,6 +140,7 @@ function eventsSide(liveEvents, { profile, session, eventsFailed }) {
     ]),
     // Say so when the real events could not be fetched, rather than quietly showing only samples.
     ...(eventsFailed ? [el('p', { class: 'message message--error', role: 'alert', text: 'Events could not be loaded just now. Check your connection and reload the page. The items below are samples.' })] : []),
+    ...(featured ? [featured.node] : []),
     el('section', { class: 'dsc-section', 'aria-labelledby': 'browse-title' }, [
       el('h2', { class: 'dsc-section__title', id: 'browse-title', text: 'Browse by category' }),
       el('div', { class: 'cat-cards' }, cards),

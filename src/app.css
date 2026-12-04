@@ -2265,3 +2265,53 @@ img.is-whole, video.is-whole { object-fit: contain; }
   .event-layout--banner .event-layout__info,
   .event-layout--banner .evp-side > :not(.evp-media) { width: 100%; max-width: 760px; margin-inline: auto; }
 }
+
+/* Discover's Featured strip: promoted events take turns in one big tile (events/featured.js). */
+.ft__count { font-size: 13px; color: var(--color-text-muted); }
+.ft__stage { position: relative; }
+.ft__view { position: relative; min-width: 0; }
+.ft__track { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; border-radius: 20px; }
+.ft__track::-webkit-scrollbar { display: none; }
+.ft__slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.ft .mz { aspect-ratio: auto; height: 300px; border-radius: 20px; }
+/* Phone: the edge of the next one shows, so it is clear the strip can be swiped. */
+.ft--many .ft__track { margin-right: -16px; padding-right: 16px; border-radius: 20px 0 0 20px; }
+.ft--many .ft__slide { flex-basis: calc(100% - 36px); }
+.ft__arrow, .ft__next { display: none; }
+.ft__bars { display: flex; gap: 6px; }
+.ft__bar { flex: 1; height: 4px; border-radius: 2px; background: var(--color-line); overflow: hidden; }
+.ft__fill { display: block; width: 0; height: 100%; background: var(--color-text); }
+.ft__bar.is-done .ft__fill { width: 100%; }
+.ft.is-running .ft__bar.is-on .ft__fill { animation: ft-fill 5s linear both; }
+.ft.is-paused .ft__bar.is-on .ft__fill { width: 100%; opacity: 0.45; }
+@keyframes ft-fill { from { width: 0; } to { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .ft__bar.is-on .ft__fill { width: 100%; animation: none; } }
+@media (min-width: 1024px) {
+  .ft .mz { height: 360px; border-radius: 0; }
+  .ft .mz--big .mz__title { font-size: 32px; letter-spacing: -0.02em; }
+  .ft .mz--big .mz__foot { padding: 24px 28px; }
+  .ft__stage { display: flex; border-radius: 20px; overflow: hidden; background: #1c1917; }
+  .ft__view { flex: 1; }
+  .ft__track, .ft--many .ft__track { gap: 0; margin-right: 0; padding-right: 0; border-radius: 0; }
+  .ft--many .ft__slide { flex-basis: 100%; }
+  .ft--many .mz--big .mz__foot { padding-left: 80px; padding-right: 80px; }
+  .ft__arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgb(255 255 255 / 0.92); color: #1c1917; display: grid; place-items: center; cursor: pointer; }
+  .ft__arrow--prev { left: 16px; }
+  .ft__arrow--next { right: 16px; }
+  .ft__next { flex: 0 0 270px; display: flex; flex-direction: column; gap: 10px; padding: 20px 18px; color: #fff; }
+  .ft__next-title { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
+  .ft__next-list { display: flex; flex-direction: column; gap: 10px; }
+  .ft__next-item { display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 12px; background: rgb(255 255 255 / 0.12); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .ft__next-item:hover { background: rgb(255 255 255 / 0.2); }
+  .ft__thumb { flex: none; width: 54px; height: 54px; border-radius: 8px; }
+  .ft__thumb .rotator__dots { display: none; }
+  .ft__next-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ft__next-name { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ft__next-when { font-size: 12px; opacity: 0.8; }
+  .ft__turn { margin-top: auto; font-size: 12px; opacity: 0.75; }
+}
+
+/* The Host's own event: a note where the ticket box would be (046). */
+.own-event { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: var(--radius-card); background: var(--color-surface); border: 1px solid var(--color-line); }
+.own-event__title { font-family: var(--font-body); font-size: 20px; font-weight: 700; }
+.own-event__text { margin: 0; color: var(--color-text-soft); }

@@ -208,6 +208,7 @@ const CHECKOUT_ERRORS = {
   sold_out: 'Sorry, there are not enough of those tickets left. Choose fewer, or another ticket type.',
   tickets_held: 'The last tickets are being paid for by other people right now. If they do not finish, the tickets come back within 30 minutes. Please try again a little later.',
   event_not_on_sale: 'Tickets for this event are no longer on sale.',
+  own_event: 'This is your own event. Hosts cannot buy tickets to their own events.',
   too_many_tickets: `You can buy at most ${MAX_PER_ORDER} tickets in one order.`,
   bad_quantity: 'Choose between 1 and 10 tickets.',
   unknown_ticket_type: 'That ticket is no longer available. Reload the page.',
