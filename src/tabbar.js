@@ -5,11 +5,13 @@
 
 import { el, icon } from './dom.js';
 
+// A compass for Discover, headphones for Music, a play button in a frame for
+// the Feed, and a ticket with its tear line for Tickets.
 export const TABS = [
-  { id: 'discover', text: 'Discover', href: '#/events', svg: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path>' },
-  { id: 'music', text: 'Music', href: '#/music', svg: '<path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle>' },
-  { id: 'feed', text: 'Feed', href: '#/feed', svg: '<rect x="5" y="3" width="14" height="18" rx="3"></rect><path d="M10 9l5 3-5 3z"></path>' },
-  { id: 'tickets', text: 'Tickets', href: '#/tickets', svg: '<path d="M3 8a2 2 0 0 0 0 4v4a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-4a2 2 0 0 0 0-4V5a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"></path>' },
+  { id: 'discover', text: 'Discover', href: '#/events', svg: '<circle cx="12" cy="12" r="10"></circle><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36z"></path>' },
+  { id: 'music', text: 'Music', href: '#/music', svg: '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"></path>' },
+  { id: 'feed', text: 'Feed', href: '#/feed', svg: '<rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="m10 8.5 5.5 3.5-5.5 3.5z"></path>' },
+  { id: 'tickets', text: 'Tickets', href: '#/tickets', svg: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"></path><path d="M13 5v2M13 11v2M13 17v2"></path>' },
 ];
 
 /** Screens without the bar: the full-screen feed and the door scanners. */
@@ -37,7 +39,7 @@ export function updateTabBar(route) {
   if (!bar) {
     bar = el('nav', { class: 'tabbar', 'aria-label': 'Main' }, TABS.map((tab) => el('a', {
       href: tab.href, class: 'tabbar__item', 'data-tab': tab.id,
-    }, [icon(tab.svg, 22), el('span', { text: tab.text })])));
+    }, [el('span', { class: 'tabbar__icon' }, [icon(tab.svg, 22)]), el('span', { class: 'tabbar__text', text: tab.text })])));
     document.body.append(bar);
   }
   bar.hidden = !showsTabBar(route);

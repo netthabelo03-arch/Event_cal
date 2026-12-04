@@ -249,10 +249,28 @@ export async function renderDiscover({ session, id = null }) {
   // Events | Music is chosen in the bottom bar on a phone and in the side menu
   // on a laptop, so the switch itself is no longer on the screen (4 Dec).
   const bar = topBar({ profile, session, admin });
+  // Both sides are on the page already, so the bottom bar and the side menu can
+  // change side at once, without loading the screen again (see switchDiscoverSide).
+  onScreen = { view: eventsView, userId: session?.user?.id ?? null, show, side: () => side };
   show(side);
   // The side menu is on the page only once returned, so mark it again then.
   setTimeout(() => show(side), 0);
   return [bar, eventsView, musicView, legalLinks()];
+}
+
+let onScreen = null;
+
+/**
+ * Change Discover's side at once when Discover is already on the screen for
+ * this person: Music in the bottom bar must not wait for the events and songs
+ * to be fetched again. False when Discover has to be drawn (not on screen,
+ * someone else signed in, or the same side asked again).
+ */
+export function switchDiscoverSide(id, userId = null) {
+  if (!onScreen || !onScreen.view.isConnected || onScreen.userId !== userId) return false;
+  if (!DISCOVER_SIDES.some((option) => option.id === id) || onScreen.side() === id) return false;
+  onScreen.show(id);
+  return true;
 }
 
 /** The two sides of Discover for a signed-in person. */
