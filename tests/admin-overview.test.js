@@ -47,7 +47,7 @@ test('039: the overview numbers are for Admins only, totals only', () => {
 
 test('the Admin pages are wired in', () => {
   const menu = readFileSync(new URL('../src/usermenu.js', import.meta.url), 'utf8');
-  assert.match(menu, /\{ href: '#\/admin', text: 'Admin overview' \}, \{ href: '#\/review', text: 'Review inbox' \}/);
+  assert.match(menu, /\{ href: '#\/admin', text: 'Admin overview' \}, \{ href: '#\/review', text: 'Review inbox' \}, \{ href: '#\/finance', text: 'Finance' \}/);
   const review = readFileSync(new URL('../src/screens/review.js', import.meta.url), 'utf8');
   assert.match(review, /const next = order\[order\.indexOf\(row\) \+ 1\] \?\? order\[order\.indexOf\(row\) - 1\] \?\? null;/, 'after a decision the next item opens');
 });
