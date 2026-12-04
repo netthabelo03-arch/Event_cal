@@ -3,6 +3,7 @@
 // with Profile and Log out. On a laptop (1024px and wider) the same menu sits
 // down the left side of the screen instead, always open.
 
+import { isHost, isArtist } from './roles.js';
 import { signOut } from './auth/api.js';
 import { friendlyAuthError } from './auth/errors.js';
 import { el, icon, brand, whileBusy } from './dom.js';
@@ -37,8 +38,8 @@ export function displayName(profile, session) {
  */
 export function menuLinks(profile, admin) {
   const links = [{ href: '#/profile', text: 'Profile' }, { href: '#/tickets', text: 'My tickets' }, { href: '#/reminders', text: 'My reminders' }];
-  if (profile?.role === 'host') links.push({ href: '#/my-events', text: 'My events' });
-  if (profile?.role === 'artist') links.push({ href: '#/my-music', text: 'My music' });
+  if (isHost(profile)) links.push({ href: '#/my-events', text: 'My events' });
+  if (isArtist(profile)) links.push({ href: '#/my-music', text: 'My music' });
   if (admin === true) links.push({ href: '#/review', text: 'Review queue' });
   return links;
 }

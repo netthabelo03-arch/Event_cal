@@ -1,6 +1,7 @@
 // My events: a host's own events with their review status, and the way in
 // to posting a new one.
 
+import { isHost } from '../roles.js';
 import { lineupPanel } from '../music/socialui.js';
 import { listMyEvents, requestEventEnd, latestEndRequest } from '../events/api.js';
 import { addTicketTypes, cancelEvent, eventTakings, getMyPayout, setRefundDays } from '../tickets/api.js';
@@ -481,7 +482,7 @@ export async function renderMyEvents({ session }) {
   back.className = 'text-link';
   const head = [topBar({ profile, session, admin }), back, el('h1', { class: 'title', text: 'My events' })];
 
-  if (profile?.role !== 'host') {
+  if (!isHost(profile)) {
     return [
       ...head,
       el('p', { class: 'notice', text: 'Only hosts can post events.' }),

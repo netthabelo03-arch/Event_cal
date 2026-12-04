@@ -31,3 +31,31 @@ export function findRole(id) {
 export function isRole(id) {
   return findRole(id) !== undefined;
 }
+
+// An Artist can also be a Host (037). That is stored as role 'host' with
+// also_artist, so the checks below are the only way screens ask.
+
+/** Whether this person can promote events (a Host, including an Artist who also hosts). */
+export function isHost(profile) {
+  return profile?.role === 'host';
+}
+
+/** Whether this person can post music (an Artist, including one who also hosts). */
+export function isArtist(profile) {
+  return profile?.role === 'artist' || (profile?.role === 'host' && profile?.also_artist === true);
+}
+
+/** "Goer", "Host", "Artist" or "Artist & Host". */
+export function roleName(profile) {
+  if (isHost(profile) && isArtist(profile)) return 'Artist & Host';
+  return findRole(profile?.role)?.name ?? 'Goer';
+}
+
+/**
+ * What to save for a choice on the profile: an Artist who also hosts is kept
+ * as a Host who also posts music.
+ */
+export function roleToSave(role, alsoHost) {
+  if (role === 'artist' && alsoHost) return { role: 'host', also_artist: true };
+  return { role, also_artist: false };
+}

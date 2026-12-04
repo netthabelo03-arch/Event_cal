@@ -1,6 +1,7 @@
 // My music: an artist's own tracks with their review status, and the way in
 // to posting a new one.
 
+import { isArtist } from '../roles.js';
 import { invitesCard } from '../music/socialui.js';
 import { listMyTracks } from '../music/api.js';
 import { genreName, playsLabel, formatTime, likesLabel } from '../music/rules.js';
@@ -117,7 +118,7 @@ export async function renderMyMusic({ session }) {
   back.className = 'text-link';
   const head = [topBar({ profile, session, admin }), back, el('h1', { class: 'title', text: 'My music' })];
 
-  if (profile?.role !== 'artist') {
+  if (!isArtist(profile)) {
     return [
       ...head,
       el('p', { class: 'notice', text: 'Only artists can post music.' }),
