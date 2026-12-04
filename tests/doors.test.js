@@ -48,7 +48,7 @@ test('027: the database keeps secrets as fingerprints, opens the door 12 hours b
 
 test('026: a Host may ask to extend before or after the event starts, until it ends', () => {
   const page = readFileSync(new URL('../src/screens/myevents.js', import.meta.url), 'utf8');
-  assert.match(page, /event\.ends_at && Date\.parse\(event\.ends_at\) > Date\.now\(\)\) \{\n\s+lines\.splice\(2, 0, endTimePanel\(event\)\);/);
+  assert.match(page, /event\.ends_at && Date\.parse\(event\.ends_at\) > Date\.now\(\)\) addPill\('Ask to extend', endTimePanel\(event\)/);
   assert.doesNotMatch(page.slice(page.indexOf('The Host can ask to extend'), page.indexOf('The Host can ask to extend') + 300), /starts_at/);
   const sql = readFileSync(new URL('../supabase/026_end_time_requests.sql', import.meta.url), 'utf8');
   const ask = sql.slice(sql.indexOf('function public.request_event_end'), sql.indexOf('function public.decide_event_end'));

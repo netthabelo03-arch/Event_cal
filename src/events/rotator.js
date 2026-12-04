@@ -1,0 +1,91 @@
+// A picture that takes turns showing an event's video and photos (038): the
+// video plays for PREVIEW_SECONDS, each photo shows for PHOTO_SECONDS, then
+// the next, round and round while the picture is on screen.
+
+import { eventMedia, photoUrl } from './photos.js';
+import { PREVIEW_SECONDS } from '../rules/clip.js';
+import { el } from '../dom.js';
+
+export const PHOTO_SECONDS = 4;
+
+/** Which item comes next, and for how long (seconds). Pure, for tests. */
+export function nextTurn(items, index) {
+  if (items.length === 0) return null;
+  const next = (index + 1) % items.length;
+  return { index: next, seconds: items[next].kind === 'video' ? PREVIEW_SECONDS : PHOTO_SECONDS };
+}
+
+/**
+ * @param {object} event with clip_path and photo_paths
+ * @param {(path: string) => Promise<string>} clipUrl
+ * @param {string} className for the frame
+ * @returns {{ node: HTMLElement, stop: () => void }}
+ */
+export function rotatingPicture(event, clipUrl, className) {
+  const items = eventMedia(event);
+  const frame = el('div', { class: `rotator ${className}`.trim(), 'aria-hidden': 'true' });
+  const slides = items.map((item) => {
+    const node = item.kind === 'video'
+      ? el('video', { class: 'rotator__slide', muted: '', playsinline: '', loop: '', preload: 'metadata' })
+      : el('img', { class: 'rotator__slide', alt: '', loading: 'lazy', decoding: 'async' });
+    if (node.tagName === 'VIDEO') node.muted = true;
+    frame.append(node);
+    return node;
+  });
+  const dots = items.length > 1 ? el('span', { class: 'rotator__dots' }, items.map(() => el('span', { class: 'rotator__dot' }))) : null;
+  if (dots) frame.append(dots);
+  let index = -1;
+  let timer = null;
+  let stopped = false;
+
+  async function load(i) {
+    const item = items[i];
+    const node = slides[i];
+    if (node.src) return;
+    try {
+      node.src = item.kind === 'video' ? await clipUrl(item.path) : await photoUrl(item.path);
+    } catch {
+      // Leaves a dark frame for this slide.
+    }
+  }
+  function show(i) {
+    index = i;
+    slides.forEach((node, k) => {
+      node.classList.toggle('is-on', k === i);
+      if (node.tagName === 'VIDEO') {
+        if (k === i) node.play().catch(() => {});
+        else node.pause();
+      }
+    });
+    dots?.querySelectorAll('.rotator__dot').forEach((dot, k) => dot.classList.toggle('is-on', k === i));
+  }
+  async function turn() {
+    if (stopped || items.length === 0) return;
+    const next = nextTurn(items, index);
+    await load(next.index);
+    if (stopped) return;
+    show(next.index);
+    if (items.length > 1) {
+      load(nextTurn(items, next.index).index);
+      timer = setTimeout(turn, next.seconds * 1000);
+    }
+  }
+  const stop = () => {
+    stopped = true;
+    clearTimeout(timer);
+    slides.forEach((node) => { if (node.tagName === 'VIDEO') node.pause(); });
+  };
+  // Start when it comes into view; stop when it leaves the page.
+  if (typeof IntersectionObserver === 'function') {
+    const watcher = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        watcher.disconnect();
+        turn();
+      }
+    }, { threshold: 0, rootMargin: '300px 0px' });
+    watcher.observe(frame);
+  } else {
+    turn();
+  }
+  return { node: frame, stop };
+}

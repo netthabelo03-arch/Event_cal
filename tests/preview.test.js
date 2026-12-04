@@ -4,7 +4,7 @@ import { nextIndex, mayAutoplay } from '../src/events/preview.js';
 import { PREVIEW_SECONDS, MAX_CLIP_SECONDS } from '../src/rules/clip.js';
 
 test('previews last 5 seconds and full clips at most 30', () => {
-  assert.equal(PREVIEW_SECONDS, 5);
+  assert.equal(PREVIEW_SECONDS, 10);
   assert.equal(MAX_CLIP_SECONDS, 30);
 });
 

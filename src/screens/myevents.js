@@ -3,7 +3,9 @@
 
 import { isHost } from '../roles.js';
 import { lineupPanel } from '../music/socialui.js';
-import { listMyEvents, requestEventEnd, latestEndRequest } from '../events/api.js';
+import { listMyEvents, requestEventEnd, latestEndRequest, clipUrl } from '../events/api.js';
+import { rotatingPicture } from '../events/rotator.js';
+import { photoUrl } from '../events/photos.js';
 import { addTicketTypes, cancelEvent, eventTakings, getMyPayout, setRefundDays } from '../tickets/api.js';
 import { REFUND_CHOICES, refundPolicyLabel } from '../rules/fees.js';
 import { ticketEditor } from '../tickets/editor.js';
@@ -13,7 +15,6 @@ import { qrSvgForText } from '../tickets/qr.js';
 import { startBoost, payDemoBoost, verifyBoost } from '../boosts/api.js';
 import { BOOST_OPTIONS, boostedUntil, boostedLabel, boostErrorMessage } from '../boosts/rules.js';
 import { statusOf, formatWhen, formatWhenRange, johannesburgParts, startsAtIso, checkExtension, extensionMessage, extensionStatus } from '../events/rules.js';
-import { viewsLabel } from '../events/discovery.js';
 import { friendlyAuthError } from '../auth/errors.js';
 import { loadViewer } from '../viewer.js';
 import { topBar } from '../usermenu.js';
@@ -260,18 +261,6 @@ function endTimePanel(event) {
 }
 
 /** Ticket money for one event: what was sold, plusespot's 5%, what the Host gets, refunds. */
-function takingsLine(event) {
-  const line = el('span', { class: 'event-row__meta' });
-  eventTakings(event.id).then((takings) => {
-    if (!takings || (takings.paid_orders === 0 && Number(takings.refunded_cents) === 0)) return;
-    const sales = Number(takings.tickets_cents);
-    const commission = Number(takings.commission_cents);
-    const refunded = Number(takings.refunded_cents);
-    line.textContent = `Sales ${formatRand(sales)} · plusespot 5% ${formatRand(commission)} · yours ${formatRand(sales - commission)}${refunded > 0 ? ` · refunded ${formatRand(refunded)}` : ''}`;
-  }).catch(() => {});
-  return line;
-}
-
 /**
  * "Cancel event": two taps, then every buyer is refunded in full. It sits in
  * its own area at the bottom of the event, set apart from everything else,
@@ -315,54 +304,177 @@ function cancelPanel(event, row) {
   return area;
 }
 
-function eventRow(event) {
+/** "Up to 7 days before", "None", or "Not set": the refund rule in a few words. */
+export function refundShort(days) {
+  if (days === null || days === undefined) return 'Not set';
+  if (days === 0) return 'None';
+  return `Up to ${days} ${days === 1 ? 'day' : 'days'} before`;
+}
+
+/** The card's picture: the video and photos taking turns, with the status over it. */
+function cardArt(event) {
   const status = statusOf(event.status);
-  const dates = el('span', { class: 'event-row__meta', text: `${formatWhenRange(event.starts_at, event.ends_at)} · ${event.venue}` });
-  const lines = [
-    el('span', { class: 'event-row__title', text: event.title }),
-    dates,
-    el('span', { class: `chip chip--${status.tone}`, text: status.label }),
-  ];
-  if (event.status === 'rejected' && event.reject_reason) {
-    lines.push(el('span', { class: 'event-row__meta', text: `Reason: ${event.reject_reason}` }));
-  }
-  if (event.status === 'rejected' && Date.parse(event.starts_at) > Date.now()) {
-    lines.push(el('a', { href: `#/edit-event/${event.id}`, class: 'button button--quiet button--small event-row__scan', text: 'Edit and send back' }));
-  }
-  if (event.status === 'live') {
-    lines.push(el('span', { class: 'event-row__meta', text: viewsLabel(event.view_count) }));
-    const types = Array.isArray(event.ticket_types) ? event.ticket_types : [];
-    if (types.length > 0) {
-      const sold = types.reduce((sum, type) => sum + type.sold, 0);
-      const total = types.reduce((sum, type) => sum + type.quantity, 0);
-      lines.push(el('span', { class: 'event-row__meta', text: `${sold} of ${total} tickets taken` }));
-    }
-  }
-  const hasTickets = Array.isArray(event.ticket_types) && event.ticket_types.length > 0;
-  if (!hasTickets && (event.status === 'live' || event.status === 'in_review') && Date.parse(event.starts_at) > Date.now()) {
-    lines.push(addTicketsPanel(event));
-  }
+  const { node: picture, stop } = rotatingPicture(event, clipUrl, 'ev-card__picture');
+  const boosted = boostedUntil(event.boosts);
+  const art = el('a', { href: `#/event/${event.id}`, class: 'ev-card__art', 'aria-label': `Open ${event.title}` }, [
+    picture,
+    el('span', { class: `ev-badge ev-badge--${status.tone}`, text: event.status === 'rejected' ? 'Sent back' : status.label }),
+    ...(boosted ? [el('span', { class: 'ev-badge ev-badge--boost', text: 'Promoted' })] : []),
+  ]);
+  art.stop = stop;
+  return art;
+}
+
+/** The sold / takings / views / refund tiles of a live event. */
+function statTiles(event) {
+  const types = Array.isArray(event.ticket_types) ? event.ticket_types : [];
+  const sold = types.reduce((sum, type) => sum + type.sold, 0);
+  const total = types.reduce((sum, type) => sum + type.quantity, 0);
+  const takings = el('span', { class: 'ev-tile__value', text: '—' });
+  const takingsNote = el('span', { class: 'ev-tile__note', text: 'no sales yet' });
+  eventTakings(event.id).then((t) => {
+    if (!t || (t.paid_orders === 0 && Number(t.refunded_cents) === 0)) return;
+    const sales = Number(t.tickets_cents);
+    const commission = Number(t.commission_cents);
+    takings.textContent = formatRand(sales - commission);
+    takingsNote.textContent = `${formatRand(commission)} fee${Number(t.refunded_cents) > 0 ? ` · ${formatRand(Number(t.refunded_cents))} refunded` : ''}`;
+  }).catch(() => {});
+  const tile = (label, children) => el('div', { class: 'ev-tile' }, [el('span', { class: 'ev-tile__label', text: label }), ...children]);
+  return el('div', { class: 'ev-tiles' }, [
+    tile('Sold', types.length === 0
+      ? [el('span', { class: 'ev-tile__value', text: 'No tickets' }), el('span', { class: 'ev-tile__note', text: 'free entry, or add some' })]
+      : [el('span', { class: 'ev-tile__value', text: `${sold} / ${total}` }), el('span', { class: 'sold-meter', role: 'img', 'aria-label': `${total ? Math.round((sold / total) * 100) : 0}% sold` }, [el('span', { class: 'sold-meter__fill', style: `width:${total ? Math.min(100, (sold / total) * 100) : 0}%` })])]),
+    tile('Takings', [takings, takingsNote]),
+    tile('Views', [el('span', { class: 'ev-tile__value', text: Number(event.view_count || 0).toLocaleString('en-US') }), el('span', { class: 'ev-tile__note', text: 'on plusespot' })]),
+    tile('Refunds', [el('span', { class: 'ev-tile__value ev-tile__value--small', text: refundShort(event.refund_days) }), el('span', { class: 'ev-tile__note', text: 'for buyers' })]),
+  ]);
+}
+
+/**
+ * One event as a card: the picture (video and photos taking turns), the
+ * details, the numbers, then a row of actions. Managing panels (boost,
+ * line-up, refund rule, more time, cancel) open in a drawer under the row.
+ */
+function eventCard(event) {
   const upcoming = Date.parse(event.starts_at) > Date.now();
-  if (event.status === 'live' || event.status === 'cancelled') lines.push(takingsLine(event));
-  if ((event.status === 'live' || event.status === 'in_review') && upcoming) lines.push(refundRulePanel(event));
-  if ((event.status === 'live' || event.status === 'in_review') && !event.cancelled_at && Date.parse(event.ends_at ?? event.starts_at) > Date.now()) lines.push(lineupPanel(event));
+  const running = (event.status === 'live' || event.status === 'in_review') && !event.cancelled_at && Date.parse(event.ends_at ?? event.starts_at) > Date.now();
+  const hasTickets = Array.isArray(event.ticket_types) && event.ticket_types.length > 0;
+  const card = el('article', { class: `ev-card ev-card--${event.status}` });
+  const art = cardArt(event);
+
+  const head = el('div', { class: 'ev-card__head' }, [
+    el('div', { class: 'ev-card__titles' }, [
+      el('a', { href: `#/event/${event.id}`, class: 'ev-card__title', text: event.title }),
+      el('span', { class: 'ev-card__when', text: `${formatWhenRange(event.starts_at, event.ends_at)} · ${event.venue}` }),
+      ...(event.status === 'in_review' ? [el('span', { class: 'ev-card__note ev-card__note--waiting', text: 'An admin is checking it · usually within a day' })] : []),
+    ]),
+  ]);
   if (event.status === 'live') {
-    const view = linkTo(`#/event/${event.id}`, 'View event');
-    view.className = 'text-link event-row__link';
-    lines.push(view);
-    if (Date.parse(event.starts_at) > Date.now()) lines.push(boostPanel(event));
-    if (hasTickets) {
-      const scan = el('a', { href: `#/scan/${event.id}`, class: 'button button--quiet button--small event-row__scan', text: 'Scan tickets at the door' });
-      lines.push(scan);
+    const view = el('a', { href: `#/event/${event.id}`, class: 'button button--quiet button--small', text: 'View event' });
+    head.append(view);
+  }
+
+  const parts = [head];
+  if (event.status === 'rejected' && event.reject_reason) {
+    parts.push(el('p', { class: 'ev-card__reason' }, [el('strong', { text: 'Reason: ' }), event.reject_reason]));
+  }
+  if (event.status === 'live' || event.status === 'cancelled') parts.push(statTiles(event));
+  if (!hasTickets && (event.status === 'live' || event.status === 'in_review') && upcoming) {
+    parts.push(el('div', { class: 'ev-card__prompt' }, [
+      el('span', { text: event.status === 'live' ? 'No tickets yet. Add them and sales start right away.' : 'No tickets yet. Add them now so sales start the moment it goes live.' }),
+      addTicketsPanel(event),
+    ]));
+  }
+
+  // Actions: the main ones as buttons, the managing panels behind pills that open a drawer.
+  const actions = el('div', { class: 'ev-actions' });
+  const drawer = el('div', { class: 'ev-drawer' });
+  drawer.hidden = true;
+  const pills = [];
+  const openIn = (pill, panel, auto) => {
+    const on = drawer.firstChild === panel && !drawer.hidden;
+    for (const other of pills) other.setAttribute('aria-pressed', 'false');
+    if (on) {
+      drawer.hidden = true;
+      drawer.replaceChildren();
+      return;
     }
+    pill.setAttribute('aria-pressed', 'true');
+    drawer.replaceChildren(panel);
+    drawer.hidden = false;
+    if (auto && !panel.dataset.opened) {
+      panel.dataset.opened = '1';
+      panel.querySelector('button')?.click();
+    }
+  };
+  const addPill = (label, panel, { auto = true, danger = false } = {}) => {
+    const pill = el('button', { type: 'button', class: `ev-pill${danger ? ' ev-pill--danger' : ''}`, 'aria-pressed': 'false', text: label });
+    pill.addEventListener('click', () => openIn(pill, panel, auto));
+    pills.push(pill);
+    actions.append(pill);
+  };
+  if (event.status === 'rejected' && upcoming) {
+    actions.append(el('a', { href: `#/edit-event/${event.id}`, class: 'button button--primary button--small', text: 'Edit and send back' }));
   }
-  // The Host can ask to extend while the event has not ended (026).
-  if ((event.status === 'live' || event.status === 'in_review') && !event.cancelled_at && event.ends_at && Date.parse(event.ends_at) > Date.now()) {
-    lines.splice(2, 0, endTimePanel(event));
+  if (event.status === 'live' && hasTickets) {
+    actions.append(el('a', { href: `#/scan/${event.id}`, class: 'button button--primary button--small', text: 'Scan tickets' }));
   }
-  const row = el('li', { class: 'event-row' }, lines);
-  if ((event.status === 'live' || event.status === 'in_review') && upcoming) row.append(cancelPanel(event, row));
-  return row;
+  if (event.status === 'live' && upcoming) addPill(boostedUntil(event.boosts) ? 'Boost again' : 'Boost', boostPanel(event));
+  if (running) addPill('Line-up', lineupPanel(event), { auto: false });
+  if ((event.status === 'live' || event.status === 'in_review') && upcoming) addPill(`Refunds · ${refundShort(event.refund_days)}`, refundRulePanel(event), { auto: false });
+  if ((event.status === 'live' || event.status === 'in_review') && !event.cancelled_at && event.ends_at && Date.parse(event.ends_at) > Date.now()) addPill('Ask to extend', endTimePanel(event), { auto: false });
+  if ((event.status === 'live' || event.status === 'in_review') && upcoming) {
+    const spacer = el('span', { class: 'ev-actions__gap' });
+    actions.append(spacer);
+    addPill('Cancel event…', cancelPanel(event, card), { auto: true, danger: true });
+  }
+  if (actions.children.length > 0) parts.push(actions, drawer);
+
+  card.append(art, el('div', { class: 'ev-card__body' }, parts));
+  return card;
+}
+
+/** A past or cancelled event: one small grey line. */
+function pastRow(event) {
+  const types = Array.isArray(event.ticket_types) ? event.ticket_types : [];
+  const sold = types.reduce((sum, type) => sum + type.sold, 0);
+  const total = types.reduce((sum, type) => sum + type.quantity, 0);
+  const { node: picture } = eventStill(event);
+  const note = el('span', { class: 'event-row__meta', text: event.status === 'cancelled' ? 'Cancelled' : `${formatWhen(event.starts_at)}${total ? ` · ${sold} / ${total} sold` : ''}` });
+  if (event.status !== 'cancelled') {
+    eventTakings(event.id).then((t) => {
+      if (t && t.paid_orders > 0) note.textContent += ` · ${formatRand(Number(t.tickets_cents) - Number(t.commission_cents))} yours`;
+    }).catch(() => {});
+  }
+  return el('a', { href: `#/event/${event.id}`, class: `ev-past${event.status === 'cancelled' ? ' ev-past--cancelled' : ''}` }, [
+    picture,
+    el('span', { class: 'ev-past__text' }, [el('span', { class: 'ev-past__title', text: event.title }), note]),
+  ]);
+}
+
+function eventStill(event) {
+  const first = event.photo_paths?.[0];
+  const img = el('img', { class: 'ev-past__picture', alt: '', loading: 'lazy' });
+  if (first) photoUrl(first).then((url) => { img.src = url; }).catch(() => {});
+  return { node: img };
+}
+
+/** Tickets sold, takings and views across the host's live events. */
+function summaryStrip(events) {
+  const live = events.filter((event) => event.status === 'live');
+  const sold = live.flatMap((event) => event.ticket_types ?? []).reduce((sum, type) => sum + type.sold, 0);
+  const views = live.reduce((sum, event) => sum + Number(event.view_count || 0), 0);
+  const takings = el('span', { class: 'admin-stat__value', text: '—' });
+  Promise.all(live.map((event) => eventTakings(event.id).catch(() => null))).then((all) => {
+    const yours = all.reduce((sum, t) => sum + (t ? Number(t.tickets_cents) - Number(t.commission_cents) : 0), 0);
+    takings.textContent = formatRand(yours);
+  });
+  const stat = (label, value, note) => el('div', { class: 'admin-stat' }, [el('span', { class: 'admin-stat__label', text: label }), value, el('span', { class: 'admin-stat__note', text: note })]);
+  return el('section', { class: 'admin-stats ev-stats', 'aria-label': 'Your numbers' }, [
+    stat('Tickets sold', el('span', { class: 'admin-stat__value', text: sold.toLocaleString('en-US') }), `${live.length} live ${live.length === 1 ? 'event' : 'events'}`),
+    stat('Your takings', takings, "after plusespot's 5%"),
+    stat('Views', el('span', { class: 'admin-stat__value', text: views.toLocaleString('en-US') }), 'across your live events'),
+  ]);
 }
 
 /**
@@ -454,25 +566,35 @@ async function doorDevicesCard(userId) {
   });
 
   draw();
-  return el('section', { class: 'notice door-devices__card' }, [
-    el('h2', { class: 'section__title', text: 'Door scanners' }),
-    count,
-    list,
-    el('div', { class: 'field-pair' }, [name, add]),
-    problem,
-    fresh,
+  // A compact card; the list and the "add" form open under it.
+  const body = el('div', { class: 'ev-setup__body' }, [count, list, el('div', { class: 'field-pair' }, [name, add]), problem, fresh]);
+  body.hidden = true;
+  const manage = el('button', { type: 'button', class: 'button button--quiet button--small', 'aria-expanded': 'false', text: 'Manage' });
+  manage.addEventListener('click', () => {
+    body.hidden = !body.hidden;
+    manage.setAttribute('aria-expanded', String(!body.hidden));
+  });
+  return el('section', { class: 'ev-setup ev-setup--wide', 'aria-label': 'Door scanners' }, [
+    el('div', { class: 'ev-setup__row' }, [
+      el('span', { class: 'ev-setup__text' }, [
+        el('span', { class: 'ev-setup__title', text: `${devices.length} door ${devices.length === 1 ? 'scanner' : 'scanners'}` }),
+        el('span', { class: 'ev-setup__note', text: 'Phones that check tickets in at the door' }),
+      ]),
+      manage,
+    ]),
+    body,
   ]);
 }
 
 /** Where the Host's ticket money goes: their bank, or a nudge to add it. */
 async function payoutCard(userId) {
   const payout = await getMyPayout(userId).catch(() => null);
-  const link = el('a', { href: '#/payouts', class: 'text-link', text: payout ? 'Change bank details' : 'Add bank details' });
-  return el('div', { class: `notice${payout ? '' : ' notice--warning'}` }, [
-    el('p', { text: payout
-      ? `Ticket money is paid to ${payout.bank_name}, account ending ${payout.account_last4}, the next business day after each sale (less plusespot's 5%).`
-      : 'Add your bank details to get your ticket money automatically, the next business day after each sale (less plusespot\'s 5%).' }),
-    link,
+  return el('a', { href: '#/payouts', class: `ev-setup${payout ? ' ev-setup--on' : ' ev-setup--warn'}` }, [
+    el('span', { class: 'ev-setup__text' }, [
+      el('span', { class: 'ev-setup__title', text: payout ? `Payouts go to ${payout.bank_name} ···· ${payout.account_last4}` : 'Add your bank details' }),
+      el('span', { class: 'ev-setup__note', text: payout ? 'Paid the next business day after each sale, less 5%' : 'So your ticket money reaches you automatically' }),
+    ]),
+    el('span', { class: 'button button--quiet button--small', text: payout ? 'Change' : 'Add' }),
   ]);
 }
 
@@ -480,17 +602,14 @@ export async function renderMyEvents({ session }) {
   const { profile, admin } = await loadViewer(session);
   const back = linkTo('#/', 'Back to Discover');
   back.className = 'text-link';
-  const head = [topBar({ profile, session, admin }), back, el('h1', { class: 'title', text: 'My events' })];
+  const bar = topBar({ profile, session, admin });
+  const title = el('h1', { class: 'title', text: 'My events' });
 
   if (!isHost(profile)) {
-    return [
-      ...head,
-      el('p', { class: 'notice', text: 'Only hosts can post events.' }),
-      el('p', { class: 'link-row' }, [linkTo('#/profile', 'Switch to Host in your profile')]),
-    ];
+    return [bar, back, title, el('p', { class: 'notice', text: 'Only hosts can post events.' }), el('p', { class: 'link-row' }, [linkTo('#/profile', 'Switch to Host in your profile')])];
   }
 
-  const promote = el('a', { href: '#/new-event', class: 'button button--primary', text: 'Promote an event' });
+  const promote = el('a', { href: '#/new-event', class: 'button button--primary ev-promote', text: '+ Promote an event' });
 
   // Back from the payment page for a boost: confirm it before listing the events.
   try {
@@ -507,11 +626,47 @@ export async function renderMyEvents({ session }) {
   try {
     events = await listMyEvents(session.user.id);
   } catch (error) {
-    return [...head, promote, el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) })];
+    return [bar, back, title, promote, el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) })];
   }
 
-  if (events.length === 0) {
-    return [...head, promote, el('p', { class: 'notice', text: 'You have not posted an event yet. Your events and their review status will show here.' })];
-  }
-  return [...head, promote, await payoutCard(session.user.id), await doorDevicesCard(session.user.id), el('ul', { class: 'event-list' }, events.map(eventRow))];
+  const now = Date.now();
+  const over = (event) => event.status === 'cancelled' || Date.parse(event.ends_at ?? event.starts_at) <= now;
+  const current = events.filter((event) => !over(event));
+  const past = events.filter(over);
+  const count = (status) => current.filter((event) => event.status === status).length;
+  const sub = el('p', { class: 'lead', text: events.length === 0
+    ? 'You have not posted an event yet. Your events and their review status will show here.'
+    : [[count('live'), 'live'], [count('in_review'), 'in review'], [count('rejected'), 'sent back'], [past.length, 'past']].filter(([n]) => n > 0).map(([n, word]) => `${n} ${word}`).join(' · ') });
+
+  const head = el('header', { class: 'admin-head' }, [el('div', {}, [title, sub]), promote]);
+  const setup = el('section', { class: 'ev-setups', 'aria-label': 'Set-up' }, [await payoutCard(session.user.id), await doorDevicesCard(session.user.id)]);
+  if (events.length === 0) return [bar, back, head, setup];
+
+  // Filters: all, live, in review, sent back.
+  const filters = el('div', { class: 'inbox__tabs', role: 'group', 'aria-label': 'Show' });
+  const cards = current.map((event) => ({ event, node: eventCard(event) }));
+  const list = el('div', { class: 'ev-list' }, cards.map((item) => item.node));
+  let filter = 'all';
+  const draw = () => {
+    for (const item of cards) item.node.hidden = filter !== 'all' && item.event.status !== filter;
+    filters.replaceChildren(...[['all', 'All', current.length], ['live', 'Live', count('live')], ['in_review', 'In review', count('in_review')], ['rejected', 'Sent back', count('rejected')]]
+      .filter(([id, , n]) => id === 'all' || n > 0)
+      .map(([id, name, n]) => {
+        const button = el('button', { type: 'button', class: 'pill', 'aria-pressed': String(filter === id), text: `${name} ${n}` });
+        button.addEventListener('click', () => { filter = id; draw(); });
+        return button;
+      }));
+  };
+  draw();
+
+  return [
+    bar, back, head,
+    summaryStrip(events),
+    setup,
+    ...(current.length > 0 ? [filters, list] : []),
+    ...(past.length > 0 ? [el('section', { class: 'rem-section rem-section--past', 'aria-label': 'Past events' }, [
+      el('h2', { class: 'rem-section__title', text: 'Past events' }),
+      el('div', { class: 'ev-past-grid' }, past.slice(0, 12).map(pastRow)),
+    ])] : []),
+  ];
 }
