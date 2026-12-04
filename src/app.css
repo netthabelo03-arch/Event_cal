@@ -1170,7 +1170,7 @@ button.queue__play { background: transparent; cursor: pointer; }
 
 @media (min-width: 1280px) {
   /* On a wide screen the song stays in view on the right while the person browses. */
-  .np-panel { position: fixed; z-index: 20; top: 0; right: 0; bottom: 0; width: 320px; box-sizing: border-box; padding: 20px 20px 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; border-left: 1px solid var(--color-line); background: linear-gradient(180deg, #1e1033, #0a0a0a 60%); }
+  .np-panel { position: fixed; z-index: 20; top: 0; right: 0; bottom: 0; width: 320px; box-sizing: border-box; padding: 20px 20px 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; border-left: 1px solid var(--glass-line); background: var(--glass-bg); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); color: var(--glass-text); }
   .np-panel[hidden] { display: none; }
   .np-panel .np-from { text-align: left; }
   /* The frame takes the video's own shape, at most 300px tall and the panel's width. */
@@ -1340,13 +1340,13 @@ button.text-link { border: 0; background: none; color: var(--color-accent); font
   .event-layout .gallery__slide { height: min(78vh, 720px); }
 }
 
-}
 
 /* The artist's coming events, opened from the Next event line. */
 .next-events { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
 button.next-event { cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; }
 .next-event[aria-expanded="true"] { border-color: var(--color-events); background: rgb(34 197 94 / 0.12); }
-.artist-events { width: 100%; max-width: 520px; box-sizing: border-box; padding: 12px; border-radius: 16px; background: var(--color-panel); border: 1px solid var(--color-line-strong); box-shadow: 0 16px 40px rgb(0 0 0 / 0.5); text-align: left; }
+/* Opens right under the line that was pressed, on every screen size, as glass: no colour of its own, the page shows through softened. */
+.artist-events { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 20; width: min(460px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px; border-radius: 16px; background: var(--glass-bg); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border: 1px solid var(--glass-line); box-shadow: 0 16px 40px rgb(0 0 0 / 0.18); text-align: left; color: var(--glass-text); --color-text-muted: var(--glass-muted); --tint-green-text: var(--glass-green); --color-events: var(--glass-green); --veil: var(--glass-veil); }
 .artist-events[hidden] { display: none; }
 .artist-events__head { margin: 0 4px 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-text-muted); }
 .artist-events__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 320px; overflow-y: auto; }
@@ -1360,9 +1360,6 @@ button.next-event { cursor: pointer; font: inherit; font-size: 14px; font-weight
 .artist-events__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .artist-events__meta { font-size: 13px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .artist-events__go { font-size: 22px; color: var(--color-text-muted); }
-@media (min-width: 1024px) {
-  .artist-events { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); width: 460px; z-index: 20; }
-}
 .next-event__text { transition: opacity 0.25s ease, transform 0.25s ease; }
 .next-event__text--out { opacity: 0; transform: translateY(-4px); }
 @media (prefers-reduced-motion: reduce) { .next-event__text { transition: none; } .next-event__text--out { transform: none; } }
