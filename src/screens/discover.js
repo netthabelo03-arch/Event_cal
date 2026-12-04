@@ -3,22 +3,20 @@
 // signed-out person to log in first (see router.js and app.js).
 
 import { isHost, isArtist } from '../roles.js';
-import { listLiveEvents, listTrending } from '../events/api.js';
-import { hostsFrom, trendingFrom, trendingDetails, cleanSearch } from '../events/discovery.js';
-import { thisWeekend, comingSoon, categoryCounts, spotlightOrder, priceBadge, salesLine } from '../events/bits.js';
-import { posterCard, samplePoster, rankedRow, hostChip, categoryTile, categoryTone, dateTileNode } from '../events/tiles.js';
-import { countdownLabel } from '../reminders/grid.js';
+import { listLiveEvents } from '../events/api.js';
+import { cleanSearch } from '../events/discovery.js';
+import { comingSoon, categoryCounts, ON_TABS, eventsOn, firstTab, emptyTab } from '../events/bits.js';
+import { mosaicTile, sampleTile, categoryCard } from '../events/tiles.js';
 import { goToTickets } from '../gotickets.js';
+import { headline } from './headlines.js';
 import { legalLinks } from './legal.js';
 import { listLiveTracks } from '../music/api.js';
 import { musicHome } from '../music/home.js';
-import { clipUrl } from '../events/api.js';
-import { eventPicture } from '../events/photos.js';
-import { CATEGORIES, formatWhen } from '../events/rules.js';
+import { CATEGORIES } from '../events/rules.js';
 import { SAMPLE_SECTIONS, initials } from '../sample.js';
 import { hashFor } from '../router.js';
 import { loadViewer } from '../viewer.js';
-import { topBar } from '../usermenu.js';
+import { topBar, displayName } from '../usermenu.js';
 import { el, icon, linkTo } from '../dom.js';
 
 function sampleCard(kind, item) {
@@ -33,178 +31,121 @@ function section(title, cards) {
   return el('section', { class: 'section' }, [el('h2', { class: 'section__title', text: title }), el('div', { class: 'row' }, cards)]);
 }
 
-/** The spotlight shows the next slide after this long. */
-export const SPOT_SECONDS = 8;
-
-const TICKET_ICON = '<path d="M3 8a2 2 0 0 0 0 4v4a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-4a2 2 0 0 0 0-4V5a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"></path>';
-const BELL_ICON = '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path>';
 const SEARCH_ICON = '<circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>';
+const PLAY_ICON = '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path>';
 
-/** One spotlight slide: the event's video (or first photo), with its words over it. */
-async function spotSlide(item, sample) {
-  const href = hashFor({ screen: 'detail', kind: 'event', id: item.id });
-  let art;
-  let video = null;
-  if (sample) {
-    art = el('span', { class: 'spot__initials', 'aria-hidden': 'true', text: initials(item.title), style: `--tone:${categoryTone(item.category)}` });
-  } else {
-    const picture = await eventPicture(item, 'spot__picture', clipUrl);
-    video = picture.video;
-    if (video) video.loop = true;
-    art = picture.node;
-  }
-  const kicker = sample ? 'Sample' : [CATEGORIES.find((c) => c.id === item.category)?.name, countdownLabel(item.starts_at), salesLine(item.ticket_types)].filter(Boolean).join(' · ');
-  const meta = sample ? item.meta : [`${formatWhen(item.starts_at)} · ${item.venue}, ${item.city}`, priceBadge(item.ticket_types)].filter(Boolean).join(' · ');
-  const tickets = el('a', { href, class: 'button button--primary' }, [icon(TICKET_ICON, 18), sample ? 'See the sample' : 'Get tickets']);
-  if (!sample) tickets.addEventListener('click', () => goToTickets(item.id));
-  const remind = el('a', { href, class: 'spot__round', 'aria-label': `Remind me about ${item.title}` }, [icon(BELL_ICON, 18)]);
-  const node = el('div', { class: 'spot__slide', role: 'group', 'aria-roledescription': 'slide', 'aria-label': item.title }, [
-    art,
-    el('span', { class: 'spot__scrim', 'aria-hidden': 'true' }),
-    ...(sample ? [el('span', { class: 'spot__tag spot__tag--sample', text: 'Sample' })] : item.promoted ? [el('span', { class: 'spot__tag', text: 'Promoted' })] : []),
-    ...(sample ? [] : [dateTileNode(item.starts_at)]),
-    el('div', { class: 'spot__text' }, [
-      el('span', { class: 'spot__kicker', text: kicker }),
-      el('a', { class: 'spot__title', href, text: item.title }),
-      el('span', { class: 'spot__meta', text: meta }),
-      el('span', { class: 'spot__buttons' }, [tickets, ...(sample ? [] : [remind])]),
-    ]),
-  ]);
-  return { node, video };
-}
-
-/**
- * The spotlight: one big event at a time (promoted first), its video playing,
- * the next one after SPOT_SECONDS or a tap on a dot or arrow. Samples when
- * there are no real events yet.
- */
-async function spotlightSection(liveEvents) {
-  const samples = SAMPLE_SECTIONS.find((sample) => sample.kind === 'event')?.items ?? [];
-  const chosen = liveEvents.length > 0 ? spotlightOrder(liveEvents).map((event) => [event, false]) : samples.slice(0, 3).map((item) => [item, true]);
-  if (chosen.length === 0) return null;
-  const slides = await Promise.all(chosen.map(([item, sample]) => spotSlide(item, sample)));
-  const dots = slides.map((slide, index) => {
-    const dot = el('button', { type: 'button', class: 'spot__dot', 'aria-label': `Show ${chosen[index][0].title}` });
-    dot.addEventListener('click', () => { show(index); restart(); });
-    return dot;
-  });
-  const prev = el('button', { type: 'button', class: 'spot__arrow spot__arrow--prev', 'aria-label': 'Previous', text: '‹' });
-  const next = el('button', { type: 'button', class: 'spot__arrow spot__arrow--next', 'aria-label': 'Next', text: '›' });
-  let current = 0;
-  let timer = null;
-  function show(index) {
-    current = (index + slides.length) % slides.length;
-    slides.forEach((slide, i) => {
-      const on = i === current;
-      slide.node.classList.toggle('is-on', on);
-      slide.node.setAttribute('aria-hidden', String(!on));
-      if (slide.video) {
-        if (on) slide.video.play().catch(() => {});
-        else slide.video.pause();
-      }
-    });
-    dots.forEach((dot, i) => dot.classList.toggle('is-on', i === current));
-  }
-  function restart() {
-    clearTimeout(timer);
-    if (slides.length > 1) timer = setTimeout(() => { show(current + 1); restart(); }, SPOT_SECONDS * 1000);
-  }
-  prev.addEventListener('click', () => { show(current - 1); restart(); });
-  next.addEventListener('click', () => { show(current + 1); restart(); });
-  const node = el('section', { class: `spot${slides.length > 1 ? ' spot--many' : ''}`, 'aria-label': 'Spotlight', 'aria-roledescription': 'carousel' }, [
-    ...slides.map((slide) => slide.node),
-    ...(slides.length > 1 ? [prev, next, el('div', { class: 'spot__dots' }, dots)] : []),
-  ]);
-  show(0);
-  // Videos only play while the spotlight is on the page.
-  if (typeof IntersectionObserver === 'function') {
-    new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) { show(current); restart(); } else { clearTimeout(timer); slides.forEach((slide) => slide.video?.pause()); }
-      }
-    }, { threshold: 0.2 }).observe(node);
-  } else {
-    restart();
-  }
-  return node;
-}
+/** The most tiles "What's on" and "More coming up" show before "See all". */
+const MOST_ON = 9;
+const MOST_LATER = 8;
 
 function sectionHead(title, link = null) {
   return el('div', { class: 'dsc-section__head' }, [el('h2', { class: 'dsc-section__title', text: title }), ...(link ? [link] : [])]);
 }
 
-/** This weekend's events as tall cards; the next few events when the weekend is quiet. */
-function weekendSection(liveEvents) {
-  if (liveEvents.length === 0) return null;
-  const weekend = thisWeekend(liveEvents);
-  const events = weekend.length > 0 ? weekend.slice(0, 4) : comingSoon(liveEvents, 4);
-  const cards = events.map((event) => posterCard(event));
-  const seeAll = linkTo('#/search', 'See all ›');
-  seeAll.className = 'dsc-section__link';
-  return el('section', { class: 'dsc-section', 'aria-label': weekend.length > 0 ? 'This weekend' : 'Coming up' }, [
-    sectionHead(weekend.length > 0 ? 'This weekend' : 'Coming up', seeAll),
-    el('div', { class: 'poster-row' }, cards.map((card) => card.node)),
-  ]);
+function categoryName(id) {
+  return CATEGORIES.find((category) => category.id === id)?.name ?? '';
+}
+
+/** "Good evening, Thabelo" (Johannesburg time); "Welcome to plusespot" before signing in. */
+export function greeting(profile, session, now = new Date()) {
+  if (!session) return 'Welcome to plusespot';
+  const hour = Number(new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', hour: 'numeric', hourCycle: 'h23' }).format(now));
+  const part = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+  return `${part}, ${displayName(profile, session)}`;
 }
 
 /**
- * Browse by category: a tile per category with how many events it has.
- * Choosing one shows its events right under the tiles, as tall cards; a
- * category with no real event yet shows a sample.
+ * The events side of Discover, in order, nothing mixed (4 Dec):
+ * greeting, changing headline and search; Browse by category; What's on
+ * (Today | This weekend | This month) as picture tiles, the first one big;
+ * Watch the feed; More coming up. A category card filters both grids.
  */
-function browseSection(liveEvents) {
+function eventsSide(liveEvents, { profile, session, eventsFailed }) {
   const samples = SAMPLE_SECTIONS.find((sample) => sample.kind === 'event')?.items ?? [];
-  const counts = categoryCounts(liveEvents);
-  const tiles = counts.map((category) => categoryTile(category, category.count));
-  const picked = el('div', { class: 'poster-grid', 'aria-live': 'polite' });
-  picked.hidden = true;
-  let chosen = null;
+  const real = liveEvents.length > 0;
+  let tab = firstTab(liveEvents);
+  let category = null;
   let stops = [];
-  function choose(id) {
+
+  const cards = categoryCounts(liveEvents)
+    .sort((x, y) => CATEGORIES.findIndex((c) => c.id === x.id) - CATEGORIES.findIndex((c) => c.id === y.id))
+    .map((item) => categoryCard(item, item.count));
+  const tabs = ON_TABS.map((option) => el('button', { type: 'button', role: 'tab', class: 'dsc-tab', id: `on-tab-${option.id}`, text: option.name }));
+  const onGrid = el('div', { class: 'mz-grid mz-grid--lead', role: 'tabpanel' });
+  const onEmpty = el('p', { class: 'event-row__meta', role: 'status' });
+  const laterGrid = el('div', { class: 'mz-grid' });
+  const seeAll = linkTo('#/search', 'See all');
+  seeAll.className = 'dsc-section__link';
+  const later = el('section', { class: 'dsc-section', 'aria-label': 'More coming up' }, [sectionHead('More coming up', seeAll), laterGrid]);
+
+  function tile(event, big) {
+    const made = mosaicTile(event, { big, categoryName: categoryName(event.category), onTickets: goToTickets });
+    stops.push(made.stop);
+    return made.node;
+  }
+
+  function draw() {
     stops.forEach((stop) => stop());
     stops = [];
-    chosen = chosen === id ? null : id;
-    tiles.forEach((tile) => tile.setAttribute('aria-pressed', String(tile.dataset.category === chosen)));
-    picked.replaceChildren();
-    picked.hidden = chosen === null;
-    if (chosen === null) return;
-    const events = liveEvents.filter((event) => event.category === chosen);
-    if (events.length > 0) {
-      const cards = events.map((event) => posterCard(event));
-      stops = cards.map((card) => card.stop);
-      picked.replaceChildren(...cards.map((card) => card.node));
-    } else {
-      const items = samples.filter((item) => item.category === chosen);
-      picked.replaceChildren(...(items.length ? items.map(samplePoster) : [el('p', { class: 'event-row__meta', text: 'Nothing in this category yet.' })]));
+    tabs.forEach((button, index) => {
+      const on = ON_TABS[index].id === tab;
+      button.setAttribute('aria-selected', String(on));
+      button.tabIndex = on ? 0 : -1;
+    });
+    cards.forEach((card) => card.setAttribute('aria-pressed', String(card.dataset.category === category)));
+    onGrid.setAttribute('aria-labelledby', `on-tab-${tab}`);
+    if (!real) {
+      // No real events yet: the samples, so the screen is not empty.
+      const items = samples.filter((item) => !category || item.category === category);
+      onGrid.replaceChildren(...items.slice(0, MOST_ON).map((item, index) => sampleTile(item, { big: index === 0, categoryName: categoryName(item.category) })));
+      onEmpty.textContent = items.length === 0 ? emptyTab('', categoryName(category)) : '';
+      onEmpty.hidden = items.length > 0;
+      later.hidden = true;
+      return;
     }
+    const wanted = liveEvents.filter((event) => !category || event.category === category);
+    const on = eventsOn(wanted, tab);
+    onGrid.replaceChildren(...on.slice(0, MOST_ON).map((event, index) => tile(event, index === 0)));
+    onGrid.classList.toggle('mz-grid--few', on.length <= 3);
+    onEmpty.textContent = on.length === 0 ? emptyTab(tab, categoryName(category)) : '';
+    onEmpty.hidden = on.length > 0;
+    // Everything not shown above, soonest first: no event is out of reach.
+    const shown = new Set(on.slice(0, MOST_ON).map((event) => event.id));
+    const rest = comingSoon(wanted.filter((event) => !shown.has(event.id)), MOST_LATER);
+    laterGrid.replaceChildren(...rest.map((event) => tile(event, false)));
+    later.hidden = rest.length === 0;
   }
-  tiles.forEach((tile) => tile.addEventListener('click', () => choose(tile.dataset.category)));
-  return el('section', { class: 'dsc-section', 'aria-labelledby': 'browse-title' }, [
-    el('h2', { class: 'dsc-section__title', id: 'browse-title', text: 'Browse' }),
-    el('div', { class: 'cat-tiles' }, tiles),
-    picked,
-  ]);
-}
+  tabs.forEach((button, index) => button.addEventListener('click', () => { tab = ON_TABS[index].id; draw(); }));
+  // Pressing a category again shows every category.
+  cards.forEach((card) => card.addEventListener('click', () => { category = category === card.dataset.category ? null : card.dataset.category; draw(); }));
+  draw();
 
-/**
- * Trending this week: ranked rows, by recent views and tickets sold. Hidden when too quiet.
- * Only Admins see each event's activity (tickets or views this week).
- */
-async function trendingSection(liveEvents, admin) {
-  if (liveEvents.length === 0) return null;
-  let rows;
-  try {
-    rows = await listTrending(12);
-  } catch {
-    return null;
-  }
-  const list = trendingFrom(rows, liveEvents);
-  if (list.length === 0) return null;
-  const ranked = list.slice(0, 6).map((item) => rankedRow(item.event, item.rank, trendingDetails(item, admin)?.label ?? null));
-  return el('section', { class: 'dsc-section', 'aria-label': 'Trending this week' }, [
-    sectionHead('Trending this week'),
-    el('div', { class: 'ranked-list' }, ranked.map((row) => row.node)),
+  const feed = el('a', { href: '#/feed', class: 'feed-bar' }, [
+    el('span', { class: 'feed-bar__icon', 'aria-hidden': 'true' }, [icon(PLAY_ICON, 18)]),
+    el('span', { class: 'feed-bar__text' }, [el('span', { class: 'feed-bar__title', text: 'Watch the feed' }), el('span', { class: 'feed-bar__note', text: 'Short previews of upcoming events' })]),
+    el('span', { class: 'feed-bar__go', 'aria-hidden': 'true', text: '›' }),
   ]);
+
+  return [
+    el('div', { class: 'dsc-hello' }, [
+      el('div', { class: 'dsc-hello__text' }, [el('p', { class: 'dsc-hello__greeting', text: greeting(profile, session) }), headline(el)]),
+      searchBox(),
+    ]),
+    // Say so when the real events could not be fetched, rather than quietly showing only samples.
+    ...(eventsFailed ? [el('p', { class: 'message message--error', role: 'alert', text: 'Events could not be loaded just now. Check your connection and reload the page. The items below are samples.' })] : []),
+    el('section', { class: 'dsc-section', 'aria-labelledby': 'browse-title' }, [
+      el('h2', { class: 'dsc-section__title', id: 'browse-title', text: 'Browse by category' }),
+      el('div', { class: 'cat-cards' }, cards),
+    ]),
+    el('section', { class: 'dsc-section', 'aria-labelledby': 'on-title' }, [
+      el('h2', { class: 'dsc-section__title', id: 'on-title', text: "What's on" }),
+      ...(real ? [el('div', { class: 'dsc-tabs', role: 'tablist', 'aria-label': "What's on" }, tabs)] : [el('p', { class: 'notice', text: 'Items marked Sample are placeholders until real events are posted.' })]),
+      onGrid,
+      onEmpty,
+    ]),
+    ...(real ? [feed] : []),
+    later,
+  ];
 }
 
 /** The search box at the top: typing and pressing Enter opens the Search screen with the words. */
@@ -252,27 +193,7 @@ export async function renderDiscover({ session, id = null }) {
     }),
   ]);
 
-  const top = [];
-  top.push(searchBox());
-  if (liveEvents.length > 0) {
-    top.push(el('a', { href: '#/feed', class: 'button button--primary button--small dsc-feed', text: 'Watch the feed' }));
-  }
-
-  const [stage, trending] = await Promise.all([spotlightSection(liveEvents), trendingSection(liveEvents, admin === true)]);
-  const weekend = weekendSection(liveEvents);
-  const browse = browseSection(liveEvents);
-  const events = [
-    ...(stage ? [stage] : []),
-    // Say so when the real events could not be fetched, rather than quietly showing only samples.
-    ...(eventsFailed ? [el('p', { class: 'message message--error', role: 'alert', text: 'Events could not be loaded just now. Check your connection and reload the page. The items below are samples.' })] : []),
-    ...(liveEvents.length === 0 ? [el('p', { class: 'notice', text: 'Items marked Sample are placeholders until real events are posted.' })] : []),
-    ...(weekend ? [weekend] : []),
-    browse,
-    ...(trending ? [trending] : []),
-  ];
-  const hosts = liveEvents.length > 0
-    ? el('section', { class: 'dsc-section', 'aria-label': 'Hosts with events coming up' }, [sectionHead('Hosts with events coming up'), el('div', { class: 'host-chips' }, hostsFrom(liveEvents).slice(0, 12).map(hostChip))])
-    : ((sample) => section(sample.title, sample.items.map((item) => sampleCard('host', item))))(SAMPLE_SECTIONS.find((item) => item.kind === 'host'));
+  const events = eventsSide(liveEvents, { profile, session, eventsFailed });
 
   // New music and Artists: real tracks once artists have posted, a sample until then.
   let tracks = [];
@@ -308,22 +229,12 @@ export async function renderDiscover({ session, id = null }) {
   // Everyone, signed in or not: Events | Music at the top (the side menu on a
   // laptop). Each side shows only its own things, with the same cards.
   // A Goer's "switch" link sits under the events; a Host's under the events; an Artist's under the music.
-  const eventsView = el('div', { class: 'discover-view' }, [...events, hosts, ...(roleLink ? [roleLink] : [])]);
+  const eventsView = el('div', { class: 'discover-view' }, [...events, ...(roleLink ? [roleLink] : [])]);
   const musicView = el('div', { class: 'discover-view' }, [...music, ...(musicLink ? [musicLink] : [])]);
   // #/events or #/music (the side menu on a laptop) wins; otherwise the side used last.
   let side = discoverSide(id ?? storedSide());
-  const tabs = DISCOVER_SIDES.map((option) => {
-    const tab = el('button', { type: 'button', role: 'tab', class: 'discover-switch__tab', id: `discover-tab-${option.id}`, text: option.name });
-    tab.addEventListener('click', () => show(option.id));
-    return tab;
-  });
   function show(next) {
     side = discoverSide(next);
-    tabs.forEach((tab, index) => {
-      const on = DISCOVER_SIDES[index].id === side;
-      tab.setAttribute('aria-selected', String(on));
-      tab.tabIndex = on ? 0 : -1;
-    });
     eventsView.hidden = side !== 'events';
     musicView.hidden = side !== 'music';
     rememberSide(side);
@@ -335,15 +246,13 @@ export async function renderDiscover({ session, id = null }) {
       if (item.dataset.side === side) item.setAttribute('aria-current', 'page');
     }
   }
-  const switcher = el('div', { class: 'discover-switch', role: 'tablist', 'aria-label': 'Discover' }, tabs);
-  // The switch, the search box and "Watch the feed" share the top row (the
-  // side menu takes the switch's place on a laptop).
-  const topRow = el('div', { class: 'dsc-top' }, [switcher, ...top]);
+  // Events | Music is chosen in the bottom bar on a phone and in the side menu
+  // on a laptop, so the switch itself is no longer on the screen (4 Dec).
   const bar = topBar({ profile, session, admin });
   show(side);
   // The side menu is on the page only once returned, so mark it again then.
   setTimeout(() => show(side), 0);
-  return [bar, topRow, eventsView, musicView, legalLinks()];
+  return [bar, eventsView, musicView, legalLinks()];
 }
 
 /** The two sides of Discover for a signed-in person. */

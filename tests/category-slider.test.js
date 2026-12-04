@@ -4,13 +4,12 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('Discover (4 Dec): Browse is a row of category tiles with counts; a chosen category shows its events right under them', () => {
+test('Discover (4 Dec): Browse by category is a row of cards with counts; a chosen category filters the grids in place', () => {
   const page = read('../src/screens/discover.js');
-  assert.match(page, /const tiles = counts\.map\(\(category\) => categoryTile\(category, category\.count\)\);/);
+  assert.match(page, /\.map\(\(item\) => categoryCard\(item, item\.count\)\);/);
   assert.doesNotMatch(page, /scrollIntoView\(/, 'choosing a category does not scroll the page');
-  assert.match(page, /picked\.replaceChildren\(\.\.\.cards\.map\(\(card\) => card\.node\)\);/, 'the chosen category\'s events show under the tiles');
-  assert.match(page, /chosen = chosen === id \? null : id;/, 'pressing the tile again puts it away');
-  assert.doesNotMatch(page, /Never miss what's on/, 'the headline went; the spotlight is the first thing');
+  assert.match(page, /category = category === card\.dataset\.category \? null : card\.dataset\.category; draw\(\);/, 'pressing the card again shows every category');
+  assert.match(page, /const wanted = liveEvents\.filter\(\(event\) => !category \|\| event\.category === category\);/);
 });
 
 test('Search: the category pills are one row that slides left, not several lines', () => {

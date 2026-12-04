@@ -1,0 +1,154 @@
+// Discover's headline changes every few seconds: 70 short lines, each shown
+// in one of five type styles, so the top of the screen works like a small
+// advert. "Find your next event" always comes first; the rest are shuffled.
+
+export const HEADLINES = [
+  // Finding events
+  'Find your next event',
+  'Tonight starts here.',
+  'Your weekend, sorted.',
+  "See what's on near you",
+  'Something good is on tonight',
+  'Plans made easy',
+  "Never miss what's on",
+  'The city is calling',
+  'Go out more',
+  'Find it. Book it. Be there.',
+  'What are you doing Saturday?',
+  'Good times, close by',
+  'From stadiums to rooftops',
+  'Big nights, small nights, all here',
+  'A chieftown to the world Masigwena',
+  "Don't hear about it on Monday",
+  'Be where it happens',
+  'Your next story starts here',
+  'Make this weekend count',
+  "There's always something on",
+  // Tickets
+  'Tickets in two taps',
+  'Book in seconds',
+  'Your ticket, on your phone',
+  'Skip the queue',
+  'Scan in at the door',
+  'No printing. Just show up.',
+  'Clear prices before you pay',
+  'Bring the whole crew',
+  'Free events, too',
+  'Seats are going fast',
+  'Book early, relax later',
+  "One QR code. You're in.",
+  'All your tickets in one wallet',
+  'Secure checkout',
+  // Reminders and teams
+  "We'll remind you",
+  'Set a reminder, never forget',
+  'Follow your team',
+  'Every match, on your calendar',
+  'Never miss kick-off',
+  'A nudge before the doors open',
+  'Save the date in one tap',
+  'Your events, on time',
+  // Music
+  'Hear it before you go',
+  'New music, every day',
+  'Discover local artists',
+  'Press play on something new',
+  'The sound of right now',
+  'From the stream to the stage',
+  'Follow artists you love',
+  'Every event, one place',
+  'Listen, then see them live',
+  'Fresh tracks from home',
+  'Music from your city',
+  'Watch the feed',
+  // For hosts
+  'Hosting? Sell out your show.',
+  'Put your event on the map',
+  'Sell tickets today',
+  'Fill the room',
+  'Promote your event here',
+  'See your sales as they happen',
+  'Scan guests in with your phone',
+  'Your event, in front of the right people',
+  'From first ticket to full house',
+  'List your event in minutes',
+  // For artists
+  'Artists: share your sound',
+  'Post your music here',
+  'Get heard. Get booked.',
+  'Grow your listeners',
+  'Your music, their playlists',
+  'Play it for the people',
+];
+
+/** Each line stays this long. */
+export const HEADLINE_SECONDS = 3.5;
+
+/**
+ * The five type styles that take turns. `phone` and `laptop` are the largest
+ * sizes; `width` is roughly how wide one letter is, as a share of the size
+ * (capitals are wider), used to shrink long lines onto one line.
+ */
+export const HEADLINE_STYLES = [
+  { id: 'bold', phone: 26, laptop: 32, width: 0.54 },
+  { id: 'italic', phone: 30, laptop: 38, width: 0.47 },
+  { id: 'caps', phone: 21, laptop: 26, width: 0.7 },
+  { id: 'serif', phone: 29, laptop: 36, width: 0.5 },
+  { id: 'medium', phone: 22, laptop: 28, width: 0.53 },
+];
+
+/** The first line stays first; the others follow in a shuffled order. */
+export function headlineOrder(lines = HEADLINES, random = Math.random) {
+  const rest = lines.slice(1);
+  for (let i = rest.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [lines[0], ...rest];
+}
+
+/** The type size, in px, that keeps `text` on one line `room` px wide. */
+export function headlineSize(text, style, room, wide = false) {
+  const most = wide ? style.laptop : style.phone;
+  const fits = Math.floor(room / (Math.max(1, text.length) * style.width));
+  return Math.max(14, Math.min(most, fits));
+}
+
+/**
+ * The changing headline. Screen readers hear "Find your next event" once, not
+ * every change. It stops by itself when the screen is left.
+ * @param {typeof document.createElement} make  el() from dom.js
+ */
+export function headline(make) {
+  const lines = headlineOrder();
+  const line = make('span', { class: 'dsc-headline__line', 'aria-hidden': 'true' });
+  const node = make('h1', { class: 'dsc-headline', 'aria-label': HEADLINES[0] }, [line]);
+  let index = 0;
+  function show() {
+    const text = lines[index % lines.length];
+    const style = HEADLINE_STYLES[index % HEADLINE_STYLES.length];
+    const wide = typeof window === 'object' && window.innerWidth >= 1024;
+    const room = node.clientWidth || (wide ? 560 : 340);
+    line.className = `dsc-headline__line dsc-headline__line--${style.id}`;
+    line.style.fontSize = `${headlineSize(style.id === 'caps' ? text.toUpperCase() : text, style, room, wide)}px`;
+    line.textContent = text;
+  }
+  show();
+  let seen = false;
+  let misses = 0;
+  const timer = setInterval(() => {
+    if (!node.isConnected) {
+      // The screen was left (or never shown): stop.
+      misses += 1;
+      if (seen || misses > 3) clearInterval(timer);
+      return;
+    }
+    seen = true;
+    line.classList.add('is-leaving');
+    setTimeout(() => {
+      index += 1;
+      show();
+    }, 250);
+  }, HEADLINE_SECONDS * 1000);
+  return node;
+}

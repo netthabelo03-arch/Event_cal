@@ -1,4 +1,6 @@
-/* plusespot theme: green on black. Every screen takes its colours from here. */
+/* plusespot theme. Every screen takes its colours from here.
+   Dark (green on black) is the base; the light version overrides it below.
+   <html data-theme="light|dark"> is set by index.html before the first paint (see src/theme.js). */
 :root {
   --color-ground: #0a0a0a;
   --color-panel: #111111;
@@ -16,6 +18,26 @@
   --color-danger: #f87171;
   --color-danger-bg: #450a0a;
   --color-warning: #facc15;
+  --color-music: #a78bfa;
+
+  /* Tinted panels (a coloured wash with matching words), wells and veils. */
+  --tint-green-bg: #0f2a18;
+  --tint-green-text: #86efac;
+  --tint-orange-bg: #2a1606;
+  --tint-orange-text: #fdba74;
+  --tint-red-bg: #2a0f0f;
+  --tint-red-text: #fca5a5;
+  --tint-purple-bg: #1d1433;
+  --tint-purple-text: #c4b5fd;
+  --tint-blue-text: #7dd3fc;
+  --lime-text: #c4f135;
+  --veil: rgb(255 255 255 / 0.06);
+  --well: rgb(0 0 0 / 0.3);
+  --tile-bg: rgb(10 10 10 / 0.9);
+  --tile-text: #ffffff;
+  --tile-month: #4ade80;
+  --card-shadow: none;
+  color-scheme: dark;
 
   --font-heading: 'Space Grotesk', system-ui, sans-serif;
   --font-body: Inter, system-ui, sans-serif;
@@ -23,4 +45,67 @@
   --radius-control: 14px;
   --radius-card: 16px;
   --touch-target: 44px;
+}
+
+/* The light version: warm off-white, white cards, dark green. */
+:root[data-theme="light"] {
+  --color-ground: #f7f5f0;
+  --color-panel: #f0ede5;
+  --color-surface: #ffffff;
+  --color-surface-raised: #efebe2;
+  --color-line: #e6e1d6;
+  --color-line-strong: #c9c2b3;
+  --color-text: #1c1917;
+  --color-text-soft: #44403c;
+  --color-text-muted: #6b6660;
+  --color-accent: #15803d;
+  --color-accent-hover: #166534;
+  --color-on-accent: #ffffff;
+  --color-success-bg: #dcfce7;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fee2e2;
+  --color-warning: #92400e;
+  --color-music: #7c3aed;
+
+  --tint-green-bg: #e8f5ec;
+  --tint-green-text: #166534;
+  --tint-orange-bg: #fdf0e2;
+  --tint-orange-text: #9a3412;
+  --tint-red-bg: #fdecec;
+  --tint-red-text: #991b1b;
+  --tint-purple-bg: #f0ecfb;
+  --tint-purple-text: #5b21b6;
+  --tint-blue-text: #075985;
+  --lime-text: #3f6212;
+  --veil: rgb(28 25 23 / 0.05);
+  --well: rgb(28 25 23 / 0.04);
+  --tile-bg: #ffffff;
+  --tile-text: #1c1917;
+  --tile-month: #6b6660;
+  --card-shadow: 0 1px 2px rgb(28 25 23 / 0.06);
+  color-scheme: light;
+}
+
+/* Parts that are dark in both versions (players, the feed, picture heroes):
+   inside them the dark colours apply, whatever the page's version. */
+:root[data-theme="light"] :is(.feed, .feeds, .player, .mini, .np-panel, .artist-hero, .music-hero, .mm-hero, .side-menu--guest, .share-sheet, .scan, .dark-island) {
+  --color-ground: #0a0a0a;
+  --color-panel: #111111;
+  --color-surface: #171717;
+  --color-surface-raised: #262626;
+  --color-line: #2a2a2a;
+  --color-line-strong: #404040;
+  --color-text: #fafafa;
+  --color-text-soft: #d4d4d4;
+  --color-text-muted: #a3a3a3;
+  --color-accent: #22c55e;
+  --color-accent-hover: #4ade80;
+  --color-on-accent: #0a0a0a;
+  --color-music: #a78bfa;
+  --tint-green-text: #86efac;
+  --tint-purple-text: #c4b5fd;
+  --veil: rgb(255 255 255 / 0.06);
+  --well: rgb(0 0 0 / 0.3);
+  color: var(--color-text);
+  color-scheme: dark;
 }
