@@ -67,3 +67,9 @@ test('the event list asks only for ticket columns that exist (006): position, no
   assert.ok(asked.length > 0);
   for (const name of asked) assert.match(columns, new RegExp(`\\n\\s+${name} `), `ticket_types has a column "${name}"`);
 });
+
+test('on a PC nothing shows behind or around the feed video: one video, cropped to its frame', () => {
+  const css = read('../src/app.css');
+  assert.match(css, /\.fx-backdrop \{ display: none; \}/, 'the blurred copy of the clip is no longer drawn');
+  assert.match(css, /\.fx-stage \{ position: relative; inset: auto; flex: none; height: 100%; aspect-ratio: 9 \/ 16; border-radius: 20px; overflow: hidden;/, 'the frame clips the video to its shape');
+});

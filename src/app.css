@@ -2059,7 +2059,10 @@ body.full .tabbar { background: #0a0a0a; border-top-color: rgb(255 255 255 / 0.1
 .fx-list { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
 .fx-list::-webkit-scrollbar { display: none; }
 .fx-slide { position: relative; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; background: #000; }
-.fx-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(28px) brightness(0.55); transform: scale(1.15); }
+/* The tiny copy of the clip is only read for its colours now; it is not shown.
+   (On a PC it used to fill the space around the video, blurred, which looked
+   like a second video under the first.) */
+.fx-backdrop { display: none; }
 .fx-stage { position: absolute; inset: 0; display: flex; align-items: flex-end; }
 /* Every video and photo in the app is cropped from its middle to fill its frame (4 Dec): no bars, no empty space. */
 .fx-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -2126,15 +2129,17 @@ body.full .tabbar { background: #0a0a0a; border-top-color: rgb(255 255 255 / 0.1
   body.full .side-menu { background: #0a0a0a; border-right: 1px solid rgb(255 255 255 / 0.12); }
   .fx-top { left: 232px; justify-content: center; gap: 24px; padding-top: 14px; }
   .fx-top__back, .fx-hint { display: none; }
-  .fx-slide { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 68px 24px 24px; }
+  .fx-slide { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 68px 24px 24px; background: #0a0a0a; }
   .fx-stage { position: relative; inset: auto; flex: none; height: 100%; aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden; background: #000; box-shadow: 0 30px 80px rgb(0 0 0 / 0.7); }
   .fx-info { padding-right: 0; }
   .fx-rail { position: relative; right: auto; bottom: auto; flex: none; gap: 16px; }
+  .fx-rail__round { background: #1f1f1f; }
+  .fx-rail__button--like.is-on .fx-rail__round { background: #1f1f1f; }
   .fx-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
-  .fx-step { width: var(--touch-target); height: var(--touch-target); border-radius: 50%; border: 0; background: rgb(0 0 0 / 0.4); color: #fff; display: grid; place-items: center; cursor: pointer; }
+  .fx-step { width: var(--touch-target); height: var(--touch-target); border-radius: 50%; border: 0; background: #1f1f1f; color: #fff; display: grid; place-items: center; cursor: pointer; }
   .fx-slide:first-child .fx-step:first-child, .fx-slide:last-child .fx-step:last-child { opacity: 0.3; pointer-events: none; }
   .fx-panel { position: relative; flex: 0 1 320px; align-self: stretch; display: flex; flex-direction: column; gap: 16px; min-width: 0; overflow: hidden; }
-  .fx-card { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 16px; background: rgb(10 10 10 / 0.8); border: 1px solid rgb(255 255 255 / 0.12); backdrop-filter: blur(12px); }
+  .fx-card { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 16px; background: #161616; border: 1px solid rgb(255 255 255 / 0.12); }
   .fx-card__label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #a3a3a3; }
   .fx-card__row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-weight: 600; }
   .fx-card__price { font-weight: 700; white-space: nowrap; }
