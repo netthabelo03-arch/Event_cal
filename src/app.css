@@ -2310,3 +2310,8 @@ img.is-whole, video.is-whole { object-fit: contain; }
   .ft__next-when { font-size: 12px; opacity: 0.8; }
   .ft__turn { margin-top: auto; font-size: 12px; opacity: 0.75; }
 }
+
+/* The Host's own event: a note where the ticket box would be (046). */
+.own-event { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: var(--radius-card); background: var(--color-surface); border: 1px solid var(--color-line); }
+.own-event__title { font-family: var(--font-body); font-size: 20px; font-weight: 700; }
+.own-event__text { margin: 0; color: var(--color-text-soft); }

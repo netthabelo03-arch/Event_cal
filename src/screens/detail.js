@@ -394,7 +394,14 @@ async function realEvent(id, viewerId, navigate) {
   // runs). The ticket box comes right after the details, so a buyer can still
   // swipe the photos just above it (on a laptop the photos stay on the left).
   let bar = null;
-  if (live && ticketsOnSale(event, Date.now())) {
+  if (live && ticketsOnSale(event, Date.now()) && event.host_id === viewerId) {
+    // The Host's own event (046): no ticket box. The database refuses the order too.
+    info.push(el('section', { class: 'own-event', 'aria-label': 'Tickets' }, [
+      el('h2', { class: 'own-event__title', text: 'Tickets' }),
+      el('p', { class: 'own-event__text', text: 'This is your own event, so you cannot buy tickets to it. Your sales are in My events.' }),
+      linkTo('#/my-events', 'Open My events'),
+    ]));
+  } else if (live && ticketsOnSale(event, Date.now())) {
     let tickets = null;
     tickets = await ticketsBox(event, navigate, Boolean(viewerId), { onChange: (cart) => bar?.update(cart) });
     if (tickets) {
