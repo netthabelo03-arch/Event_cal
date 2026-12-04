@@ -10,8 +10,6 @@ import { friendlyAuthError } from '../auth/errors.js';
 import { el, icon, whileBusy } from '../dom.js';
 
 const HEART = '<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"></path>';
-const TICKET = '<path d="M3 8a2 2 0 0 0 0 4v4a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-4a2 2 0 0 0 0-4V5a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"></path>';
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
 /** "Followers" wording: "1 follower", "12 followers". */
 export function followersLabel(count) {
@@ -94,47 +92,9 @@ export function likeButton(viewerId, track) {
   return button;
 }
 
-function dayAndMonth(iso) {
-  const when = new Date(iso);
-  const day = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric' }).format(when);
-  const month = MONTHS[Number(new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', month: 'numeric' }).format(when)) - 1];
-  return { day, month };
-}
-
 /** "Tich hosts" or "See Tich live", by whether the artist is the event's Host. */
 export function showLabel(event, artistName) {
   return event.hosting ? `${artistName} hosts` : `See ${artistName} live`;
-}
-
-/** One coming show: its date, who and what, where, and Get tickets. */
-export function showCard(event, artistName) {
-  const { day, month } = dayAndMonth(event.starts_at);
-  return el('div', { class: 'show-card' }, [
-    el('span', { class: 'show-card__date', 'aria-hidden': 'true' }, [el('span', { class: 'show-card__month', text: month }), el('span', { class: 'show-card__day', text: day })]),
-    el('span', { class: 'show-card__text' }, [
-      el('span', { class: 'show-card__label', text: showLabel(event, artistName) }),
-      el('span', { class: 'show-card__title', text: event.title }),
-      el('span', { class: 'show-card__meta', text: `${formatWhen(event.starts_at)} · ${event.venue}` }),
-    ]),
-    ticketsLink(event, 'show-card__tickets', `Get tickets for ${event.title}`, [icon(TICKET, 18), 'Get tickets']),
-  ]);
-}
-
-/**
- * The update on a song: the artist's next show, right under the title, the way
- * Apple Music shows tour dates while you listen. The whole banner opens the event.
- */
-export function liveBanner(event, artistName, more = 0) {
-  const { day, month } = dayAndMonth(event.starts_at);
-  return ticketsLink(event, 'live-banner', `${showLabel(event, artistName)}: ${event.title}, ${formatWhen(event.starts_at)}. Get tickets`, [
-    el('span', { class: 'live-banner__date', 'aria-hidden': 'true' }, [el('span', { class: 'show-card__month', text: month }), el('span', { class: 'show-card__day', text: day })]),
-    el('span', { class: 'live-banner__text' }, [
-      el('span', { class: 'live-banner__label' }, [el('span', { class: 'live-banner__dot', 'aria-hidden': 'true' }), event.hosting ? 'Upcoming event' : 'Live soon']),
-      el('span', { class: 'live-banner__title', text: `${showLabel(event, artistName)}: ${event.title}` }),
-      el('span', { class: 'live-banner__meta', text: `${formatWhen(event.starts_at)} · ${event.venue}${more > 0 ? ` · +${more} more ${more === 1 ? 'show' : 'shows'}` : ''}` }),
-    ]),
-    el('span', { class: 'live-banner__cta' }, [icon(TICKET, 16), 'Get tickets']),
-  ]);
 }
 
 /** "Next event: Mon 14 Dec · Amapiano Sundays · Get tickets" — one line, opening the event at its tickets. */
@@ -151,14 +111,6 @@ function ticketsLink(event, className, label, children) {
   const link = el('a', { href: `#/event/${event.id}`, class: className, 'aria-label': label }, children);
   link.addEventListener('click', () => goToTickets(event.id));
   return link;
-}
-
-/** "Upcoming shows": the next five, each with Get tickets. */
-export function upcomingShowsSection(shows, artistName) {
-  return el('section', { class: 'section upcoming-shows', id: 'upcoming-shows', 'aria-label': 'Upcoming shows' }, [
-    el('h2', { class: 'section__title', text: 'Upcoming shows' }),
-    ...shows.slice(0, 5).map((event) => showCard(event, artistName)),
-  ]);
 }
 
 /**

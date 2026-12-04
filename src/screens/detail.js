@@ -15,11 +15,11 @@ import { CATEGORIES, formatWhen, formatWhenRange, ticketsOnSale, isEventId, stat
 import { friendlyAuthError } from '../auth/errors.js';
 import { findSample, initials } from '../sample.js';
 import { getTrack, listArtistTracks, listLiveTracks } from '../music/api.js';
-import { currentTrack, playTrack, playing, whileShown } from '../music/deck.js';
+import { currentTrack, playTrack, playing } from '../music/deck.js';
 import { askToSignIn } from '../gate.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
 import { followerCount, artistShows, eventLineup, eventGuestNames } from '../music/social.js';
-import { followButton, followersLabel, upcomingShowsSection, nextEventLine } from '../music/socialui.js';
+import { followButton, followersLabel, nextEventLine } from '../music/socialui.js';
 import { takeGoToTickets } from '../gotickets.js';
 import { artistBadges, tickBadge, listenersLabel, GOLD_LISTENERS } from '../music/ticks.js';
 import { reportPanel } from '../reports/panel.js';
@@ -256,13 +256,7 @@ async function realTrack(id, viewerId) {
   const about = [el('p', { class: 'event-row__meta', text: playsLabel(track.play_count) })];
   if (track.about) about.push(el('p', { class: 'detail__text', text: track.about }));
   if (viewerId && canReport(track, track.artist_id, viewerId)) about.push(reportPanel('track', track.id));
-  let shows = [];
-  try {
-    shows = await artistShows(track.artist_id);
-  } catch {
-    shows = [];
-  }
-  return [nowPlayingPage(track, { extra, about, viewerId, shows })];
+  return [nowPlayingPage(track, { extra, about, viewerId })];
 }
 
 /**
@@ -319,25 +313,17 @@ async function realArtist(artistId, viewerId) {
     if (followers !== null) followers = Math.max(0, followers + change);
     showMeta();
   });
-  // Coming shows (hosted or playing): Upcoming shows, under the top.
+  // Coming shows (hosted or playing): only the next one, as a small line.
   let shows = [];
   try {
     shows = await artistShows(artistId);
   } catch {
     shows = [];
   }
-  // While this artist's music plays, their next event shows on a line under
-  // genre, songs and followers, opening the event at its tickets.
+  // Their next event shows on one small line under genre, songs and
+  // followers, opening the event at its tickets.
   const next = shows[0] ? nextEventLine(shows[0]) : null;
   const metaSpot = el('div', { class: 'artist-hero__spot' }, [meta, ...(next ? [next] : [])]);
-  if (next) {
-    const swap = () => {
-      const on = currentTrack()?.artist_id === artistId && playing();
-      next.hidden = !on;
-    };
-    whileShown(metaSpot, swap);
-    swap();
-  }
   const hero = el('div', { class: 'artist-hero', style: `--artist-tone:${genreTone(genre)}` }, [
     el('span', { class: 'artist-chip__photo artist-hero__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),
     nameLine,
@@ -347,7 +333,6 @@ async function realArtist(artistId, viewerId) {
   ]);
   return [
     hero,
-    ...(shows.length > 0 ? [upcomingShowsSection(shows, name)] : []),
     songList('Popular', popular, { numbered: true, meta: (track) => playsLabel(track.play_count), viewerId }),
   ];
 }

@@ -11,26 +11,19 @@ test('an artist\'s shows include events they host, not only ones they play at', 
   assert.equal(showLabel({ hosting: false }, 'Tich'), 'See Tich live');
 });
 
-test('the next show sits on the song, under the title, with Get tickets', () => {
+test('no show promos on songs or the music home', () => {
   const np = readFileSync(new URL('../src/music/nowplaying.js', import.meta.url), 'utf8');
-  assert.match(np, /\.\.\.\(shows\.length > 0 \? \[liveBanner\(shows\[0\], artistName, shows\.length - 1\)\] : \[\]\),\n\s+progress\(\),/);
-  assert.match(np, /name: 'Upcoming shows'/);
-  const ui = readFileSync(new URL('../src/music/socialui.js', import.meta.url), 'utf8');
-  assert.match(ui, /'Get tickets'\]\),\n  \]\);\n\}/);
-});
-
-test('artist page: Upcoming shows; music home: Upcoming shows from followed and played artists', () => {
-  const detail = readFileSync(new URL('../src/screens/detail.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(detail, /onStageBadge/, 'no badge in the top of the artist page');
-  assert.match(detail, /if \(takeGoToTickets\(event\.id\)\) \{\n\s+setTimeout\(\(\) => tickets\.scrollIntoView/, 'Get tickets opens the event at its ticket box');
+  assert.doesNotMatch(np, /liveBanner|Upcoming shows|showCard/);
   const home = readFileSync(new URL('../src/music/home.js', import.meta.url), 'utf8');
-  assert.match(home, /const wanted = \[\.\.\.new Set\(\[\.\.\.followed, \.\.\.recentArtists/);
+  assert.doesNotMatch(home, /Upcoming shows|showsFor|showCard/);
 });
 
-test('artist page: while their music plays, the next event shows under the info line', () => {
+test('artist page: the next event is one small line under the info line, no big box', () => {
   const detail = readFileSync(new URL('../src/screens/detail.js', import.meta.url), 'utf8');
-  assert.match(detail, /const on = currentTrack\(\)\?\.artist_id === artistId && playing\(\);\n\s+next\.hidden = !on;\n\s+\};/);
-  assert.doesNotMatch(detail, /meta\.hidden = on;/, 'genre, songs and followers stay');
+  assert.doesNotMatch(detail, /onStageBadge|upcomingShowsSection/);
+  assert.match(detail, /const next = shows\[0\] \? nextEventLine\(shows\[0\]\) : null;\n\s+const metaSpot = el\('div', \{ class: 'artist-hero__spot' \}, \[meta, \.\.\.\(next \? \[next\] : \[\]\)\]\);/);
+  assert.doesNotMatch(detail, /next\.hidden/, 'always shown when there is a next event');
+  assert.match(detail, /if \(takeGoToTickets\(event\.id\)\) \{\n\s+setTimeout\(\(\) => tickets\.scrollIntoView/, 'Get tickets opens the event at its ticket box');
 });
 
 test('038: events have up to 4 photos and/or a video, at least one', async () => {
