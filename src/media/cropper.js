@@ -4,6 +4,7 @@
 // shape, Reset, Cancel, Done. For a video, a strip under it moves through the
 // clip so the crop can be checked from start to end.
 
+import { showsWhole } from './fit.js';
 import { SHAPES, MOST_ZOOM, cropFor, zoomForCorner, isWhole, coverBox, cutSize } from './croprules.js';
 import { el } from '../dom.js';
 
@@ -78,11 +79,13 @@ export async function openCropper({ kind, file, note = '', next = '' }) {
     // Laptop: how the crop will look in three places.
     const previews = PREVIEWS.map((item) => {
       const picture = kind === 'photo' ? el('img', { class: 'crop-preview__picture', alt: '', src: url }) : null;
+      // Behind a photo shown whole: a soft blurred copy of it (see fit.js).
+      const back = picture ? el('img', { class: 'crop-preview__back', alt: '', src: url }) : null;
       const node = el('div', { class: 'crop-preview' }, [
-        el('span', { class: 'crop-preview__box', style: `width:${item.width}px;height:${Math.round(item.width / item.ratio)}px` }, picture ? [picture] : []),
+        el('span', { class: 'crop-preview__box', style: `width:${item.width}px;height:${Math.round(item.width / item.ratio)}px` }, picture ? [back, picture] : []),
         el('span', { class: 'crop-preview__name', text: item.name }),
       ]);
-      return { ...item, node, picture };
+      return { ...item, node, picture, back };
     });
 
     function fit() {
@@ -105,8 +108,25 @@ export async function openCropper({ kind, file, note = '', next = '' }) {
       for (const preview of previews) {
         if (!preview.picture) continue;
         const height = Math.round(preview.width / preview.ratio);
-        const placed = coverBox(preview.width, height, media.width, media.height, crop);
-        Object.assign(preview.picture.style, { width: `${placed.width}px`, height: `${placed.height}px`, left: `${placed.left}px`, top: `${placed.top}px` });
+        // The app's own rule: a part that fits the frame closely fills it; otherwise it is shown whole.
+        const partWidth = crop.w * media.width;
+        const partHeight = crop.h * media.height;
+        const whole = showsWhole(preview.width, height, partWidth, partHeight);
+        preview.back.hidden = !whole;
+        if (!whole) {
+          const placed = coverBox(preview.width, height, media.width, media.height, crop);
+          Object.assign(preview.picture.style, { width: `${placed.width}px`, height: `${placed.height}px`, left: `${placed.left}px`, top: `${placed.top}px`, clipPath: 'none' });
+          continue;
+        }
+        const scale = Math.min(preview.width / partWidth, height / partHeight);
+        Object.assign(preview.picture.style, {
+          width: `${media.width * scale}px`,
+          height: `${media.height * scale}px`,
+          left: `${(preview.width - partWidth * scale) / 2 - crop.x * media.width * scale}px`,
+          top: `${(height - partHeight * scale) / 2 - crop.y * media.height * scale}px`,
+          // Only the chosen part shows.
+          clipPath: `inset(${crop.y * 100}% ${(1 - crop.x - crop.w) * 100}% ${(1 - crop.y - crop.h) * 100}% ${crop.x * 100}%)`,
+        });
       }
     }
 
