@@ -1,6 +1,7 @@
 // My events: a host's own events with their review status, and the way in
 // to posting a new one.
 
+import { eventLikeCounts, eventLikesLabel } from '../events/likes.js';
 import { isHost } from '../roles.js';
 import { lineupPanel } from '../music/socialui.js';
 import { listMyEvents, requestEventEnd, latestEndRequest, clipUrl } from '../events/api.js';
@@ -339,13 +340,19 @@ function statTiles(event) {
     takings.textContent = formatRand(sales - commission);
     takingsNote.textContent = `${formatRand(commission)} fee${Number(t.refunded_cents) > 0 ? ` · ${formatRand(Number(t.refunded_cents))} refunded` : ''}`;
   }).catch(() => {});
+  // Likes (042) sit under the views: both say how much interest the event gets.
+  const likesNote = el('span', { class: 'ev-tile__note', text: 'on plusespot' });
+  eventLikeCounts([event.id]).then((counts) => {
+    const likes = counts.get(event.id) ?? 0;
+    if (likes > 0) likesNote.textContent = eventLikesLabel(likes);
+  }).catch(() => {});
   const tile = (label, children) => el('div', { class: 'ev-tile' }, [el('span', { class: 'ev-tile__label', text: label }), ...children]);
   return el('div', { class: 'ev-tiles' }, [
     tile('Sold', types.length === 0
       ? [el('span', { class: 'ev-tile__value', text: 'No tickets' }), el('span', { class: 'ev-tile__note', text: 'free entry, or add some' })]
       : [el('span', { class: 'ev-tile__value', text: `${sold} / ${total}` }), el('span', { class: 'sold-meter', role: 'img', 'aria-label': `${total ? Math.round((sold / total) * 100) : 0}% sold` }, [el('span', { class: 'sold-meter__fill', style: `width:${total ? Math.min(100, (sold / total) * 100) : 0}%` })])]),
     tile('Takings', [takings, takingsNote]),
-    tile('Views', [el('span', { class: 'ev-tile__value', text: Number(event.view_count || 0).toLocaleString('en-US') }), el('span', { class: 'ev-tile__note', text: 'on plusespot' })]),
+    tile('Views', [el('span', { class: 'ev-tile__value', text: Number(event.view_count || 0).toLocaleString('en-US') }), likesNote]),
     tile('Refunds', [el('span', { class: 'ev-tile__value ev-tile__value--small', text: refundShort(event.refund_days) }), el('span', { class: 'ev-tile__note', text: 'for buyers' })]),
   ]);
 }

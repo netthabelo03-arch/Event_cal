@@ -16,6 +16,7 @@ import { MAX_CLIP_SECONDS } from '../rules/clip.js';
 import { CATEGORIES, formatWhenRange, ticketsOnSale, isEventId, statusOf } from '../events/rules.js';
 import { durationLabel, mapsLink, dayVenue, priceBadge, eventsCount } from '../events/bits.js';
 import { dateTileNode } from '../events/tiles.js';
+import { likedEventIds, eventLikeCounts, likeState, shortCount, eventLikesLabel, HEART_ICON } from '../events/likes.js';
 import { rotatingPicture } from '../events/rotator.js';
 import { countdownLabel, calendarFile } from '../reminders/grid.js';
 import { formatRand } from '../tickets/rules.js';
@@ -173,6 +174,30 @@ async function reminderBox(userId, eventId, event = null) {
     await show();
   };
   return box;
+}
+
+/** The heart and the number of likes (042). Everyone sees the number; liking asks a signed-out person to log in. */
+async function likeButton(event, viewerId) {
+  const [liked, counts] = await Promise.all([
+    likedEventIds(viewerId).catch(() => new Set()),
+    eventLikeCounts([event.id]).catch(() => new Map()),
+  ]);
+  const button = el('button', { type: 'button', class: 'button button--quiet evp-action evp-like' });
+  const likes = likeState({
+    userId: viewerId,
+    eventId: event.id,
+    on: liked.has(event.id),
+    count: counts.get(event.id) ?? 0,
+    draw: ({ on, count }) => {
+      button.replaceChildren(icon(HEART_ICON, 18), count > 0 ? shortCount(count) : 'Like');
+      button.classList.toggle('evp-like--on', on);
+      button.setAttribute('aria-pressed', String(on));
+      button.setAttribute('aria-label', `${on ? 'Unlike' : 'Like'} ${event.title} · ${eventLikesLabel(count)}`);
+    },
+    askToSignIn: () => askToSignIn('like', `#/event/${event.id}`),
+  });
+  button.addEventListener('click', () => likes.toggle());
+  return button;
 }
 
 /** "Share": the phone's share sheet, or the link copied. */
@@ -353,6 +378,7 @@ async function realEvent(id, viewerId, navigate) {
     reminder = await reminderBox(viewerId, event.id, event);
     actions.push(reminder.button);
   }
+  if (live) actions.unshift(await likeButton(event, viewerId));
   actions.push(calendarButton(event), shareButton(event.title, `#/event/${event.id}`));
   const actionRow = el('div', { class: 'evp-actions' }, actions);
 

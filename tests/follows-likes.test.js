@@ -91,7 +91,7 @@ test('Admin to-do list: open items by section, done items green under Completed'
   assert.match(sql, /using \(\(select public\.is_admin\(\)\)\);/, 'only Admins see it');
   assert.match(sql, /grant update \(done_at, done_by\) on public\.admin_tasks to authenticated;/, 'only the tick can change');
   const overview = readFileSync(new URL('../src/screens/admin.js', import.meta.url), 'utf8');
-  assert.match(overview, /const \[, liked, todo\] = await Promise\.all\(\[draw\(\), mostLikedSection\(\), adminTodo\(session\.user\.id\)\]\);/);
+  assert.match(overview, /const \[, liked, likedEvents, todo\] = await Promise\.all\(\[draw\(\), mostLikedSection\(\), mostLikedEventsSection\(\), adminTodo\(session\.user\.id\)\]\);/);
   const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8');
   assert.match(css, /\.todo__item--done \{ border-color: rgb\(34 197 94 \/ 0\.5\); background: rgb\(34 197 94 \/ 0\.1\); \}/, 'done is green');
 });

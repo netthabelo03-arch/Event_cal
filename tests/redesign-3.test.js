@@ -84,7 +84,7 @@ test('the screens are wired up', () => {
   const api = read('../src/tickets/api.js');
   assert.match(api, /events\(id, title, starts_at, ends_at, venue, city, status, refund_days, clip_path, photo_paths, ticket_types\(quantity, sold, price_cents\)\)/);
   const events = read('../src/events/api.js');
-  assert.match(events, /\.select\(`\$\{COLUMNS\}, ticket_types\(quantity, sold, price_cents\)`\)\n\s+\.eq\('status', 'live'\)/, 'Discover gets prices and sales with the events');
+  assert.match(events, /\.select\(`\$\{COLUMNS\}, ticket_types\(name, quantity, sold, price_cents, sort_order\)`\)\n\s+\.eq\('status', 'live'\)/, 'Discover and the feed get prices and sales with the events');
   const search = read('../src/screens/search.js');
   assert.match(search, /let text = takeSearch\(\);/, 'words typed on Discover reach the Search screen');
   const router = read('../src/router.js');

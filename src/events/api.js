@@ -107,10 +107,10 @@ export async function listMyEvents(userId) {
 /** Live events that have not ended yet (upcoming or on now), soonest first. Works signed out. */
 export async function listLiveEvents(limit = 50) {
   const client = await getClient();
-  // With each event's ticket types (how many, sold, price), for "from R150" and "82% sold" on Discover.
+  // With each event's ticket types (name, how many, sold, price), for "from R150" and "82% sold" on Discover and the feed.
   const { data, error } = await client
     .from('events')
-    .select(`${COLUMNS}, ticket_types(quantity, sold, price_cents)`)
+    .select(`${COLUMNS}, ticket_types(name, quantity, sold, price_cents, sort_order)`)
     .eq('status', 'live')
     .gt('ends_at', new Date().toISOString())
     .order('starts_at', { ascending: true })

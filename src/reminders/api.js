@@ -29,6 +29,15 @@ export async function removeReminder(userId, eventId) {
 /** Clearing a past reminder is the same as removing it. */
 export const clearReminder = removeReminder;
 
+/** The ids of the events this person has a reminder for (the feed marks them all at once). */
+export async function reminderIds(userId) {
+  if (!userId) return new Set();
+  const client = await getClient();
+  const { data, error } = await client.from('reminders').select('event_id').eq('user_id', userId);
+  if (error) throw error;
+  return new Set(data.map((row) => row.event_id));
+}
+
 /** This person's reminders with their events, soonest first (past ones too: the screen sorts them). */
 export async function listMyReminders(userId) {
   const client = await getClient();
