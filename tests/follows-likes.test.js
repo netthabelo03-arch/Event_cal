@@ -35,7 +35,7 @@ test('032: followers and likes stay private; artists accept before they show on 
 test('the pages use them', () => {
   const detail = readFileSync(new URL('../src/screens/detail.js', import.meta.url), 'utf8');
   assert.match(detail, /nextEventLine\(shows, name\)/);
-  assert.match(detail, /parts\.push\(el\('p', \{ class: 'event-row__meta event-lineup' \}, \['Playing: ', \.\.\.names\.flatMap/);
+  assert.match(detail, /if \(artists\.length \+ guests\.length > 0\) info\.push\(lineupChips\(artists, guests\)\);/, 'the line-up shows as chips (4 Dec)');
   const host = readFileSync(new URL('../src/screens/myevents.js', import.meta.url), 'utf8');
   assert.match(host, /addPill\('Line-up', lineupPanel\(event\)/);
   const music = readFileSync(new URL('../src/screens/mymusic.js', import.meta.url), 'utf8');

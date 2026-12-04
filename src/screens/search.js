@@ -3,6 +3,7 @@
 import { searchEvents } from '../events/api.js';
 import { CATEGORIES } from '../events/rules.js';
 import { WHEN_FILTERS, dateRange, cleanSearch } from '../events/discovery.js';
+import { takeSearch } from './discover.js';
 import { eventCard } from '../events/cards.js';
 import { friendlyAuthError } from '../auth/errors.js';
 import { loadViewer } from '../viewer.js';
@@ -26,13 +27,14 @@ export async function renderSearch({ session }) {
   const back = linkTo('#/', 'Back to Discover');
   back.className = 'text-link';
 
-  let text = '';
+  // Words typed into Discover's search box arrive here.
+  let text = takeSearch();
   let category = 'all';
   let when = 'any';
   let latest = 0;
   let timer = null;
 
-  const input = el('input', { id: 'search', type: 'search', class: 'input', placeholder: 'Event, venue or host', autocomplete: 'off' });
+  const input = el('input', { id: 'search', type: 'search', class: 'input', placeholder: 'Event, venue or host', autocomplete: 'off', value: text });
   const status = el('p', { class: 'lead', role: 'status' });
   const results = el('div', { class: 'grid' });
 

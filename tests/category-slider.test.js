@@ -4,16 +4,13 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('Discover: "Browse by category" sits above "Never miss what\'s on"; the rows of events stay lower down', () => {
+test('Discover (4 Dec): Browse is a row of category tiles with counts; a chosen category shows its events right under them', () => {
   const page = read('../src/screens/discover.js');
-  const start = page.indexOf('const content = [');
-  const order = ['browse.bar', "Never miss what's on.", 'browse.rows'].map((part) => page.indexOf(part, start));
-  assert.ok(order.every((at) => at > 0), 'all three are in the page');
-  assert.ok(order[0] < order[1] && order[1] < order[2], 'categories, then the headline, then the rows');
-  assert.match(page, /slidingPills\('Category', choices, 'all'/);
-  assert.doesNotMatch(page, /rows\.scrollIntoView\(/, 'choosing a category does not scroll the page');
-  assert.match(page, /if \(chosen\) picked\.replaceChildren\(chosen\);/, 'the chosen row shows under the pills');
-  assert.match(page, /rows\.hidden = id !== 'all';/, 'the other rows step aside; All brings them back');
+  assert.match(page, /const tiles = counts\.map\(\(category\) => categoryTile\(category, category\.count\)\);/);
+  assert.doesNotMatch(page, /scrollIntoView\(/, 'choosing a category does not scroll the page');
+  assert.match(page, /picked\.replaceChildren\(\.\.\.cards\.map\(\(card\) => card\.node\)\);/, 'the chosen category\'s events show under the tiles');
+  assert.match(page, /chosen = chosen === id \? null : id;/, 'pressing the tile again puts it away');
+  assert.doesNotMatch(page, /Never miss what's on/, 'the headline went; the spotlight is the first thing');
 });
 
 test('Search: the category pills are one row that slides left, not several lines', () => {

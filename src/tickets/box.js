@@ -3,14 +3,19 @@
 
 import { askToSignIn } from '../gate.js';
 import { listTicketTypes, startCheckout } from './api.js';
-import { formatRand, availabilityLabel, cartSummary, maxFor, buyLabel, checkoutErrorMessage, remaining, buyable, meterPercent, ticketTone, HELD_NOTE } from './rules.js';
+import { formatRand, availabilityLabel, cartSummary, maxFor, buyLabel, checkoutErrorMessage, remaining, buyable, meterPercent, ticketTone, HELD_NOTE, eventSales, eventSalesLabel, salesTone } from './rules.js';
 import { orderPrice, refundNotice } from '../rules/fees.js';
 import { el, icon, whileBusy } from '../dom.js';
 
 const MINUS = '<path d="M5 12h14"></path>';
 const PLUS = '<path d="M12 5v14M5 12h14"></path>';
 
-export async function ticketsBox(event, navigate, signedIn = true) {
+/**
+ * @param {{ onChange?: (cart: { count: number, totalCents: number }) => void }} options
+ *   onChange hears every change to the basket (the phone's sticky pay bar).
+ * The box's `buy` button is exposed as `node.buy`, so another button can press it.
+ */
+export async function ticketsBox(event, navigate, signedIn = true, { onChange = null } = {}) {
   let types;
   try {
     types = await listTicketTypes(event.id);
@@ -40,6 +45,7 @@ export async function ticketsBox(event, navigate, signedIn = true) {
         : `Tickets ${formatRand(price.subtotalCents)} + booking fee ${formatRand(price.bookingFeeCents)} = ${formatRand(price.totalCents)}`;
     buy.textContent = buyLabel(summary.count, price.totalCents);
     buy.disabled = summary.count === 0;
+    onChange?.({ count: summary.count, totalCents: price.totalCents });
   }
 
   for (const type of types) {
@@ -113,8 +119,14 @@ export async function ticketsBox(event, navigate, signedIn = true) {
   });
 
   update();
-  return el('section', { class: 'stack tickets' }, [
-    el('h2', { class: 'section__title', text: 'Tickets' }),
+  // "Selling fast · 82% gone" next to the heading, from all the types together.
+  const sales = eventSales(types);
+  const salesLabel = eventSalesLabel(sales);
+  const node = el('section', { class: 'stack tickets' }, [
+    el('div', { class: 'tickets__head' }, [
+      el('h2', { class: 'section__title', text: 'Tickets' }),
+      ...(salesLabel ? [el('span', { class: `chip chip--${salesTone(sales)}`, text: salesLabel })] : []),
+    ]),
     el('ul', { class: 'ticket-types' }, rows.map((row) => row.node)),
     total,
     message,
@@ -123,4 +135,6 @@ export async function ticketsBox(event, navigate, signedIn = true) {
     // Said plainly before paying, including when refunds are already closed.
     ((notice) => el('p', { class: `refund-notice refund-notice--${notice.tone}`, text: notice.text }))(refundNotice(event)),
   ]);
+  node.buy = buy;
+  return node;
 }

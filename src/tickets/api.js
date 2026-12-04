@@ -74,7 +74,7 @@ export async function listMyTickets(userId) {
   const client = await getClient();
   const { data, error } = await client
     .from('tickets')
-    .select('id, code, checked_in_at, order_id, orders(id, status, total_cents, booking_fee_cents, refund_status), events(id, title, starts_at, venue, city, status, refund_days, ticket_types(quantity, sold)), ticket_types(name)')
+    .select('id, code, checked_in_at, order_id, orders(id, status, total_cents, booking_fee_cents, refund_status, paid_at, created_at), events(id, title, starts_at, ends_at, venue, city, status, refund_days, clip_path, photo_paths, ticket_types(quantity, sold, price_cents)), ticket_types(name)')
     .eq('owner_id', userId);
   if (error) throw error;
   return data.sort((a, b) => Date.parse(a.events.starts_at) - Date.parse(b.events.starts_at));

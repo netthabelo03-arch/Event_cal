@@ -1,20 +1,25 @@
-// My tickets: one folder per event, with that event's tickets inside, so
-// tickets for different events never get mixed up. Each ticket has its QR code
-// to show at the door.
+// My tickets: the next event big at the top with its QR code ready to show at
+// the door, the other coming events as rows, then past events and refunds
+// under their own tabs. Tickets for different events never get mixed up.
 
 import { listMyTickets, listMyRefunds, requestRefund } from '../tickets/api.js';
 import { canAskRefund, refundCents, refundPercent, nextRefundDrop, refundStatusLabel } from '../rules/fees.js';
 import { qrSvg } from '../tickets/qr.js';
-import { eventSales, eventSalesLabel, salesTone, formatRand, moneyErrorMessage } from '../tickets/rules.js';
+import { formatRand, moneyErrorMessage } from '../tickets/rules.js';
 import { formatWhen } from '../events/rules.js';
+import { clipUrl } from '../events/api.js';
+import { eventPicture } from '../events/photos.js';
+import { dateTileNode } from '../events/tiles.js';
+import { dayVenue } from '../events/bits.js';
+import { countdownLabel, calendarFile } from '../reminders/grid.js';
 import { friendlyAuthError } from '../auth/errors.js';
 import { loadViewer } from '../viewer.js';
 import { topBar } from '../usermenu.js';
 import { el, linkTo, icon, whileBusy } from '../dom.js';
 
-const FOLDER = '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>';
+const CALENDAR_ICON = '<rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path>';
 
-/** An event's tickets stay in "upcoming" until 6 hours after it starts. */
+/** An event's tickets stay in "coming up" until 6 hours after it starts. */
 const STILL_ON_MS = 6 * 60 * 60 * 1000;
 
 /**
@@ -42,22 +47,33 @@ export function folderCount(tickets) {
   return `${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}${used ? ` · ${used} used` : ''}`;
 }
 
-async function ticketCard(ticket, past, number, of) {
-  const qr = el('div', { class: 'ticket__qr', role: 'img', 'aria-label': `QR code for ticket ${ticket.code}` });
-  const svg = past ? null : await qrSvg(ticket.code);
-  if (svg) {
-    // The SVG is drawn by the QR library from the ticket code, which is only letters and numbers.
-    qr.innerHTML = svg;
-  } else {
-    qr.hidden = true;
+/** "2 × General, 1 × VIP" — the tickets by type. */
+export function typeCounts(tickets) {
+  const counts = new Map();
+  for (const ticket of tickets) {
+    const name = ticket.ticket_types?.name ?? 'Ticket';
+    counts.set(name, (counts.get(name) ?? 0) + 1);
   }
-  return el('li', { class: `ticket${past ? ' ticket--past' : ''}`, 'data-order': ticket.order_id ?? '' }, [
-    el('span', { class: 'ticket__number', text: `Ticket ${number} of ${of}` }),
-    el('span', { class: 'chip chip--good', text: ticket.ticket_types?.name ?? 'Ticket' }),
-    ...(ticket.checked_in_at ? [el('span', { class: 'event-row__meta', text: 'Used at the door' })] : []),
-    qr,
-    el('span', { class: 'ticket__code', text: ticket.code }),
-  ]);
+  return [...counts].map(([name, count]) => `${count} × ${name}`).join(', ');
+}
+
+/** "Paid R310.76 · 4 Dec", "Free", or '' when the orders are unknown. */
+export function paidLabel(tickets) {
+  const orders = new Map();
+  for (const ticket of tickets) if (ticket.orders) orders.set(ticket.orders.id, ticket.orders);
+  if (orders.size === 0) return '';
+  const cents = [...orders.values()].reduce((sum, order) => sum + (Number(order.total_cents) || 0), 0);
+  if (cents === 0) return 'Free';
+  const when = [...orders.values()].map((order) => order.paid_at ?? order.created_at).filter(Boolean).sort()[0];
+  const day = when ? new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short' }).format(new Date(when)) : '';
+  return `Paid ${formatRand(cents)}${day ? ` · ${day}` : ''}`;
+}
+
+/** "3 Dec · 2 tickets · went", "not used" when nobody was scanned in. */
+export function pastLabel(event, tickets) {
+  const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short' }).format(new Date(event.starts_at));
+  const went = tickets.some((ticket) => ticket.checked_in_at);
+  return `${day} · ${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'} · ${went ? 'went' : 'not used'}`;
 }
 
 /**
@@ -76,24 +92,27 @@ export function refundableOrders(event, tickets, now = Date.now()) {
 }
 
 const DEADLINE = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Africa/Johannesburg' });
+const SHORT_DAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Johannesburg', day: 'numeric', month: 'short' });
 
-/** "Cancel 2 tickets for R200 back", with a second tap to confirm. */
-function refundButton(event, entry, folderBody) {
+/** "Cancel · R300 back · until 7 Dec", with a second tap to confirm. */
+function refundButton(event, entry, hero) {
   const percent = refundPercent(event.starts_at, event.refund_days);
   const back = refundCents(entry.order, 'buyer', percent);
   const count = entry.tickets.length;
-  const area = el('div', { class: 'stack refund' });
+  const area = el('div', { class: 'stack refund tk-refund' });
   const problem = el('p', { class: 'field__error', role: 'alert' });
   problem.hidden = true;
-  const ask = el('button', { type: 'button', class: 'button button--quiet button--small', text: `Cancel ${count === 1 ? 'this ticket' : `these ${count} tickets`} for ${formatRand(back)} back` });
-  // The refund shrinks as the event gets close (028): say what it is now and when it drops.
   const drop = nextRefundDrop(event.starts_at, event.refund_days);
+  const until = drop === null ? '' : ` · until ${SHORT_DAY.format(drop.at)}`;
+  const ask = el('button', { type: 'button', class: 'button button--quiet button--small', text: `Cancel${count === 1 ? '' : ` ${count} tickets`} · ${formatRand(back)} back${until}` });
+  // The refund shrinks as the event gets close (028): say what it is now and when it drops.
   const later = drop === null ? '' : drop.percent > 0 ? ` It drops to ${drop.percent}% on ${DEADLINE.format(drop.at)}.` : ` You can cancel until ${DEADLINE.format(drop.at)}.`;
   const note = el('p', { class: 'event-row__meta', text: `That is ${percent}% of the ticket price.${later} The booking fee is not refunded.` });
+  note.hidden = true;
   ask.addEventListener('click', () => {
     const sure = el('button', { type: 'button', class: 'button button--danger button--small', text: `Yes, cancel and refund ${formatRand(back)}` });
     const keep = el('button', { type: 'button', class: 'text-link', text: 'Keep my tickets' });
-    keep.addEventListener('click', () => area.replaceChildren(ask, note));
+    keep.addEventListener('click', () => { note.hidden = true; area.replaceChildren(ask, note); });
     sure.addEventListener('click', async () => {
       problem.hidden = true;
       let result = null;
@@ -106,45 +125,162 @@ function refundButton(event, entry, folderBody) {
         }
       });
       if (!result) return;
-      for (const card of folderBody.querySelectorAll(`[data-order="${entry.order.id}"]`)) card.remove();
+      for (const node of hero.querySelectorAll(`[data-order="${entry.order.id}"]`)) node.remove();
+      hero.refreshQr?.();
       area.replaceChildren(el('p', { class: 'event-row__meta', role: 'status', text: `Cancelled. ${refundStatusLabel(result.status === 'processed' ? 'processed' : 'pending')}` }));
     });
-    area.replaceChildren(el('p', { class: 'event-row__meta', text: `Your ${count === 1 ? 'ticket stops' : 'tickets stop'} working straight away and go back on sale.` }), problem, el('div', { class: 'link-row' }, [sure, keep]));
+    note.hidden = false;
+    area.replaceChildren(note, el('p', { class: 'event-row__meta', text: `Your ${count === 1 ? 'ticket stops' : 'tickets stop'} working straight away and go back on sale.` }), problem, el('div', { class: 'link-row' }, [sure, keep]));
   });
   area.replaceChildren(ask, note);
   return area;
 }
 
-async function folderNode({ event, tickets }, past, open) {
-  const sales = past ? null : eventSales(event.ticket_types);
-  const summary = el('summary', { class: 'folder__head' }, [
-    el('span', { class: 'folder__icon', 'aria-hidden': 'true' }, [icon(FOLDER, 22)]),
-    el('span', { class: 'folder__text' }, [
-      el('span', { class: 'folder__title', text: event.title }),
-      el('span', { class: 'event-row__meta', text: `${formatWhen(event.starts_at)} · ${event.venue}` }),
-      el('span', { class: 'event-row__meta', text: folderCount(tickets) }),
+/** "Add to calendar": an .ics file for the event. */
+function calendarButton(event) {
+  const link = `${window.location.origin}${window.location.pathname}#/event/${event.id}`;
+  const button = el('a', { class: 'button button--quiet button--small', download: `${String(event.title).replace(/[^\p{L}\p{N} ]+/gu, '').trim() || 'event'}.ics` }, [icon(CALENDAR_ICON, 16), 'Add to calendar']);
+  button.href = `data:text/calendar;charset=utf-8,${encodeURIComponent(calendarFile(event, link))}`;
+  return button;
+}
+
+/**
+ * "Show at the door": one QR code at a time, big and on white, with ‹ and ›
+ * to move between the tickets of this event.
+ */
+async function qrPanel(tickets) {
+  const slides = await Promise.all(tickets.map(async (ticket, index) => {
+    const svg = await qrSvg(ticket.code);
+    const qr = el('div', { class: 'tk-qr__code', role: 'img', 'aria-label': `QR code for ticket ${ticket.code}` });
+    // The SVG is drawn by the QR library from the ticket code, which is only letters and numbers.
+    if (svg) qr.innerHTML = svg;
+    return el('div', { class: `tk-qr__slide${ticket.checked_in_at ? ' tk-qr__slide--used' : ''}`, 'data-order': ticket.order_id ?? '', 'data-index': String(index) }, [
+      qr,
+      el('span', { class: 'tk-qr__text', text: ticket.code }),
+      el('span', { class: 'tk-qr__label', text: `${ticket.ticket_types?.name ?? 'Ticket'}${ticket.checked_in_at ? ' · used at the door' : ''}` }),
+    ]);
+  }));
+  const wrap = el('div', { class: 'tk-qr__slides' }, slides);
+  const count = el('span', { class: 'tk-qr__count', 'aria-live': 'polite' });
+  const prev = el('button', { type: 'button', class: 'tk-qr__arrow', 'aria-label': 'Previous ticket', text: '‹' });
+  const next = el('button', { type: 'button', class: 'tk-qr__arrow', 'aria-label': 'Next ticket', text: '›' });
+  let current = 0;
+  function show(index) {
+    const live = [...wrap.querySelectorAll('.tk-qr__slide')];
+    if (live.length === 0) {
+      count.textContent = 'No tickets left';
+      prev.hidden = next.hidden = true;
+      return;
+    }
+    current = Math.max(0, Math.min(live.length - 1, index));
+    live.forEach((slide, i) => { slide.hidden = i !== current; });
+    count.textContent = `Ticket ${current + 1} of ${live.length}`;
+    prev.hidden = next.hidden = live.length < 2;
+    prev.disabled = current === 0;
+    next.disabled = current === live.length - 1;
+  }
+  prev.addEventListener('click', () => show(current - 1));
+  next.addEventListener('click', () => show(current + 1));
+  show(0);
+  const panel = el('div', { class: 'tk-qr' }, [
+    el('span', { class: 'tk-qr__title', text: 'Show at the door' }),
+    wrap,
+    el('div', { class: 'tk-qr__nav' }, [prev, count, next]),
+  ]);
+  panel.refresh = () => show(current);
+  return panel;
+}
+
+/** The next event, big: its picture, what was bought, the QR code and what can be done. */
+async function heroNode({ event, tickets }, past) {
+  const picture = await eventPicture(event, 'tk-hero__picture', clipUrl);
+  if (picture.video) { picture.video.loop = true; setTimeout(() => picture.video.play().catch(() => {}), 0); }
+  const art = el('a', { class: 'tk-hero__art', href: `#/event/${event.id}`, 'aria-label': `Open ${event.title}` }, [
+    picture.node,
+    dateTileNode(event.starts_at),
+    ...(past ? [] : [el('span', { class: 'tk-hero__when', text: countdownLabel(event.starts_at) })]),
+  ]);
+  const paid = paidLabel(tickets);
+  const codes = el('ul', { class: 'tk-codes' }, tickets.map((ticket, index) => el('li', { class: `tk-code${ticket.checked_in_at ? ' tk-code--used' : ''}`, 'data-order': ticket.order_id ?? '' }, [
+    el('span', { class: 'tk-code__n', text: `Ticket ${index + 1} of ${tickets.length}` }),
+    el('span', { class: 'tk-code__code', text: ticket.code }),
+    ...(ticket.checked_in_at ? [el('span', { class: 'chip chip--good', text: 'Used' })] : []),
+  ])));
+  const details = linkTo(`#/event/${event.id}`, 'Event details');
+  details.className = 'button button--quiet button--small';
+  const actions = el('div', { class: 'tk-hero__actions' }, [details, ...(past ? [] : [calendarButton(event)])]);
+  const body = el('div', { class: 'tk-hero__body' }, [
+    el('span', { class: 'caption', text: past ? 'Past event' : `Next up · ${countdownLabel(event.starts_at).toLowerCase()}` }),
+    el('a', { class: 'tk-hero__title', href: `#/event/${event.id}`, text: event.title }),
+    el('span', { class: 'tk-hero__time', text: `${formatWhen(event.starts_at)} · ${event.venue}, ${event.city}` }),
+    el('div', { class: 'tk-hero__chips' }, [
+      el('span', { class: 'chip chip--good', text: typeCounts(tickets) }),
+      ...(paid ? [el('span', { class: 'chip', text: paid })] : []),
+      ...(event.status !== 'live' ? [el('span', { class: 'chip chip--bad', text: 'Event no longer listed' })] : []),
     ]),
-    ...(eventSalesLabel(sales) ? [el('span', { class: `chip chip--${salesTone(sales)} folder__sales`, text: eventSalesLabel(sales) })] : []),
+    codes,
+    actions,
   ]);
-  const cards = await Promise.all(tickets.map((ticket, index) => ticketCard(ticket, past, index + 1, tickets.length)));
-  const page = linkTo(`#/event/${event.id}`, 'Open the event');
-  page.className = 'text-link';
-  const body = el('div', { class: 'folder__body' }, [
-    ...(event.status !== 'live' ? [el('span', { class: 'chip chip--bad', text: 'Event no longer listed' })] : []),
-    el('ul', { class: 'ticket-list' }, cards),
+  const hero = el('section', { class: `tk-hero${past ? ' tk-hero--past' : ''}`, 'aria-label': past ? event.title : 'Next up', id: `folder-${event.id}` }, [el('div', { class: 'tk-hero__left' }, [art, body])]);
+  if (!past) {
+    const qr = await qrPanel(tickets);
+    hero.append(qr);
+    hero.refreshQr = qr.refresh;
+    for (const entry of refundableOrders(event, tickets)) actions.append(refundButton(event, entry, hero));
+  }
+  return hero;
+}
+
+/** One of the other coming events, as a row that opens it big at the top. */
+function comingRow({ event, tickets }) {
+  const used = tickets.filter((ticket) => ticket.checked_in_at).length;
+  return el('a', { class: 'tk-row', href: `#/tickets/${event.id}` }, [
+    el('span', { class: 'tk-row__tile' }, [dateTileNode(event.starts_at)]),
+    el('span', { class: 'tk-row__text' }, [
+      el('span', { class: 'tk-row__title', text: event.title }),
+      el('span', { class: 'tk-row__meta', text: `${dayVenue(event)}` }),
+      el('span', { class: 'tk-row__meta' }, [`${typeCounts(tickets)} · ${countdownLabel(event.starts_at)}`, ...(used ? [' · ', el('span', { class: 'tk-row__used', text: `${used} used` })] : [])]),
+    ]),
+    el('span', { class: 'tk-row__go', text: `Open ${tickets.length === 1 ? 'ticket' : 'tickets'} ›` }),
   ]);
-  if (!past) for (const entry of refundableOrders(event, tickets)) body.append(refundButton(event, entry, body));
-  body.append(page);
-  const folder = el('details', { class: `folder${past ? ' folder--past' : ''}`, id: `folder-${event.id}` }, [summary, body]);
-  folder.open = open;
-  return folder;
+}
+
+/** A past event: just its name and whether the tickets were used. */
+function pastRow({ event, tickets }) {
+  return el('a', { class: 'tk-past', href: `#/tickets/${event.id}` }, [
+    el('span', { class: 'tk-past__title', text: event.title }),
+    el('span', { class: 'tk-past__meta', text: pastLabel(event, tickets) }),
+  ]);
+}
+
+function refundRow(order) {
+  return el('li', { class: 'tk-past tk-past--refund' }, [
+    el('span', { class: 'tk-past__title', text: order.events?.title ?? 'Event' }),
+    el('span', { class: 'tk-past__meta', text: `${formatRand(order.refund_cents ?? 0)} · ${order.refund_reason === 'cancelled' ? 'the Host cancelled the event' : 'you cancelled'}` }),
+    el('span', { class: `chip chip--${order.refund_status === 'failed' ? 'bad' : order.refund_status === 'processed' ? 'good' : 'waiting'}`, text: { pending: 'On its way', processed: 'Refunded', failed: 'Problem' }[order.refund_status] ?? '' }),
+    el('span', { class: 'tk-past__meta', text: refundStatusLabel(order.refund_status) }),
+  ]);
+}
+
+/** Coming up | Past | Refunds, each with its count; one panel shows at a time. */
+function tabs(panels, openId) {
+  const buttons = panels.map((panel) => el('button', { type: 'button', role: 'tab', class: 'tk-tab', id: `tk-tab-${panel.id}` }, [panel.title, el('span', { class: 'tk-tab__count', text: String(panel.count) })]));
+  function show(id) {
+    panels.forEach((panel, index) => {
+      const on = panel.id === id;
+      buttons[index].setAttribute('aria-selected', String(on));
+      buttons[index].tabIndex = on ? 0 : -1;
+      panel.node.hidden = !on;
+    });
+  }
+  buttons.forEach((button, index) => button.addEventListener('click', () => show(panels[index].id)));
+  show(openId);
+  return el('div', { class: 'tk-tabs', role: 'tablist', 'aria-label': 'My tickets' }, buttons);
 }
 
 export async function renderTickets({ session, id }) {
   const { profile, admin } = await loadViewer(session);
-  const back = linkTo('#/', 'Back to Discover');
-  back.className = 'text-link';
-  const head = [topBar({ profile, session, admin }), back, el('h1', { class: 'title', text: 'My tickets' })];
+  const head = [topBar({ profile, session, admin }), el('h1', { class: 'title', text: 'My tickets' })];
 
   let tickets;
   let refunds;
@@ -153,34 +289,51 @@ export async function renderTickets({ session, id }) {
   } catch (error) {
     return [...head, el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) })];
   }
-  const refundList = refunds.length === 0 ? [] : [
-    el('h2', { class: 'section__title', text: 'Refunds' }),
-    el('ul', { class: 'event-list' }, refunds.map((order) => el('li', { class: 'event-row' }, [
-      el('span', { class: 'event-row__title', text: order.events?.title ?? 'Event' }),
-      el('span', { class: 'event-row__meta', text: `${formatRand(order.refund_cents ?? 0)} · ${order.refund_reason === 'cancelled' ? 'the Host cancelled the event' : 'you cancelled'}` }),
-      el('span', { class: `chip chip--${order.refund_status === 'failed' ? 'bad' : order.refund_status === 'processed' ? 'good' : 'waiting'}`, text: { pending: 'On its way', processed: 'Refunded', failed: 'Problem' }[order.refund_status] ?? '' }),
-      el('span', { class: 'event-row__meta', text: refundStatusLabel(order.refund_status) }),
-    ]))),
-  ];
-  if (tickets.length === 0) {
-    return [...head, el('p', { class: 'lead', text: 'No tickets yet. Tickets you buy or get for free show here.' }), ...refundList];
-  }
 
   const now = Date.now();
   const folders = ticketFolders(tickets);
   const upcoming = folders.filter((folder) => Date.parse(folder.event.starts_at) > now - STILL_ON_MS);
   const past = folders.filter((folder) => !upcoming.includes(folder));
-  // Open the event they came for (from "See my tickets" after buying), else the next event.
-  const openId = id && folders.some((folder) => folder.event.id === id) ? id : upcoming[0]?.event.id;
+  // Open the event they came for (from "See my tickets" after buying, or a row), else the next event.
+  const wanted = id ? folders.find((folder) => folder.event.id === id) : null;
+  const first = wanted && upcoming.includes(wanted) ? wanted : upcoming[0] ?? null;
 
-  const content = [...head, el('p', { class: 'lead', text: 'Each event has its own folder. Open it and show the QR code at the door; the code under it works too.' })];
-  if (upcoming.length > 0) {
-    content.push(el('div', { class: 'folders' }, await Promise.all(upcoming.map((folder) => folderNode(folder, false, folder.event.id === openId)))));
+  const lead = el('p', { class: 'lead', text: upcoming.length === 0
+    ? (tickets.length === 0 ? 'No tickets yet. Tickets you buy or get for free show here.' : 'Nothing coming up. Your past tickets are below.')
+    : `${upcoming.length} ${upcoming.length === 1 ? 'event' : 'events'} coming up · show the QR code at the door; the code under it works too` });
+
+  const comingPanel = el('div', { class: 'tk-panel', role: 'tabpanel', 'aria-labelledby': 'tk-tab-coming' });
+  if (first) {
+    comingPanel.append(await heroNode(first, false));
+    const others = upcoming.filter((folder) => folder !== first);
+    if (others.length > 0) {
+      comingPanel.append(el('section', { class: 'dsc-section', 'aria-label': 'Also coming up' }, [
+        el('h2', { class: 'dsc-section__title', text: 'Also coming up' }),
+        el('div', { class: 'tk-rows' }, others.map(comingRow)),
+      ]));
+    }
+  } else {
+    comingPanel.append(el('p', { class: 'event-row__meta', text: 'Nothing coming up.' }), ((link) => { link.className = 'button button--primary button--small'; return link; })(linkTo('#/events', 'Find an event')));
   }
+
+  const pastPanel = el('div', { class: 'tk-panel', role: 'tabpanel', 'aria-labelledby': 'tk-tab-past' });
   if (past.length > 0) {
-    content.push(el('h2', { class: 'section__title', text: 'Past events' }));
-    content.push(el('div', { class: 'folders' }, await Promise.all(past.map((folder) => folderNode(folder, true, folder.event.id === id)))));
+    // A past event opened from a row (or after buying) shows big, without a QR code.
+    if (wanted && past.includes(wanted)) pastPanel.append(await heroNode(wanted, true));
+    pastPanel.append(el('div', { class: 'tk-past-grid' }, past.map(pastRow)));
+  } else {
+    pastPanel.append(el('p', { class: 'event-row__meta', text: 'No past events yet.' }));
   }
-  content.push(...refundList);
-  return content;
+
+  const refundPanel = el('div', { class: 'tk-panel', role: 'tabpanel', 'aria-labelledby': 'tk-tab-refunds' }, refunds.length === 0
+    ? [el('p', { class: 'event-row__meta', text: 'No refunds.' })]
+    : [el('ul', { class: 'tk-past-grid tk-refunds' }, refunds.map(refundRow))]);
+
+  const panels = [
+    { id: 'coming', title: 'Coming up', count: upcoming.length, node: comingPanel },
+    { id: 'past', title: 'Past', count: past.length, node: pastPanel },
+    { id: 'refunds', title: 'Refunds', count: refunds.length, node: refundPanel },
+  ];
+  const open = wanted && past.includes(wanted) ? 'past' : upcoming.length === 0 && past.length > 0 ? 'past' : 'coming';
+  return [...head, lead, tabs(panels, open), comingPanel, pastPanel, refundPanel];
 }

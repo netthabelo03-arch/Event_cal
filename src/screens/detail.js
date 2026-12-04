@@ -13,7 +13,12 @@ import { phonePanel } from '../reminders/panel.js';
 import { ticketsBox } from '../tickets/box.js';
 import { autoplayFull } from '../events/preview.js';
 import { MAX_CLIP_SECONDS } from '../rules/clip.js';
-import { CATEGORIES, formatWhen, formatWhenRange, ticketsOnSale, isEventId, statusOf } from '../events/rules.js';
+import { CATEGORIES, formatWhenRange, ticketsOnSale, isEventId, statusOf } from '../events/rules.js';
+import { durationLabel, mapsLink, dayVenue, priceBadge, eventsCount } from '../events/bits.js';
+import { dateTileNode } from '../events/tiles.js';
+import { rotatingPicture } from '../events/rotator.js';
+import { countdownLabel, calendarFile } from '../reminders/grid.js';
+import { formatRand } from '../tickets/rules.js';
 import { friendlyAuthError } from '../auth/errors.js';
 import { findSample, initials } from '../sample.js';
 import { getTrack, listArtistTracks, listLiveTracks } from '../music/api.js';
@@ -34,6 +39,10 @@ import { el, icon, linkTo, whileBusy } from '../dom.js';
 
 const PLAY_ICON = '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path>';
 const SHARE_ICON = '<path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6"></path>';
+const BELL_ICON = '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path>';
+const TICK_ICON = '<path d="M20 6 9 17l-5-5"></path>';
+const CALENDAR_ICON = '<rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path>';
+const PIN_ICON = '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"></path><circle cx="12" cy="10" r="3"></circle>';
 
 const KIND_LABEL = { event: 'Event', host: 'Host', artist: 'Artist', track: 'Track' };
 const COMING = {
@@ -88,12 +97,19 @@ async function realHost(hostId) {
   ];
 }
 
-/** "Remind me" and, once set, the phone-notification offer. */
+/**
+ * "Remind me" and, once set, the phone-notification offer. The button is
+ * returned apart (`box.button`), so it can sit in the row under the pictures
+ * while the message and the phone offer stay in the page's body.
+ */
 async function reminderBox(userId, eventId, event = null) {
+  const box = el('div', { class: 'stack reminder-box' });
   if (!userId) {
-    const ask = el('button', { type: 'button', class: 'button', text: 'Remind me' });
+    const ask = el('button', { type: 'button', class: 'button button--quiet evp-action' }, [icon(BELL_ICON, 18), 'Remind me']);
     ask.addEventListener('click', () => askToSignIn('reminder', `#/event/${eventId}`));
-    return el('div', { class: 'stack reminder-box' }, [ask]);
+    box.button = ask;
+    box.hidden = true;
+    return box;
   }
   let reminded = false;
   try {
@@ -101,8 +117,7 @@ async function reminderBox(userId, eventId, event = null) {
   } catch {
     reminded = false;
   }
-  const box = el('div', { class: 'stack reminder-box' });
-  const button = el('button', { type: 'button', class: 'button' });
+  const button = el('button', { type: 'button', class: 'button evp-action' });
   const message = el('p', { class: 'event-row__meta', role: 'status' });
   let phone = null;
 
@@ -112,11 +127,13 @@ async function reminderBox(userId, eventId, event = null) {
     try { because = followedTeams(event, await myTeams(userId)); } catch { because = []; }
   }
   async function show() {
-    button.className = reminded ? 'button button--quiet' : 'button button--primary';
-    button.textContent = reminded ? 'Remove reminder' : 'Remind me';
+    button.className = reminded ? 'button button--quiet evp-action evp-action--on' : 'button button--quiet evp-action';
+    button.replaceChildren(icon(reminded ? TICK_ICON : BELL_ICON, 18), reminded ? 'Reminder set' : 'Remind me');
+    button.setAttribute('aria-pressed', String(reminded));
     message.textContent = reminded
-      ? `Reminder set${because.length ? ` because you follow ${because.join(' and ')}` : ''}. We email you 1 day before and buzz your phone 2 hours before.`
+      ? `Reminder set${because.length ? ` because you follow ${because.join(' and ')}` : ''}. We email you 1 day before and buzz your phone 2 hours before. Press again to remove it.`
       : '';
+    box.hidden = !reminded;
     if (reminded && !phone) {
       phone = await phonePanel(userId);
       box.append(phone);
@@ -140,10 +157,14 @@ async function reminderBox(userId, eventId, event = null) {
       }
     });
     await show();
-    if (problem) message.textContent = friendlyAuthError(problem);
+    if (problem) {
+      message.textContent = friendlyAuthError(problem);
+      box.hidden = false;
+    }
   });
 
-  box.append(button, message);
+  box.append(message);
+  box.button = button;
   await show();
   // Following or unfollowing a team on this page changes the reminder too.
   box.refresh = async (follows) => {
@@ -152,6 +173,126 @@ async function reminderBox(userId, eventId, event = null) {
     await show();
   };
   return box;
+}
+
+/** "Share": the phone's share sheet, or the link copied. */
+function shareButton(title, hash) {
+  const button = el('button', { type: 'button', class: 'button button--quiet evp-action' }, [icon(SHARE_ICON, 18), 'Share']);
+  button.addEventListener('click', async () => {
+    const url = `${window.location.origin}${window.location.pathname}${hash}`;
+    try {
+      if (navigator.share) await navigator.share({ title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        button.replaceChildren(icon(TICK_ICON, 18), 'Link copied');
+        setTimeout(() => button.replaceChildren(icon(SHARE_ICON, 18), 'Share'), 2000);
+      }
+    } catch {
+      // Share sheet closed.
+    }
+  });
+  return button;
+}
+
+/** "Calendar": downloads an .ics file for the event. */
+function calendarButton(event) {
+  const link = `${window.location.origin}${window.location.pathname}#/event/${event.id}`;
+  const button = el('a', { class: 'button button--quiet evp-action', download: `${event.title.replace(/[^\p{L}\p{N} ]+/gu, '').trim() || 'event'}.ics` }, [icon(CALENDAR_ICON, 18), 'Calendar']);
+  button.href = `data:text/calendar;charset=utf-8,${encodeURIComponent(calendarFile(event, link))}`;
+  return button;
+}
+
+/** The host's picture (their initials) and name, with how many events they have coming up. */
+function hostRow(event, count) {
+  return el('a', { class: 'evp-host', href: `#/host/${event.host_id}` }, [
+    el('span', { class: 'evp-host__photo', 'aria-hidden': 'true', text: initials(event.host_name || '') || 'H' }),
+    el('span', { class: 'evp-host__text' }, [
+      el('span', { class: 'evp-host__name', text: `Hosted by ${event.host_name || 'a host'}` }),
+      ...(count > 0 ? [el('span', { class: 'evp-host__count', text: `${eventsCount(count)} coming up` })] : []),
+    ]),
+  ]);
+}
+
+/** When and where: the day and times, how long it runs, the venue and a Maps link. */
+function factsBox(event) {
+  const duration = durationLabel(event.starts_at, event.ends_at);
+  const maps = el('a', { class: 'text-link', href: mapsLink(event.venue, event.city), target: '_blank', rel: 'noopener', text: 'Open in Maps' });
+  return el('div', { class: 'evp-facts' }, [
+    el('div', { class: 'evp-fact' }, [
+      el('span', { class: 'evp-fact__icon', 'aria-hidden': 'true' }, [icon(CALENDAR_ICON, 20)]),
+      el('span', { class: 'evp-fact__text' }, [
+        el('span', { class: 'evp-fact__main', text: formatWhenRange(event.starts_at, event.ends_at) }),
+        ...(duration ? [el('span', { class: 'evp-fact__note', text: `${countdownLabel(event.starts_at)} · ${duration}` })] : [el('span', { class: 'evp-fact__note', text: countdownLabel(event.starts_at) })]),
+      ]),
+    ]),
+    el('div', { class: 'evp-fact' }, [
+      el('span', { class: 'evp-fact__icon', 'aria-hidden': 'true' }, [icon(PIN_ICON, 20)]),
+      el('span', { class: 'evp-fact__text' }, [
+        el('span', { class: 'evp-fact__main', text: event.venue }),
+        el('span', { class: 'evp-fact__note' }, [`${event.city} · `, maps]),
+      ]),
+    ]),
+  ]);
+}
+
+/** The artists playing, as chips: those with music on plusespot link to it. */
+function lineupChips(artists, guests) {
+  const chips = [
+    ...artists.map((artist) => el('a', { class: 'lineup-chip', href: `#/artist/${artist.id}` }, [
+      el('span', { class: 'lineup-chip__photo', 'aria-hidden': 'true', text: initials(artist.name) || 'A' }),
+      el('span', { class: 'lineup-chip__name', text: artist.name }),
+      el('span', { class: 'lineup-chip__listen', text: '▶ listen' }),
+    ])),
+    ...guests.map((name) => el('span', { class: 'lineup-chip lineup-chip--plain' }, [
+      el('span', { class: 'lineup-chip__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),
+      el('span', { class: 'lineup-chip__name', text: name }),
+    ])),
+  ];
+  return el('section', { class: 'evp-section', 'aria-label': 'Playing' }, [
+    el('h2', { class: 'evp-section__title', text: 'Playing' }),
+    el('div', { class: 'lineup-chips' }, chips),
+  ]);
+}
+
+/** The host's other coming events, as small rows. */
+function moreFromHost(event, others) {
+  const rows = others.slice(0, 3).map((other) => {
+    const picture = rotatingPicture(other, clipUrl, 'more-row__picture');
+    const bits = [dayVenue(other), priceBadge(other.ticket_types).replace('Free', 'free')].filter(Boolean);
+    return el('a', { class: 'more-row', href: `#/event/${other.id}` }, [
+      el('span', { class: 'more-row__art' }, [picture.node]),
+      el('span', { class: 'more-row__text' }, [
+        el('span', { class: 'more-row__title', text: other.title }),
+        el('span', { class: 'more-row__meta', text: bits.join(' · ') }),
+      ]),
+      el('span', { class: 'more-row__go', 'aria-hidden': 'true', text: '›' }),
+    ]);
+  });
+  return el('section', { class: 'evp-section', 'aria-label': `More from ${event.host_name}` }, [
+    el('h2', { class: 'evp-section__title', text: `More from ${event.host_name || 'this host'}` }),
+    el('div', { class: 'more-rows' }, rows),
+  ]);
+}
+
+/**
+ * The phone's sticky bar: the basket's count and total, and "Pay now", which
+ * presses the ticket box's own button. Hidden until a ticket is chosen, and
+ * on a laptop (where the box stays in view).
+ */
+function payBar(tickets) {
+  const count = el('span', { class: 'pay-bar__count' });
+  const total = el('span', { class: 'pay-bar__total' });
+  const pay = el('button', { type: 'button', class: 'button button--primary pay-bar__button', text: 'Pay now' });
+  pay.addEventListener('click', () => tickets.buy.click());
+  const bar = el('div', { class: 'pay-bar' }, [el('span', { class: 'pay-bar__text' }, [count, total]), pay]);
+  bar.hidden = true;
+  bar.update = ({ count: n, totalCents }) => {
+    bar.hidden = n === 0;
+    count.textContent = `${n} ${n === 1 ? 'ticket' : 'tickets'}${totalCents > 0 ? ' · incl. fee' : ''}`;
+    total.textContent = totalCents === 0 ? 'Free' : formatRand(totalCents);
+    pay.textContent = totalCents === 0 ? 'Get tickets' : 'Pay now';
+  };
+  return bar;
 }
 
 async function realEvent(id, viewerId, navigate) {
@@ -164,6 +305,8 @@ async function realEvent(id, viewerId, navigate) {
   if (event === null) {
     return [el('h1', { class: 'title', text: 'Not found' }), el('p', { class: 'lead', text: 'This event is no longer available.' })];
   }
+  // The host's other coming events: their count under the host's name, and "More from" at the end.
+  const hostEvents = listHostEvents(event.host_id).catch(() => []);
 
   // The video and photos, swiped sideways (038).
   const gallery = await eventGallery(event, clipUrl, {
@@ -177,64 +320,99 @@ async function realEvent(id, viewerId, navigate) {
     },
   });
   const categoryName = CATEGORIES.find((item) => item.id === event.category)?.name ?? '';
+  const live = event.status === 'live';
+  const coming = Date.parse(event.starts_at) > Date.now();
 
-  const parts = [gallery.node];
+  // The pictures, with the date tile and the countdown over them.
+  const media = el('div', { class: 'evp-media' }, [
+    gallery.node,
+    dateTileNode(event.starts_at),
+    ...(event.promoted ? [el('span', { class: 'evp-tag', text: 'Promoted' })] : []),
+    ...(coming ? [el('span', { class: 'evp-when', text: countdownLabel(event.starts_at) })] : []),
+  ]);
+
+  const info = [];
   // The host (and admins) can open an event that is not live yet; say so.
-  if (event.status !== 'live') {
+  if (!live) {
     const status = statusOf(event.status);
-    parts.push(el('span', { class: `chip chip--${status.tone}`, text: event.host_id === viewerId ? `${status.label} — only you can see this` : status.label }));
+    info.push(el('span', { class: `chip chip--${status.tone}`, text: event.host_id === viewerId ? `${status.label} — only you can see this` : status.label }));
   }
-  parts.push(
-    el('div', { class: 'stack' }, [
-      el('p', { class: 'caption', text: categoryName ? `Event · ${categoryName}` : 'Event' }),
-      el('h1', { class: 'title', text: event.title }),
-      el('p', { class: 'lead', text: `${formatWhenRange(event.starts_at, event.ends_at)} · ${event.venue}, ${event.city}` }),
-      el('p', { class: 'event-row__meta' }, ['Hosted by ', linkTo(`#/host/${event.host_id}`, event.host_name || 'a host')]),
-    ]),
-  );
-  // Artists who accepted the Host's invite, each linking to their music.
-  try {
-    const [playing, guests] = await Promise.all([eventLineup(event.id), eventGuestNames(event.id).catch(() => [])]);
-    const artists = playing.length > 0 ? artistsFrom(await listLiveTracks(200)).filter((artist) => playing.includes(artist.id)) : [];
-    // Artists with music on plusespot link to their page; artists without an account are just named.
-    const names = [...artists.map((artist) => linkTo(`#/artist/${artist.id}`, artist.name)), ...guests];
-    if (names.length > 0) {
-      parts.push(el('p', { class: 'event-row__meta event-lineup' }, ['Playing: ', ...names.flatMap((name, index) => [...(index > 0 ? [', '] : []), name])]));
-    }
-  } catch {
-    // No line-up shown; the event still opens.
+  info.push(el('div', { class: 'evp-head' }, [
+    el('p', { class: 'caption', text: categoryName ? `Event · ${categoryName}` : 'Event' }),
+    el('h1', { class: 'title evp-title', text: event.title }),
+  ]));
+  const others = (await hostEvents).filter((other) => other.id !== event.id);
+  info.push(hostRow(event, others.length + (live ? 1 : 0)));
+  info.push(factsBox(event));
+
+  // Remind me, Calendar and Share, in one row under the pictures.
+  let reminder = null;
+  const actions = [];
+  // A reminder only makes sense before the event starts.
+  if (live && coming) {
+    reminder = await reminderBox(viewerId, event.id, event);
+    actions.push(reminder.button);
   }
+  actions.push(calendarButton(event), shareButton(event.title, `#/event/${event.id}`));
+  const actionRow = el('div', { class: 'evp-actions' }, actions);
+
   // Tickets are on sale until the event ends (a festival keeps selling while it
   // runs). The ticket box comes right after the details, so a buyer can still
   // swipe the photos just above it (on a laptop the photos stay on the left).
-  if (event.status === 'live' && ticketsOnSale(event, Date.now())) {
-    const tickets = await ticketsBox(event, navigate, Boolean(viewerId));
+  let bar = null;
+  if (live && ticketsOnSale(event, Date.now())) {
+    let tickets = null;
+    tickets = await ticketsBox(event, navigate, Boolean(viewerId), { onChange: (cart) => bar?.update(cart) });
     if (tickets) {
       tickets.id = 'tickets';
-      parts.push(tickets);
+      info.push(tickets);
+      bar = payBar(tickets);
+      // No need for the bar while the box's own button is on the screen.
+      if (typeof IntersectionObserver === 'function') {
+        new IntersectionObserver((entries) => { bar.classList.toggle('pay-bar--away', entries.some((entry) => entry.isIntersecting)); }).observe(tickets.buy);
+      }
       // Came from "Get tickets": bring the ticket box into view, photos above it where they fit.
       if (takeGoToTickets(event.id)) {
         setTimeout(() => tickets.scrollIntoView({ behavior: 'smooth', block: window.innerWidth >= 1024 ? 'start' : 'end' }), 300);
       }
     }
   }
-  if (event.description) parts.push(el('p', { class: 'detail__text', text: event.description }));
-  // A reminder only makes sense before the event starts.
-  if (event.status === 'live' && Date.parse(event.starts_at) > Date.now()) {
-    const reminder = await reminderBox(viewerId, event.id, event);
+  if (live && coming && reminder) {
     // A sport match: the two teams, each with Follow team (041).
     const teams = await teamCards(event, viewerId, (follows) => reminder.refresh?.(follows));
-    if (teams) parts.push(teams);
-    parts.push(reminder);
+    if (teams) info.push(teams);
+    // What the reminder does, and the phone offer, once one is set.
+    info.push(reminder);
   }
+  if (event.description) {
+    info.push(el('section', { class: 'evp-section', 'aria-label': 'About' }, [
+      el('h2', { class: 'evp-section__title', text: 'About' }),
+      el('p', { class: 'detail__text', text: event.description }),
+    ]));
+  }
+  // Artists who accepted the Host's invite, each linking to their music.
+  try {
+    const [playing, guests] = await Promise.all([eventLineup(event.id), eventGuestNames(event.id).catch(() => [])]);
+    const artists = playing.length > 0 ? artistsFrom(await listLiveTracks(200)).filter((artist) => playing.includes(artist.id)) : [];
+    // Artists with music on plusespot link to their page; artists without an account are just named.
+    if (artists.length + guests.length > 0) info.push(lineupChips(artists, guests));
+  } catch {
+    // No line-up shown; the event still opens.
+  }
+  if (others.length > 0) info.push(moreFromHost(event, others));
   if (viewerId && canReport(event, event.host_id, viewerId)) {
-    parts.push(reportPanel('event', event.id));
+    info.push(reportPanel('event', event.id));
   }
   // Count the view, except the host's own visits and visits not yet live.
-  if (event.status === 'live' && event.host_id !== viewerId) countView(event.id);
+  if (live && event.host_id !== viewerId) countView(event.id);
   // Phone: one column. Laptop: the photos and video on the left, staying in view.
-  const [media, ...info] = parts;
-  return [el('div', { class: 'event-layout' }, [el('div', { class: 'event-layout__media' }, [media]), el('div', { class: 'event-layout__info stack' }, info)])];
+  return [
+    el('div', { class: 'event-layout evp' }, [
+      el('div', { class: 'event-layout__media evp-side' }, [media, actionRow]),
+      el('div', { class: 'event-layout__info stack' }, info),
+    ]),
+    ...(bar ? [bar] : []),
+  ];
 }
 
 /** A titled list of songs: each row opens its song, its button plays it here. */
