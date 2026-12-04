@@ -24,7 +24,7 @@ export function countdownLabel(startsAt, now = Date.now()) {
 /** The month tile: { month: 'DEC', day: '14' }. */
 export function dateTile(startsAt) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', month: 'short', day: 'numeric' }).formatToParts(new Date(startsAt)).map((part) => [part.type, part.value]));
-  return { month: parts.month.toUpperCase().replace('.', ''), day: parts.day };
+  return { month: parts.month.toUpperCase().replace('.', ''), day: String(Number(parts.day)) };
 }
 
 /** "December 2026", the heading a group of events sits under. */
