@@ -31,13 +31,14 @@ export async function onAuthChange(listener) {
  * both can be changed later in the profile.
  * @returns {Promise<{ needsEmailConfirmation: boolean }>}
  */
-export async function signUp({ email, password }) {
+export async function signUp({ email, password, cell = null }) {
   const client = await getClient();
   const { data, error } = await client.auth.signUp({
     email: cleanEmail(email),
     password,
     options: {
-      data: { role: 'goer' },
+      // The cell number (043, when switched on) goes to the profile through the database's own sign-up step.
+      data: { role: 'goer', ...(cell ? { cell } : {}) },
       emailRedirectTo: appUrl(),
     },
   });

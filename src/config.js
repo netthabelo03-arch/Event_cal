@@ -18,3 +18,9 @@ export const VAPID_PUBLIC_KEY = 'BCz_jzuuAwpNNnH5Ej1PVcIjCjIo6lIJd22NXBCIr-6-79B
 // through a private link (033, already in the database). Off: Hosts only invite
 // artists who have music on plusespot. To switch on: see to-do item F1.
 export const GUEST_ARTIST_LINKS = false;
+
+// Cell numbers on accounts (043, not yet run in the database): asked for at
+// sign-up, one per account, seen only by its owner, changed only with a code
+// sent to the account's email. Off: sign-up and Profile are as before.
+// To switch on: see to-do item F2.
+export const CELL_NUMBERS = false;

@@ -2220,3 +2220,15 @@ body.is-cropping { overflow: hidden; }
 }
 /* The song player's small copy of the clip is only read for its colours (the video fills its frame now). */
 .player__backdrop { display: none; }
+
+/* Cell number on Profile (043, switched on with CELL_NUMBERS). */
+.cell-box { display: flex; flex-direction: column; gap: 10px; padding-top: 8px; border-top: 1px solid var(--color-line); }
+.cell-box__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 14px; border-radius: var(--radius-control); background: var(--color-surface); border: 1px solid var(--color-line); }
+.cell-box__text { display: flex; flex-direction: column; }
+.cell-box__number { font-weight: 600; letter-spacing: 0.04em; }
+.cell-box__note { font-size: 12px; color: var(--color-text-muted); }
+.cell-box__change { min-height: var(--touch-target); font-weight: 700; }
+.cell-box__form { padding: 16px; border-radius: var(--radius-card); background: var(--color-surface); border: 1px solid var(--color-line); }
+.cell-box__title { font-family: var(--font-body); font-size: 17px; font-weight: 700; }
+.cell-box__words { margin: 0; color: var(--color-text-soft); }
+.cell-box__code { font-size: 24px; font-weight: 700; letter-spacing: 0.4em; text-align: center; }
