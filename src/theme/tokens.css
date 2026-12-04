@@ -2,6 +2,13 @@
    Dark (green on black) is the base; the light version overrides it below.
    <html data-theme="light|dark"> is set by index.html before the first paint (see src/theme.js). */
 :root {
+  /* Glass: windows that open over the page with no colour of their own (the page shows through, softened). */
+  --glass-bg: rgb(23 23 23 / 0.55);
+  --glass-text: #fafafa;
+  --glass-muted: #b5b5b5;
+  --glass-line: rgb(255 255 255 / 0.18);
+  --glass-green: #86efac;
+  --glass-veil: rgb(255 255 255 / 0.1);
   --color-ground: #0a0a0a;
   --color-panel: #111111;
   --color-surface: #171717;
@@ -49,6 +56,12 @@
 
 /* The light version: warm off-white, white cards, dark green. */
 :root[data-theme="light"] {
+  --glass-bg: rgb(255 255 255 / 0.55);
+  --glass-text: #1c1917;
+  --glass-muted: #57534e;
+  --glass-line: rgb(28 25 23 / 0.16);
+  --glass-green: #15803d;
+  --glass-veil: rgb(28 25 23 / 0.07);
   --color-ground: #f7f5f0;
   --color-panel: #f0ede5;
   --color-surface: #ffffff;
@@ -88,7 +101,7 @@
 
 /* Parts that are dark in both versions (players, the feed, picture heroes):
    inside them the dark colours apply, whatever the page's version. */
-:root[data-theme="light"] :is(.fx-feeds, .player, .mini, .np-panel, .artist-hero, .music-hero, .mm-hero, .side-menu--guest, .share-sheet, .scan, .dark-island),
+:root[data-theme="light"] :is(.fx-feeds, .player, .mini, .artist-hero, .music-hero, .mm-hero, .side-menu--guest, .share-sheet, .scan, .dark-island),
 :root[data-theme="light"] body.full :is(.side-menu, .tabbar) {
   --color-ground: #0a0a0a;
   --color-panel: #111111;
