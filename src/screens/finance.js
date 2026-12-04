@@ -7,7 +7,8 @@ import { loadViewer } from '../viewer.js';
 import { topBar } from '../usermenu.js';
 import { el, linkTo, whileBusy } from '../dom.js';
 import { rand } from '../admin/queue.js';
-import { FINANCE_PERIODS, COST_CATEGORIES, periodRange, rangeLabel, joburgToday, randsToCents, itemText, toCsv, loadFinance, addCost, removeCost } from '../admin/finance.js';
+import { FINANCE_PERIODS, COST_CATEGORIES, periodRange, rangeLabel, joburgToday, randsToCents, itemText, loadFinance, addCost, removeCost } from '../admin/finance.js';
+import { statementWorkbook } from '../admin/statement.js';
 
 /** "R48,350" for whole rands, "R30.00" style only in the list (exact amounts). */
 function exact(cents) {
@@ -239,14 +240,14 @@ export async function renderFinance({ session }) {
   try { period = sessionStorage.getItem('plusespot.finance-period') || 'month'; } catch { period = 'month'; }
   const dates = el('p', { class: 'admin-head__date' });
   const periods = el('div', { class: 'admin-periods', role: 'group', 'aria-label': 'Period' });
-  const download = el('button', { type: 'button', class: 'button button--quiet fin-download', text: 'Download for accountant' });
+  const download = el('button', { type: 'button', class: 'button button--quiet fin-download', text: 'Download statement (Excel)' });
   const body = el('div', { class: 'fin-body' });
   let current = null;
 
   download.addEventListener('click', () => {
     if (!current) return;
-    const blob = new Blob([toCsv(current.items ?? [])], { type: 'text/csv' });
-    const link = el('a', { href: URL.createObjectURL(blob), download: `plusespot-finance-${current.from}-to-${current.to}.csv` });
+    const blob = new Blob([statementWorkbook(current, joburgToday())], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const link = el('a', { href: URL.createObjectURL(blob), download: `plusespot finance statement ${current.from} to ${current.to}.xlsx` });
     document.body.append(link);
     link.click();
     link.remove();
