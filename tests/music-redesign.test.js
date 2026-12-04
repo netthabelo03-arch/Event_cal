@@ -39,7 +39,7 @@ test('the music keeps playing between pages: one deck, a player bar, a Now Playi
   assert.match(app, /async function show\(\) \{\n[^\n]*\n\s+reclaim\(\);/, 'the song\'s video is taken back before a page changes');
   assert.match(app, /updatePlayerBar\(route\);/);
   const detail = readFileSync(new URL('../src/screens/detail.js', import.meta.url), 'utf8');
-  assert.match(detail, /return \[nowPlayingPage\(track, \{ extra, about, viewerId, live \}\)\];/);
+  assert.match(detail, /return \[nowPlayingPage\(track, \{ extra, about, viewerId, shows \}\)\];/);
   assert.match(detail, /songList\('Popular', popular, \{ numbered: true/);
   const deck = readFileSync(new URL('../src/music/deck.js', import.meta.url), 'utf8');
   assert.match(deck, /if \(song\.status === 'live' && song\.artist_id !== viewerId\) countPlay\(song\.id\);/, 'artists playing their own songs are not counted');

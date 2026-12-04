@@ -9,7 +9,7 @@ import { attachBackdrop } from '../events/feed.js';
 import { clipUrl } from '../events/api.js';
 import { audioUrl } from './api.js';
 import { recordClipWithSound, shareSeconds } from './shareclip.js';
-import { likeButton } from './socialui.js';
+import { likeButton, liveBanner, showCard } from './socialui.js';
 import { addTicks } from './ticks.js';
 import { el, icon } from '../dom.js';
 
@@ -228,10 +228,12 @@ function shareButton(track) {
  * a background coloured from it, the title, the controls, then tabs for what
  * plays next and about the song.
  * @param {object} track the song (already on the deck)
- * @param {{ extra?: HTMLElement[], about?: HTMLElement[], viewerId?: string | null, live?: HTMLElement[] }} parts
+ * @param {{ extra?: HTMLElement[], about?: HTMLElement[], viewerId?: string | null, shows?: object[] }} parts
  *   more for the page, the About tab, who is looking (for the heart), and the artist's coming shows
+ *   (the next one as a banner under the title, all of them in the Upcoming shows tab)
  */
-export function nowPlayingPage(track, { extra = [], about = [], viewerId = null, live = [] } = {}) {
+export function nowPlayingPage(track, { extra = [], about = [], viewerId = null, shows = [] } = {}) {
+  const artistName = track.artist_name || 'the artist';
   const picture = pictureFor('np-picture__video');
   const backdrop = el('canvas', { class: 'np-wash', width: '36', height: '64', 'aria-hidden': 'true' });
   const frame = el('div', { class: 'np-picture' }, picture ? [picture] : []);
@@ -256,7 +258,7 @@ export function nowPlayingPage(track, { extra = [], about = [], viewerId = null,
 
   const tabs = [
     { id: 'next', name: 'Up next', body: upNextList() },
-    ...(live.length > 0 ? [{ id: 'live', name: `${track.artist_name || 'Artist'} live`, body: el('div', { class: 'stack' }, live) }] : []),
+    ...(shows.length > 0 ? [{ id: 'live', name: 'Upcoming shows', body: el('div', { class: 'stack' }, shows.slice(0, 5).map((event) => showCard(event, artistName))) }] : []),
     { id: 'about', name: 'About', body: el('div', { class: 'stack' }, about) },
   ];
   const tabButtons = tabs.map((tab, index) => {
@@ -287,6 +289,7 @@ export function nowPlayingPage(track, { extra = [], about = [], viewerId = null,
       ]),
       ...[likeButton(viewerId, track)].filter(Boolean),
     ]),
+    ...(shows.length > 0 ? [liveBanner(shows[0], artistName, shows.length - 1)] : []),
     progress(),
     controls({ big: true }),
     trouble,

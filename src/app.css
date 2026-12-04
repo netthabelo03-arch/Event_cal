@@ -1446,7 +1446,8 @@ button.queue__play { background: transparent; cursor: pointer; }
 .lineup__row { display: flex; align-items: center; gap: 10px; }
 .lineup__name { flex: 1; font-weight: 600; }
 .lineup__choose { flex: 1; }
-@media (max-width: 420px) { .show-card { flex-wrap: wrap; } .show-card__tickets { margin-left: 60px; } }
+@media (max-width: 480px) { .show-card { display: grid; grid-template-columns: auto minmax(0, 1fr); } .show-card__tickets { grid-column: 1 / -1; justify-content: center; } }
+.upcoming-shows__row .show-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; } .upcoming-shows__row .show-card__tickets { grid-column: 1 / -1; justify-content: center; }
 .np > [hidden], .np-panel [hidden] { display: none; }
 
 /* The laptop side menu before signing in: a slowly moving background behind Events, Music and the account buttons */
@@ -1516,3 +1517,29 @@ button.text-link { border: 0; background: none; color: var(--color-accent); font
 .listeners-panel__count { margin: 0; font-family: var(--font-heading); font-size: 22px; font-weight: 700; display: flex; align-items: center; }
 .listeners-panel__bar { height: 8px; border-radius: 4px; background: rgb(255 255 255 / 0.1); overflow: hidden; }
 .listeners-panel__bar span { display: block; height: 100%; background: linear-gradient(90deg, #a78bfa, #f5b301); }
+
+/* An artist's coming shows on songs and artist pages (like Apple Music's tour dates) */
+#tickets { scroll-margin-top: 88px; }
+.live-banner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; text-decoration: none; color: var(--color-text); background: linear-gradient(90deg, rgb(34 197 94 / 0.22), rgb(34 197 94 / 0.06)); border: 1px solid rgb(34 197 94 / 0.5); }
+.live-banner:hover { border-color: var(--color-events); }
+.live-banner__date { width: 44px; height: 48px; border-radius: 10px; background: #14532d; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.live-banner__text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.live-banner__label { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #86efac; }
+.live-banner__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-events); box-shadow: 0 0 0 0 rgb(34 197 94 / 0.7); animation: live-pulse 2s infinite; flex: none; }
+.live-banner__title { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-banner__meta { font-size: 13px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-banner__cta { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border-radius: 999px; background: var(--color-events); color: #052e16; font-weight: 700; font-size: 13px; white-space: nowrap; }
+@media (max-width: 420px) { .live-banner { grid-template-columns: auto minmax(0, 1fr); } .live-banner__cta { grid-column: 1 / -1; justify-content: center; } }
+@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0.7); } 70% { box-shadow: 0 0 0 8px rgb(34 197 94 / 0); } 100% { box-shadow: 0 0 0 0 rgb(34 197 94 / 0); } }
+@media (prefers-reduced-motion: reduce) { .live-banner__dot { animation: none; } }
+.stage-badge { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 999px; background: rgb(0 0 0 / 0.35); border: 1px solid rgb(34 197 94 / 0.6); color: #bbf7d0; font-size: 14px; font-weight: 700; text-decoration: none; margin-top: 4px; }
+.upcoming-shows { display: flex; flex-direction: column; gap: 8px; }
+.upcoming-shows__row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(280px, 340px); gap: 10px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory; }
+.upcoming-shows__row > * { scroll-snap-align: start; }
+
+/* The artist page's info line: the next event while their music plays */
+.artist-hero__spot { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.artist-hero__spot [hidden] { display: none; }
+.next-event { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; box-sizing: border-box; min-height: 36px; padding: 0 14px; border-radius: 999px; background: rgb(0 0 0 / 0.3); border: 1px solid rgb(34 197 94 / 0.5); color: #bbf7d0; font-size: 14px; font-weight: 600; text-decoration: none; }
+.next-event__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.next-event__cta { flex: none; color: var(--color-events); font-weight: 700; }

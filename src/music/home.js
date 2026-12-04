@@ -8,7 +8,8 @@ import { recentIds } from './deck.js';
 import { playNow, songTile } from './nowplaying.js';
 import { queueRow, artistCard, songSquare } from './cards.js';
 import { el, icon, slidingPills } from '../dom.js';
-import { likedSongs } from './social.js';
+import { likedSongs, showsFor, followedArtistIds } from './social.js';
+import { showCard } from './socialui.js';
 import { addTicks } from './ticks.js';
 
 const PLAY = '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path>';
@@ -86,6 +87,35 @@ export function musicHome(tracks, { viewerId = null, now = new Date() } = {}) {
   }
   quick.hidden = picks.length < 2;
 
+  // Upcoming shows from artists this person follows or has played (signed out:
+  // the artists on the page), the way Apple Music's home shows concerts.
+  const upcoming = el('section', { class: 'section upcoming-shows', 'aria-label': 'Upcoming shows' });
+  upcoming.hidden = true;
+  (async () => {
+    const byId = new Map(tracks.map((track) => [track.artist_id, track.artist_name || 'the artist']));
+    const recentArtists = recentIds().map((id) => tracks.find((track) => track.id === id)?.artist_id).filter(Boolean);
+    const followed = viewerId ? await followedArtistIds(viewerId).catch(() => []) : [];
+    const wanted = [...new Set([...followed, ...recentArtists, ...(viewerId ? [] : [...byId.keys()])])].slice(0, 12);
+    if (wanted.length === 0) return;
+    const shows = await showsFor(wanted);
+    const seen = new Set();
+    const list = [];
+    for (const [artistId, events] of shows) {
+      for (const event of events) {
+        if (seen.has(event.id)) continue;
+        seen.add(event.id);
+        list.push({ event, name: byId.get(artistId) ?? 'An artist' });
+      }
+    }
+    list.sort((a, b) => Date.parse(a.event.starts_at) - Date.parse(b.event.starts_at));
+    if (list.length === 0) return;
+    upcoming.replaceChildren(
+      el('h2', { class: 'section__title', text: 'Upcoming shows' }),
+      el('div', { class: 'upcoming-shows__row' }, list.slice(0, 8).map(({ event, name }) => showCard(event, name))),
+    );
+    upcoming.hidden = false;
+  })().catch(() => {});
+
   return [
     el('div', { class: 'music-home__head' }, [
       el('h2', { class: 'music-home__title', text: 'Music' }),
@@ -93,6 +123,7 @@ export function musicHome(tracks, { viewerId = null, now = new Date() } = {}) {
     ]),
     slidingPills('Genre', genreChoices(tracks), 'all', show),
     quick,
+    upcoming,
     body,
   ];
 }

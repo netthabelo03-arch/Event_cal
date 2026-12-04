@@ -14,11 +14,12 @@ import { CATEGORIES, formatWhen, formatWhenRange, ticketsOnSale, isEventId, stat
 import { friendlyAuthError } from '../auth/errors.js';
 import { findSample, initials } from '../sample.js';
 import { getTrack, listArtistTracks, listLiveTracks } from '../music/api.js';
-import { currentTrack, playTrack } from '../music/deck.js';
+import { currentTrack, playTrack, playing, whileShown } from '../music/deck.js';
 import { askToSignIn } from '../gate.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
 import { followerCount, artistShows, eventLineup, eventGuestNames } from '../music/social.js';
-import { followButton, followersLabel, showCard } from '../music/socialui.js';
+import { followButton, followersLabel, upcomingShowsSection, nextEventLine } from '../music/socialui.js';
+import { takeGoToTickets } from '../gotickets.js';
 import { artistBadges, tickBadge, listenersLabel, GOLD_LISTENERS } from '../music/ticks.js';
 import { reportPanel } from '../reports/panel.js';
 import { canReport } from '../reports/reports.js';
@@ -188,7 +189,14 @@ async function realEvent(id, viewerId, navigate) {
   // Tickets are on sale until the event ends (a festival keeps selling while it runs).
   if (event.status === 'live' && ticketsOnSale(event, Date.now())) {
     const tickets = await ticketsBox(event, navigate, Boolean(viewerId));
-    if (tickets) parts.push(tickets);
+    if (tickets) {
+      tickets.id = 'tickets';
+      parts.push(tickets);
+      // Came from "Get tickets": open at the ticket box.
+      if (takeGoToTickets(event.id)) {
+        setTimeout(() => tickets.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+      }
+    }
   }
   // A reminder only makes sense before the event starts.
   if (event.status === 'live' && Date.parse(event.starts_at) > Date.now()) {
@@ -246,8 +254,7 @@ async function realTrack(id, viewerId) {
   } catch {
     shows = [];
   }
-  const live = shows.slice(0, 3).map((event) => showCard(event, track.artist_name || 'the artist'));
-  return [nowPlayingPage(track, { extra, about, viewerId, live })];
+  return [nowPlayingPage(track, { extra, about, viewerId, shows })];
 }
 
 /**
@@ -304,22 +311,35 @@ async function realArtist(artistId, viewerId) {
     if (followers !== null) followers = Math.max(0, followers + change);
     showMeta();
   });
-  const hero = el('div', { class: 'artist-hero', style: `--artist-tone:${genreTone(genre)}` }, [
-    el('span', { class: 'artist-chip__photo artist-hero__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),
-    nameLine,
-    listeners,
-    meta,
-    el('div', { class: 'artist-hero__buttons' }, [...(followNode ? [followNode] : []), play, share]),
-  ]);
+  // Coming shows (hosted or playing): Upcoming shows, under the top.
   let shows = [];
   try {
     shows = await artistShows(artistId);
   } catch {
     shows = [];
   }
+  // While this artist's music plays, their next event shows on a line under
+  // genre, songs and followers, opening the event at its tickets.
+  const next = shows[0] ? nextEventLine(shows[0]) : null;
+  const metaSpot = el('div', { class: 'artist-hero__spot' }, [meta, ...(next ? [next] : [])]);
+  if (next) {
+    const swap = () => {
+      const on = currentTrack()?.artist_id === artistId && playing();
+      next.hidden = !on;
+    };
+    whileShown(metaSpot, swap);
+    swap();
+  }
+  const hero = el('div', { class: 'artist-hero', style: `--artist-tone:${genreTone(genre)}` }, [
+    el('span', { class: 'artist-chip__photo artist-hero__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),
+    nameLine,
+    listeners,
+    metaSpot,
+    el('div', { class: 'artist-hero__buttons' }, [...(followNode ? [followNode] : []), play, share]),
+  ]);
   return [
     hero,
-    ...shows.slice(0, 3).map((event) => showCard(event, name)),
+    ...(shows.length > 0 ? [upcomingShowsSection(shows, name)] : []),
     songList('Popular', popular, { numbered: true, meta: (track) => playsLabel(track.play_count), viewerId }),
   ];
 }
