@@ -7,7 +7,7 @@ import { clipPath, startsAtIso } from './rules.js';
 import { cleanSearch } from './discovery.js';
 
 const BUCKET = 'clips';
-const COLUMNS = 'id, host_id, host_name, title, description, starts_at, ends_at, venue, city, category, clip_path, clip_seconds, status, reject_reason, created_at, view_count, refund_days';
+const COLUMNS = 'id, host_id, host_name, title, description, starts_at, ends_at, venue, city, category, clip_path, clip_seconds, photo_paths, status, reject_reason, created_at, view_count, refund_days';
 
 /** @returns {Promise<boolean>} whether the signed-in person is an admin */
 export async function isAdmin() {
@@ -38,7 +38,8 @@ async function uploadClip(client, userId, file) {
  */
 export async function createEvent(userId, hostName, form) {
   const client = await getClient();
-  const path = form.clipPath ?? await uploadClip(client, userId, form.clipFile);
+  // A video is optional when the event has photos (038).
+  const path = form.clipPath ?? (form.clipFile ? await uploadClip(client, userId, form.clipFile) : null);
 
   const { data, error } = await client
     .from('events')
@@ -52,7 +53,8 @@ export async function createEvent(userId, hostName, form) {
       venue: form.venue.trim(),
       category: form.category,
       clip_path: path,
-      clip_seconds: Math.round(form.clipSeconds * 10) / 10,
+      clip_seconds: path ? Math.round(form.clipSeconds * 10) / 10 : null,
+      photo_paths: form.photoPaths ?? [],
       status: 'in_review',
       refund_days: Number.isInteger(form.refundDays) ? form.refundDays : null,
     })
@@ -86,6 +88,8 @@ export async function resubmitEvent(userId, eventId, form, ticketTypes) {
     p_clip_path: path,
     p_clip_seconds: seconds,
     p_ends_at: startsAtIso(form.endDate, form.endTime),
+    // New photos replace the old ones; none chosen keeps them.
+    p_photo_paths: form.photoPaths ?? null,
   });
   if (error) throw error;
 }

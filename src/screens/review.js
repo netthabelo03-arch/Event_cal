@@ -5,6 +5,7 @@ import { mostLiked } from '../music/social.js';
 import { likesLabel, playsLabel } from '../music/rules.js';
 import { adminTodo } from '../admin/tasks.js';
 import { listReviewQueue, reviewEvent, clipUrl, listEndRequests, decideEndRequest } from '../events/api.js';
+import { eventGallery } from '../events/photos.js';
 import { listTrackQueue, reviewTrack, audioUrl } from '../music/api.js';
 import { genreName, formatTime, MAX_AUDIO_SECONDS } from '../music/rules.js';
 import { listOpenDisputes, resolveDispute, isOverdue, disputeErrorMessage } from '../music/disputes.js';
@@ -143,8 +144,9 @@ async function disputeCard(dispute, onDone) {
 }
 
 async function reviewCard(event, onDone) {
-  const video = el('video', { class: 'clip', controls: '', preload: 'metadata', playsinline: '' });
-  video.src = await clipUrl(event.clip_path);
+  // The Admin sees every photo and the video, as Goers will (038).
+  const gallery = await eventGallery(event, clipUrl);
+  const video = gallery.video ?? el('video');
 
   // Show the clip's true length once the browser has read it, so the admin
   // does not have to trust the length the host's device reported.
@@ -178,10 +180,10 @@ async function reviewCard(event, onDone) {
   const approve = el('button', { type: 'button', class: 'button button--primary', text: 'Approve' });
 
   const card = el('li', { class: 'review-card' }, [
-    video,
+    gallery.node,
     el('span', { class: 'event-row__title', text: event.title }),
     ...event.lines.map((line) => el('span', { class: 'event-row__meta', text: line })),
-    length,
+    ...(gallery.video ? [length] : [el('span', { class: 'event-row__meta', text: `Photos only (${(event.photo_paths ?? []).length})` })]),
     ...audioParts,
     el('p', { class: 'review-card__text', text: event.text }),
     el('div', { class: 'field' }, [

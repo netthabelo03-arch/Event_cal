@@ -12,6 +12,7 @@ import { legalLinks } from './legal.js';
 import { listLiveTracks } from '../music/api.js';
 import { musicHome } from '../music/home.js';
 import { clipUrl } from '../events/api.js';
+import { eventPicture } from '../events/photos.js';
 import { CATEGORIES, formatWhen } from '../events/rules.js';
 import { SAMPLE_SECTIONS, initials } from '../sample.js';
 import { hashFor } from '../router.js';
@@ -42,14 +43,11 @@ async function spotlightSlide(item, sample) {
   if (sample) {
     art = el('span', { class: 'spotlight__art spotlight__art--sample', 'aria-hidden': 'true', text: initials(item.title) });
   } else {
-    video = el('video', { class: 'spotlight__art spotlight__clip', muted: '', playsinline: '', loop: '', preload: 'metadata', 'aria-hidden': 'true' });
-    video.muted = true;
-    try {
-      video.src = await clipUrl(item.clip_path);
-    } catch {
-      // No clip: the dark frame stays.
-    }
-    art = video;
+    // Its video, or its first photo when it has no video (038).
+    const picture = await eventPicture(item, 'spotlight__art spotlight__clip', clipUrl);
+    video = picture.video;
+    if (video) video.loop = true;
+    art = picture.node;
   }
   const meta = sample ? item.meta : `${formatWhen(item.starts_at)} · ${item.venue}`;
   const node = el('a', { class: 'spotlight__card', href }, [

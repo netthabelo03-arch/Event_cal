@@ -91,7 +91,8 @@ async function loadSlides(list, make) {
 
 export async function renderFeed({ session = null, id = null } = {}) {
   const [eventSlides, trackSlides] = await Promise.all([
-    loadSlides(() => listLiveEvents(), eventSlide),
+    // The feed plays videos: events with photos only are not in it.
+    loadSlides(async () => (await listLiveEvents()).filter((event) => event.clip_path), eventSlide),
     loadSlides(() => listLiveTracks(50), trackSlide),
   ]);
 

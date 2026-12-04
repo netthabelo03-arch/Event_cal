@@ -32,3 +32,25 @@ test('artist page: while their music plays, the next event shows under the info 
   assert.match(detail, /const on = currentTrack\(\)\?\.artist_id === artistId && playing\(\);\n\s+next\.hidden = !on;\n\s+\};/);
   assert.doesNotMatch(detail, /meta\.hidden = on;/, 'genre, songs and followers stay');
 });
+
+test('038: events have up to 4 photos and/or a video, at least one', async () => {
+  const { eventMedia, hasMedia, MAX_PHOTOS } = await import('../src/events/photos.js');
+  assert.equal(MAX_PHOTOS, 4);
+  assert.deepEqual(eventMedia({ clip_path: 'v.mp4', photo_paths: ['a', 'b'] }).map((item) => item.kind), ['video', 'photo', 'photo'], 'video first, then photos');
+  assert.equal(eventMedia({ clip_path: null, photo_paths: ['a', 'b', 'c', 'd', 'e'] }).length, 4);
+  assert.equal(hasMedia({ clip: false, photos: 0 }), false);
+  assert.equal(hasMedia({ clip: false, photos: 1 }), true);
+  const { checkEvent } = await import('../src/events/rules.js');
+  const { errors } = checkEvent({ title: '', date: '', time: '', endDate: '', endTime: '', venue: '', category: null, description: '', clipFile: null, clipSeconds: null, photoCount: 0 }, Date.now());
+  assert.equal(errors.clip, 'Add at least 1 photo or a video.');
+  const withPhoto = checkEvent({ title: '', date: '', time: '', endDate: '', endTime: '', venue: '', category: null, description: '', clipFile: null, clipSeconds: null, photoCount: 1 }, Date.now());
+  assert.equal(withPhoto.errors.clip, undefined, 'a photo is enough');
+  const sql = readFileSync(new URL('../supabase/038_event_photos.sql', import.meta.url), 'utf8');
+  assert.match(sql, /check \(clip_path is not null or cardinality\(photo_paths\) >= 1\)/);
+  assert.match(sql, /check \(cardinality\(photo_paths\) <= 4\)/);
+  assert.match(sql, /and not exists \(select 1 from public\.events e where o\.bucket_id = 'photos' and o\.name = any \(e\.photo_paths\)\)/, 'the clean-up never removes an event\'s photos');
+  const detail = readFileSync(new URL('../src/screens/detail.js', import.meta.url), 'utf8');
+  assert.match(detail, /const gallery = await eventGallery\(event, clipUrl/);
+  const feed = readFileSync(new URL('../src/screens/feed.js', import.meta.url), 'utf8');
+  assert.match(feed, /\.filter\(\(event\) => event\.clip_path\)/, 'the Feed plays videos only');
+});
