@@ -13,6 +13,7 @@ import { adminTodo } from '../admin/tasks.js';
 import { mostLiked } from '../music/social.js';
 import { likesLabel, playsLabel } from '../music/rules.js';
 import { formatWhen } from '../events/rules.js';
+import { mostLikedEvents, eventLikesLabel } from '../events/likes.js';
 
 export const PERIODS = [
   { days: 1, name: 'Today' },
@@ -163,6 +164,29 @@ export async function mostLikedSection(limit = 5) {
   ]);
 }
 
+/** Admins only: the most liked live events (042), with likes and views. */
+export async function mostLikedEventsSection(limit = 5) {
+  let events;
+  try {
+    events = await mostLikedEvents(limit);
+  } catch (error) {
+    return el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) });
+  }
+  return el('section', { class: 'admin-card', 'aria-labelledby': 'admin-liked-events' }, [
+    el('h2', { id: 'admin-liked-events', class: 'admin-card__title', text: 'Most liked events' }),
+    events.length === 0
+      ? el('p', { class: 'event-row__meta', text: 'No likes yet.' })
+      : el('ol', { class: 'admin-liked' }, events.map((event, index) => el('li', { class: 'admin-liked__row' }, [
+        el('span', { class: 'admin-liked__rank', text: String(index + 1) }),
+        el('span', { class: 'admin-liked__text' }, [
+          linkTo(`#/event/${event.event_id}`, event.title),
+          el('span', { class: 'event-row__meta', text: `${event.host_name || 'A host'} · ${formatWhen(event.starts_at)} · ${event.views.toLocaleString('en-US')} views` }),
+        ]),
+        el('span', { class: 'admin-liked__likes', text: eventLikesLabel(event.likes) }),
+      ]))),
+  ]);
+}
+
 export async function renderAdmin({ session }) {
   const { profile, admin } = await loadViewer(session);
   const bar = topBar({ profile, session, admin });
@@ -211,8 +235,8 @@ export async function renderAdmin({ session }) {
     main.replaceChildren(needsYou(entries), salesChart(numbers), sellingBest(numbers));
   }
 
-  const [, liked, todo] = await Promise.all([draw(), mostLikedSection(), adminTodo(session.user.id)]);
-  side.append(todo, liked);
+  const [, liked, likedEvents, todo] = await Promise.all([draw(), mostLikedSection(), mostLikedEventsSection(), adminTodo(session.user.id)]);
+  side.append(todo, likedEvents, liked);
 
   return [
     bar,

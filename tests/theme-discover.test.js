@@ -30,7 +30,7 @@ test('theme: index.html sets the version before the first paint, and both versio
   assert.deepEqual(names(light), names(dark), 'the light version overrides every colour the dark one sets');
   assert.match(tokens, new RegExp(`--color-ground: ${THEME_COLOURS.light};`));
   assert.match(tokens, new RegExp(`--color-ground: ${THEME_COLOURS.dark};`));
-  assert.match(tokens, /:is\(\.feed, \.feeds, \.player, \.mini,/, 'players and the feed stay dark in the light version');
+  assert.match(tokens, /:is\(\.fx-feeds, \.player, \.mini,/, 'players and the feed stay dark in the light version');
   const menu = read('../src/usermenu.js');
   assert.equal(menu.match(/searchButton\(\), themeButton\(\),/g).length, 2, 'the switch is in the top bar, signed in or not');
 });

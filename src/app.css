@@ -450,82 +450,8 @@ body.wide .clip { max-width: 420px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
 .grid .card { width: auto; }
 
-/* The feed: one clip per screen, edge to edge, snapping from one to the next. */
+/* Screens that fill the window (the feed): no column, no padding. Its own styles are at the end. */
 body.full .app { max-width: none; padding: 0; gap: 0; }
-.feed {
-  height: 100vh;
-  height: 100dvh;
-  overflow-y: auto;
-  scroll-snap-type: y mandatory;
-  overscroll-behavior: contain;
-  background: #000;
-}
-.feed__slide {
-  position: relative;
-  height: 100vh;
-  height: 100dvh;
-  display: flex;
-  align-items: flex-end;
-  color: var(--color-text);
-  text-decoration: none;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-.feed__slide:hover { color: var(--color-text); }
-/* Whole clip visible on wide screens; fill the screen on phones. */
-.feed__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-@media (max-width: 600px) { .feed__video { object-fit: cover; } }
-.feed__info {
-  position: relative;
-  width: 100%;
-  padding: 96px 24px 40px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  background: linear-gradient(transparent, rgb(0 0 0 / 0.85));
-}
-.feed__host { font-size: 14px; font-weight: 600; color: var(--color-accent-hover); }
-.feed__title { font-family: var(--font-heading); font-weight: 700; font-size: 28px; line-height: 1.15; }
-.feed__meta { font-size: 15px; color: var(--color-text-soft); }
-.feed__cta { margin-top: 6px; font-size: 13px; color: var(--color-text-muted); }
-.feed__bar {
-  position: fixed;
-  z-index: 5;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: linear-gradient(rgb(0 0 0 / 0.6), transparent);
-  pointer-events: none;
-}
-.feed__bar > * { pointer-events: auto; }
-.feed__label { font-family: var(--font-heading); font-weight: 700; font-size: 18px; }
-.feed__button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--touch-target);
-  height: var(--touch-target);
-  color: var(--color-text);
-  background: rgb(0 0 0 / 0.5);
-  border-radius: 50%;
-}
-.feed__button:hover { color: var(--color-text); }
-.feed__hint {
-  position: fixed;
-  z-index: 5;
-  bottom: 8px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: 12px;
-  color: var(--color-text-muted);
-  pointer-events: none;
-}
-.feed__empty { min-height: 100vh; padding: 96px 24px; display: flex; flex-direction: column; gap: 16px; max-width: 480px; margin: 0 auto; }
 
 /* Phones (defect D-003): keep the top bar, the feed text and paired fields from overlapping. */
 .topbar { min-width: 0; }
@@ -545,100 +471,15 @@ body.full .app { max-width: none; padding: 0; gap: 0; }
   .user-menu__button { max-width: 140px; padding: 0 10px 0 12px; }
   .field-pair { grid-template-columns: 1fr; }
 
-  /* Feed: the hint moves up into the top bar's space instead of covering the text. */
-  .feed__hint { display: none; }
-  .feed__info { padding: 96px 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
-  .feed__title { font-size: 24px; }
-  .feed__bar { padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; }
 }
 
-/* Feed (defect D-004): the event's details sit below the clip, never on top of it.
-   The clip takes the space between the top bar and the details. */
-.feed__slide {
-  flex-direction: column;
-  align-items: stretch;
-  padding-top: calc(76px + env(safe-area-inset-top, 0px));
-  background: var(--color-ground);
-}
-.feed__video {
-  position: relative;
-  inset: auto;
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  height: auto;
-  background: #000;
-}
-.feed__info {
-  flex: none;
-  padding: 16px 24px calc(28px + env(safe-area-inset-bottom, 0px));
-  background: var(--color-ground);
-}
-.feed__bar { background: var(--color-ground); }
-.feed__hint { display: none; }
-
-@media (max-width: 480px) {
-  .feed__slide { padding-top: calc(68px + env(safe-area-inset-top, 0px)); }
-  .feed__info { padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
-}
 
 /* Clips (defect D-004): always show the whole frame, never crop it, so any
    words a host put inside their video stay fully visible and readable. */
-.feed__video,
+
 .card__clip,
 .clip { object-fit: contain; }
-@media (max-width: 480px) { .feed__video { object-fit: contain; } }
 
-/* Feed, full screen like a short-video app: the clip fills the screen and the
-   event's details float over its lower part. On wide screens the feed is a
-   phone-shaped column in the middle. These rules replace the earlier feed layout. */
-.feed { background: #000; }
-.feed__slide {
-  flex-direction: row;
-  align-items: flex-end;
-  padding-top: 0;
-  background: #000;
-}
-.feed__video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.feed__info {
-  position: relative;
-  padding: 140px 24px calc(32px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(transparent, rgb(0 0 0 / 0.85));
-  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
-}
-.feed__bar { background: linear-gradient(rgb(0 0 0 / 0.55), transparent); }
-
-@media (min-width: 600px) {
-  .feed__slide { width: min(100%, calc(100dvh * 9 / 16)); margin: 0 auto; }
-  .feed__bar { left: 50%; right: auto; width: min(100%, calc(100dvh * 9 / 16)); transform: translateX(-50%); }
-}
-@media (max-width: 480px) {
-  .feed__slide { padding-top: 0; }
-  .feed__video { object-fit: cover; }
-  .feed__info { padding: 120px 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
-}
-
-/* Feed (D-004, second fix): the clip is shown whole, never cut, centred on the
-   screen. A blurred, darkened copy of it fills the space around it, as in
-   short-video apps, so the screen still feels full. */
-.feed__backdrop {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  filter: blur(28px) brightness(0.55);
-  transform: scale(1.15);
-}
-.feed__slide { overflow: hidden; }
-.feed__video,
-.feed__video:is(*) { object-fit: contain; background: transparent; }
-@media (max-width: 480px) { .feed__video { object-fit: contain; } }
 
 /* Sprint 4: reminders. */
 .reminder-box { padding: 16px; background: var(--color-surface); border-radius: var(--radius-card); }
@@ -898,7 +739,7 @@ body.full .app { max-width: none; padding: 0; gap: 0; }
 .guest--in { opacity: 0.65; }
 
 /* Boosts (Sprint 7): the "Promoted" label and the host's boost panel. */
-.card__tag, .feed__promoted {
+.card__tag{
   align-self: flex-start;
   padding: 2px 8px;
   border-radius: 999px;
@@ -1012,19 +853,14 @@ body.full .app { max-width: none; padding: 0; gap: 0; }
 @property --clip-strength { syntax: '<percentage>'; inherits: true; initial-value: 85%; }
 .has-clip-colours { transition: --clip-accent 0.7s ease, --clip-scrim 0.7s ease, --clip-strength 0.7s ease; }
 @supports (background: color-mix(in srgb, red 50%, transparent)) {
-  .feed__slide.has-clip-colours .feed__info {
-    background: linear-gradient(transparent, color-mix(in srgb, var(--clip-scrim) calc(var(--clip-strength) * 0.6), transparent) 35%, color-mix(in srgb, var(--clip-scrim) var(--clip-strength), transparent));
-    text-shadow: 0 1px 3px color-mix(in srgb, var(--clip-scrim) 70%, transparent);
-  }
+
   .player.has-clip-colours .player__shade {
     background: linear-gradient(color-mix(in srgb, var(--clip-scrim) 35%, transparent), transparent 22%, transparent 45%, color-mix(in srgb, var(--clip-scrim) var(--clip-strength), transparent));
   }
 }
-.feed__slide.has-clip-colours .feed__host,
-.feed__slide.has-clip-colours .feed__cta,
+
 .player.has-clip-colours .player__info .caption { color: var(--clip-accent); }
-.feed__slide.has-clip-colours .feed__promoted { background: var(--clip-accent); color: var(--clip-scrim); }
-.feed__slide.has-clip-colours .feed__meta { color: rgb(255 255 255 / 0.86); }
+
 .player.has-clip-colours .player__button { background: var(--clip-accent); color: var(--clip-scrim); }
 @media (prefers-reduced-motion: reduce) { .has-clip-colours { transition: none; } }
 
@@ -1064,89 +900,7 @@ body.full .app { max-width: none; padding: 0; gap: 0; }
 .upload[data-state="done"] .upload__text { color: var(--color-accent); }
 .upload[data-state="failed"] .upload__text { color: var(--color-danger); }
 .upload__retry { justify-self: start; }
-/* The feed's sections (Events | Music) sit side by side: swipe sideways
-   between them, up and down within each. */
-.feeds {
-  display: flex;
-  height: 100vh;
-  height: 100dvh;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  background: #000;
-}
-.feeds::-webkit-scrollbar { display: none; }
-.feeds__pane {
-  position: relative;
-  flex: 0 0 100%;
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-.feeds__pane > .feed__empty { padding-top: calc(110px + env(safe-area-inset-top, 0px)); }
-.feed__tabs {
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.5);
-  backdrop-filter: blur(8px);
-}
-.feed__tab {
-  min-height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: rgb(255 255 255 / 0.72);
-  font: 700 15px/1 var(--font-heading);
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-.feed__tab[aria-selected="true"] { background: #fff; color: #000; }
-.feed__sound {
-  position: absolute;
-  z-index: 4;
-  top: calc(76px + env(safe-area-inset-top, 0px));
-  right: 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.55);
-  color: #fff;
-  font: 600 14px/1 var(--font-body, inherit);
-  backdrop-filter: blur(8px);
-  cursor: pointer;
-}
-.feed__sound[aria-pressed="true"] { background: var(--color-accent); color: #000; }
-@media (min-width: 600px) {
-  .feed__sound { right: calc(50% - min(50%, calc(100dvh * 9 / 32)) + 12px); }
-}
-.feed__swipe {
-  position: fixed;
-  z-index: 5;
-  left: 50%;
-  bottom: calc(150px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.6);
-  color: #fff;
-  font-size: 13px;
-  white-space: nowrap;
-  pointer-events: none;
-  transition: opacity 0.6s ease;
-}
-.feed__swipe:empty, .feed__swipe--gone { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .feed__tab, .feed__swipe { transition: none; } }
+
 
 /* Ticket box: the bar and its words match the sales labels elsewhere:
    green "Tickets available", amber "Selling fast" and the 75–95% steps, red "Sold out". */
@@ -2089,6 +1843,9 @@ button.next-event { cursor: pointer; font: inherit; font-size: 14px; font-weight
 .evp-actions { display: flex; gap: 8px; }
 .evp-action { flex: 1; width: auto; min-height: var(--touch-target); padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
 .evp-action--on { border-color: var(--color-accent); color: var(--color-accent-hover); }
+.evp-like { flex: 0 1 auto; padding: 0 14px; }
+.evp-like--on { color: #e11d48; }
+.evp-like--on svg { fill: currentColor; }
 .evp-head { display: flex; flex-direction: column; gap: 4px; }
 .evp-title { font-size: 28px; line-height: 1.05; }
 @media (min-width: 1024px) { .evp-title { font-size: 34px; } }
@@ -2282,3 +2039,112 @@ body:has(.tabbar[hidden]) .pay-bar { bottom: calc(12px + env(safe-area-inset-bot
 .feed-bar__title { font-weight: 700; font-size: 15px; }
 .feed-bar__note { font-size: 12px; color: #d6d3d1; }
 .feed-bar__go { font-size: 20px; color: #d6d3d1; }
+
+/* The feed (4 Dec): one video per screen, snapping from one to the next; two
+   sections side by side. A short rail of round buttons on the right, the words
+   and one clear button over the lower part, a thin progress line. Always dark. */
+body.full { --fx-bar: 0px; background: #000; }
+@media (max-width: 1023px) { body.full:has(.tabbar:not([hidden])) { --fx-bar: calc(65px + env(safe-area-inset-bottom, 0px)); } }
+body.full:has(.tabbar:not([hidden])) .app { padding-bottom: 0; }
+/* The top bar is on the feed only for the laptop's side menu. */
+body.full .topbar { display: contents; }
+body.full .topbar > :not(.side-menu) { display: none; }
+body.full .tabbar { background: #0a0a0a; border-top-color: rgb(255 255 255 / 0.12); }
+.fx-feeds { display: flex; height: calc(100dvh - var(--fx-bar)); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; background: #000; color: #fff; }
+.fx-feeds::-webkit-scrollbar { display: none; }
+.fx-pane { position: relative; flex: 0 0 100%; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; }
+.fx-list { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+.fx-list::-webkit-scrollbar { display: none; }
+.fx-slide { position: relative; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; background: #000; }
+.fx-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(28px) brightness(0.55); transform: scale(1.15); }
+.fx-stage { position: absolute; inset: 0; display: flex; align-items: flex-end; }
+/* The clip is shown whole, never cut, so words a host put in the video stay readable. */
+.fx-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.fx-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / 0.45) 0%, transparent 18%, transparent 42%, rgb(0 0 0 / 0.88) 100%); pointer-events: none; }
+.fx-open { position: absolute; inset: 0; }
+@supports (background: color-mix(in srgb, red 50%, transparent)) {
+  .fx-slide.has-clip-colours .fx-shade { background: linear-gradient(180deg, color-mix(in srgb, var(--clip-scrim) 45%, transparent) 0%, transparent 18%, transparent 42%, color-mix(in srgb, var(--clip-scrim) var(--clip-strength), transparent) 100%); }
+}
+.fx-foot { position: relative; width: 100%; display: flex; flex-direction: column; gap: 14px; padding: 0 14px 12px; pointer-events: none; }
+.fx-foot a, .fx-foot button { pointer-events: auto; }
+.fx-info { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; padding-right: 64px; text-shadow: 0 1px 3px rgb(0 0 0 / 0.5); }
+.fx-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fx-chip { padding: 4px 9px; border-radius: 6px; background: rgb(0 0 0 / 0.45); color: #fff; font-size: 11px; font-weight: 600; text-shadow: none; }
+.fx-chip--promoted { background: #c4f135; color: #0a0a0a; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.fx-chip--hot { color: #fdba74; }
+.fx-by, .fx-by__link { display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; }
+.fx-by:hover, .fx-by__link:hover { color: #fff; }
+.fx-by__photo { width: 32px; height: 32px; border-radius: 50%; background: rgb(255 255 255 / 0.18); display: grid; place-items: center; font-size: 11px; font-weight: 700; text-shadow: none; }
+.fx-by__name { font-weight: 600; font-size: 14px; }
+.fx-follow.follow-button { min-height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.5); background: transparent; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; width: auto; }
+.fx-follow.follow-button[aria-pressed="true"] { background: #fff; color: #0a0a0a; }
+.fx-title { font-family: var(--font-body); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; color: #fff; text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fx-title:hover { color: #fff; }
+.fx-meta { font-size: 13px; color: #e7e5e4; }
+.fx-when { display: flex; align-items: center; gap: 10px; }
+.fx-when__tile { flex: none; display: flex; flex-direction: column; align-items: center; width: 42px; padding: 4px 0; border-radius: 8px; background: #fff; color: #1c1917; text-shadow: none; }
+.fx-when__month { font-size: 10px; font-weight: 600; color: #6b6660; letter-spacing: 0.08em; }
+.fx-when__day { font-size: 17px; font-weight: 700; line-height: 1.05; }
+.fx-when__text { display: flex; flex-direction: column; gap: 1px; font-size: 13px; min-width: 0; }
+.fx-when__time { font-weight: 600; }
+.fx-when__place { color: #e7e5e4; }
+.fx-buttons { display: flex; gap: 8px; }
+.fx-primary { flex: 1; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border-radius: 12px; background: #fff; color: #1c1917; font-weight: 700; font-size: 15px; text-decoration: none; }
+.fx-primary:hover { color: #1c1917; background: #f5f5f4; }
+.fx-secondary { min-height: 48px; padding: 0 16px; display: inline-flex; align-items: center; border-radius: 12px; background: rgb(255 255 255 / 0.16); color: #fff; font-weight: 600; font-size: 14px; text-decoration: none; backdrop-filter: blur(8px); }
+.fx-secondary:hover { color: #fff; background: rgb(255 255 255 / 0.24); }
+.fx-progress { height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.25); overflow: hidden; }
+.fx-progress > span { display: block; width: 0; height: 100%; background: #fff; }
+.fx-slide.is-playing .fx-progress > span { animation: fx-progress var(--fx-seconds, 10s) linear forwards; }
+@keyframes fx-progress { from { width: 0; } to { width: 100%; } }
+.fx-rail { position: absolute; z-index: 2; right: 10px; bottom: 96px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.fx-rail__button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: #fff; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
+.fx-rail__round { width: 46px; height: 46px; border-radius: 50%; background: rgb(0 0 0 / 0.4); display: grid; place-items: center; backdrop-filter: blur(8px); transition: transform 0.15s ease; }
+.fx-rail__button:active .fx-rail__round { transform: scale(0.9); }
+.fx-rail__button.is-on .fx-rail__round { background: rgb(255 255 255 / 0.92); color: #0a0a0a; }
+.fx-rail__button--like.is-on .fx-rail__round { background: rgb(0 0 0 / 0.4); color: #fb7185; }
+.fx-rail__button--like.is-on .fx-rail__round svg { fill: currentColor; }
+.fx-steps { display: none; }
+.fx-panel { display: none; }
+.fx-top { position: fixed; z-index: 5; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 0; pointer-events: none; color: #fff; }
+.fx-top > * { pointer-events: auto; }
+.fx-round { width: var(--touch-target); height: var(--touch-target); border-radius: 50%; background: rgb(0 0 0 / 0.35); color: #fff; display: grid; place-items: center; backdrop-filter: blur(8px); }
+.fx-round:hover { color: #fff; }
+.fx-tabs { display: flex; gap: 22px; }
+.fx-tab { min-height: var(--touch-target); padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: rgb(255 255 255 / 0.65); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
+.fx-tab[aria-selected="true"] { color: #fff; font-weight: 700; border-bottom-color: #fff; }
+.fx-hint { position: fixed; z-index: 5; left: 50%; top: 45%; transform: translateX(-50%); margin: 0; padding: 8px 14px; border-radius: 999px; background: rgb(0 0 0 / 0.5); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; transition: opacity 0.6s ease; }
+.fx-hint:empty, .fx-hint--gone { opacity: 0; }
+.fx-empty { min-height: 100%; padding: calc(110px + env(safe-area-inset-top, 0px)) 24px 96px; display: flex; flex-direction: column; gap: 16px; max-width: 480px; margin: 0 auto; }
+@media (prefers-reduced-motion: reduce) { .fx-hint, .fx-rail__round { transition: none; } .fx-slide.is-playing .fx-progress > span { animation: none; width: 100%; } }
+/* Laptop: the video is a tall column in the middle over its blurred copy; the
+   rail and the arrows sit beside it, then a panel with tickets and what is next. */
+@media (min-width: 1024px) {
+  body.full .side-menu { background: #0a0a0a; border-right: 1px solid rgb(255 255 255 / 0.12); }
+  .fx-top { left: 232px; justify-content: center; gap: 24px; padding-top: 14px; }
+  .fx-top__back, .fx-hint { display: none; }
+  .fx-slide { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 68px 24px 24px; }
+  .fx-stage { position: relative; inset: auto; flex: none; height: 100%; aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden; background: #000; box-shadow: 0 30px 80px rgb(0 0 0 / 0.7); }
+  .fx-info { padding-right: 0; }
+  .fx-rail { position: relative; right: auto; bottom: auto; flex: none; gap: 16px; }
+  .fx-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .fx-step { width: var(--touch-target); height: var(--touch-target); border-radius: 50%; border: 0; background: rgb(0 0 0 / 0.4); color: #fff; display: grid; place-items: center; cursor: pointer; }
+  .fx-slide:first-child .fx-step:first-child, .fx-slide:last-child .fx-step:last-child { opacity: 0.3; pointer-events: none; }
+  .fx-panel { position: relative; flex: 0 1 320px; align-self: stretch; display: flex; flex-direction: column; gap: 16px; min-width: 0; overflow: hidden; }
+  .fx-card { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 16px; background: rgb(10 10 10 / 0.8); border: 1px solid rgb(255 255 255 / 0.12); backdrop-filter: blur(12px); }
+  .fx-card__label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #a3a3a3; }
+  .fx-card__row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-weight: 600; }
+  .fx-card__price { font-weight: 700; white-space: nowrap; }
+  .fx-card__note { font-size: 12px; color: #a3a3a3; }
+  .fx-card__note--hot { color: #fdba74; font-weight: 600; }
+  .fx-card .fx-primary { flex: none; }
+  .fx-card--next { gap: 4px; padding: 12px; }
+  .fx-card--next .fx-card__label { padding: 4px 8px; }
+  .fx-next { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px; border: 0; border-radius: 10px; background: transparent; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+  .fx-next:hover { background: rgb(255 255 255 / 0.08); }
+  .fx-next__title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fx-next__meta { font-size: 12px; color: #a3a3a3; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) { .fx-panel { display: none; } }
+/* Where the panel shows, its Get tickets button does the job of the one over the video. */
+@media (min-width: 1280px) { .fx-slide--event .fx-buttons { display: none; } }

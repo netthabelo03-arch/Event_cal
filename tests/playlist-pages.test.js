@@ -26,7 +26,8 @@ test('on a phone, a bar at the bottom: Discover, Music, Feed, Tickets', () => {
   assert.equal(tabFor({ screen: 'detail', kind: 'artist', id: 'x' }), 'music');
   assert.equal(tabFor({ screen: 'detail', kind: 'event', id: 'x' }), null);
   assert.equal(tabFor({ screen: 'order', id: 'x' }), 'tickets');
-  assert.equal(showsTabBar({ screen: 'feed' }), false, 'the full-screen feed has its own controls');
+  assert.equal(showsTabBar({ screen: 'feed' }), true, 'the feed keeps the bar (4 Dec): Discover, Music and Tickets stay one tap away');
+  assert.equal(showsTabBar({ screen: 'door' }), false, 'the door scanner has no bar');
   assert.equal(showsTabBar({ screen: 'door', id: 'x' }), false);
   assert.equal(showsTabBar({ screen: 'discover' }), true);
   const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8');

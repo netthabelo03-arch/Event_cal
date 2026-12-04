@@ -23,6 +23,14 @@ export const REASONS = {
     title: 'Log in for reminders',
     lead: 'Log in or create a free account and we will remind you before the event.',
   },
+  like: {
+    title: 'Log in to like',
+    lead: 'Log in or create a free account to like events and songs. You will come straight back.',
+  },
+  follow: {
+    title: 'Log in to follow',
+    lead: 'Log in or create a free account to follow artists and hear about their shows.',
+  },
   tickets: {
     title: 'Log in to buy tickets',
     lead: 'Log in or create a free account to pay for tickets. You will come straight back to this event.',

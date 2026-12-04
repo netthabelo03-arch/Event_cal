@@ -14,8 +14,8 @@ export const TABS = [
   { id: 'tickets', text: 'Tickets', href: '#/tickets', svg: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"></path><path d="M13 5v2M13 11v2M13 17v2"></path>' },
 ];
 
-/** Screens without the bar: the full-screen feed and the door scanners. */
-export const NO_TAB_SCREENS = ['feed', 'door', 'scan', 'play'];
+/** Screens without the bar: the door scanners and the guest-artist page. The feed keeps it (4 Dec), so Discover, Music and Tickets stay one tap away. */
+export const NO_TAB_SCREENS = ['door', 'scan', 'play'];
 
 /** Which tab a screen belongs to, or null. */
 export function tabFor(route) {
