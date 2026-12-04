@@ -29,6 +29,7 @@ import { askToSignIn } from '../gate.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
 import { followerCount, artistShows, eventLineup, eventGuestNames } from '../music/social.js';
 import { followButton, followersLabel, nextEventLine } from '../music/socialui.js';
+import { artistAbout } from '../music/about.js';
 import { takeGoToTickets } from '../gotickets.js';
 import { artistBadges, tickBadge, listenersLabel, GOLD_LISTENERS } from '../music/ticks.js';
 import { reportPanel } from '../reports/panel.js';
@@ -491,6 +492,12 @@ async function realTrack(id, viewerId) {
   }
   const about = [el('p', { class: 'event-row__meta', text: playsLabel(track.play_count) })];
   if (track.about) about.push(el('p', { class: 'detail__text', text: track.about }));
+  // About the artist (048): their own approved words, when they have any.
+  const artistWords = el('div', { class: 'stack' });
+  artistAbout(track.artist_id).then((text) => {
+    if (text) artistWords.append(el('h3', { class: 'about-artist__title', text: `About ${track.artist_name || 'the artist'}` }), el('p', { class: 'detail__text', text }));
+  }).catch(() => {});
+  about.push(artistWords);
   if (viewerId && canReport(track, track.artist_id, viewerId)) about.push(reportPanel('track', track.id));
   return [nowPlayingPage(track, { extra, about, viewerId })];
 }
@@ -567,9 +574,18 @@ async function realArtist(artistId, viewerId) {
     metaSpot,
     el('div', { class: 'artist-hero__buttons' }, [...(followNode ? [followNode] : []), play, share]),
   ]);
+  // About (048): the artist's own approved words, under their songs.
+  const aboutSection = el('section', { class: 'about-artist', 'aria-label': `About ${name}` });
+  aboutSection.hidden = true;
+  artistAbout(artistId).then((text) => {
+    if (!text) return;
+    aboutSection.append(el('h2', { class: 'section__title', text: 'About' }), el('p', { class: 'detail__text about-artist__text', text }));
+    aboutSection.hidden = false;
+  }).catch(() => {});
   return [
     hero,
     songList('Popular', popular, { numbered: true, meta: (track) => playsLabel(track.play_count), viewerId }),
+    aboutSection,
   ];
 }
 
