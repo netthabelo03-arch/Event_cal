@@ -548,7 +548,7 @@ async function realArtist(artistId, viewerId) {
   const followNode = followButton(viewerId, artistId, (change) => {
     if (followers !== null) followers = Math.max(0, followers + change);
     showMeta();
-  });
+  }, name);
   // Coming shows (hosted or playing): only the next one, as a small line.
   let shows = [];
   try {

@@ -270,7 +270,7 @@ async function trackSlide(track, context) {
 
   // Follow the artist: the same button as on their page; signed out, it asks to log in.
   let follow = null;
-  if (userId && userId !== track.artist_id) follow = followButton(userId, track.artist_id);
+  if (userId && userId !== track.artist_id) follow = followButton(userId, track.artist_id, undefined, track.artist_name ?? '');
   else if (!userId) {
     follow = el('button', { type: 'button', class: 'follow-button', text: 'Follow' });
     follow.addEventListener('click', () => askToSignIn('follow', here));

@@ -1,6 +1,7 @@
 // Team follows on screen (041): the two team cards on a match page, the
 // "My teams" box on My reminders, and the team picker.
 
+import { askAboutAlerts } from '../alerts/ask.js';
 import { myTeams, followTeam, unfollowTeam, teamsPlaying, teamKey, teamInitials, teamTone, followedTeams } from './teams.js';
 import { askToSignIn } from '../gate.js';
 import { friendlyAuthError } from '../auth/errors.js';
@@ -57,6 +58,8 @@ export async function teamCards(event, viewerId, onChange) {
           } else {
             await followTeam(name);
             follows = [...follows, { team_key: teamKey(name), team_name: name }];
+            // The first time someone follows: ask before any alert is ever sent (047).
+            askAboutAlerts(viewerId, name).catch(() => {});
           }
         } catch (error) {
           meta.textContent = friendlyAuthError(error);
@@ -137,6 +140,8 @@ export async function myTeamsBox(userId, onChange) {
       try {
         await followTeam(name);
         follows = [...follows, { team_key: teamKey(name), team_name: name.trim().replace(/\s+/g, ' ') }];
+        // Answered before the page is drawn again.
+        await askAboutAlerts(userId, name.trim().replace(/\s+/g, ' ')).catch(() => {});
         search.value = '';
         drawChips();
         drawList();

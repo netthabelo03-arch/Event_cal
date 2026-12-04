@@ -288,3 +288,56 @@ export function removalBatches(rows, size = 100) {
   }
   return batches;
 }
+
+// ---------------------------------------------------------------------------
+// Alerts (047): a new event by someone the person follows, or by a Host whose
+// earlier event they went to. Sent only to people who switched "New events"
+// on, at most one alert a day each.
+// ---------------------------------------------------------------------------
+
+/** Why this person is told, in a few words. `why` is artist, team or went (see alert_audience). */
+export function alertReason(why) {
+  if (why === 'artist') return 'From an artist you follow.';
+  if (why === 'team') return 'A team you follow is playing.';
+  if (why === 'went') return 'You went to this Host\'s last event.';
+  return '';
+}
+
+/** "Wed 16 Dec" in South African time. */
+function shortDay(iso) {
+  return new Intl.DateTimeFormat('en-ZA', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Johannesburg' }).format(new Date(iso)).replace(',', '');
+}
+
+/** The phone notification for a newly approved event. */
+export function newEventNotice(event, why, appUrl) {
+  const where = [shortDay(event.starts_at), event.venue].filter(Boolean).join(' · ');
+  return { title: `New: ${event.title}`, body: [where + '.', alertReason(why)].filter(Boolean).join(' '), url: eventUrl(appUrl, event.id) };
+}
+
+/** The same as an email. */
+export function newEventEmail(event, why, appUrl) {
+  const notice = newEventNotice(event, why, appUrl);
+  const stop = 'You get this because you switched on "New events" in plusespot. Switch it off in My reminders.';
+  const text = [notice.title, notice.body, '', `See the event: ${notice.url}`, '', stop].join('\n');
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#0a0a0a;color:#fafafa;font-family:Arial,sans-serif">
+<div style="max-width:480px;margin:0 auto">
+<p style="color:#4ade80;font-weight:bold;margin:0 0 8px">plusespot</p>
+<h1 style="font-size:22px;margin:0 0 12px">${escapeHtml(notice.title)}</h1>
+<p style="margin:0 0 16px">${escapeHtml(notice.body)}</p>
+<p style="margin:16px 0"><a href="${escapeHtml(notice.url)}" style="display:inline-block;padding:12px 20px;background:#22c55e;color:#0a0a0a;font-weight:bold;text-decoration:none;border-radius:999px">See the event</a></p>
+<p style="font-size:12px;color:#a3a3a3">${escapeHtml(stop)}</p>
+</div></body></html>`;
+  return { subject: notice.title, text, html };
+}
+
+/**
+ * Who is told about an event's sales step: people with a reminder or a ticket
+ * and the event's audience, but only those who switched "Tickets selling" on.
+ * @param {string[]} reminded @param {string[]} holders @param {string[]} audience user ids
+ * @param {Set<string>} allowed  the user ids whose switch is on
+ * @returns {{ userId: string, holdsTicket: boolean }[]}
+ */
+export function salesAudience(reminded, holders, audience, allowed) {
+  const holds = new Set(holders);
+  return [...new Set([...reminded, ...holders, ...audience])].filter((id) => allowed.has(id)).map((userId) => ({ userId, holdsTicket: holds.has(userId) }));
+}

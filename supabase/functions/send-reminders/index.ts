@@ -17,6 +17,7 @@
 
 import { withSupabase } from 'npm:@supabase/server@^1';
 import webpush from 'npm:web-push@3.6.7';
+import { newEventNotice, newEventEmail, salesAudience } from './schedule.js';
 import { dueKinds, emailContent, pushPayload, EMAIL_BEFORE_MS, eventSales, salesMilestone, salesNotice, salesEmail, disputeNotice, disputeEmail, extensionNotice, extensionEmail, guestInviteEmail, cleanupDue, removalBatches } from './schedule.js';
 
 const env = (name) => Deno.env.get(name) ?? '';
@@ -51,7 +52,57 @@ export default {
       .limit(500);
     if (error) return Response.json({ error: error.message }, { status: 500 });
 
+    // People who switched a kind of message on or off (047). No row: only the reminders they asked for.
+    const switchedOn = async (ids, column) => {
+      if (ids.length === 0) return new Set();
+      const { data } = await db.from('alert_settings').select('user_id').in('user_id', ids).eq(column, true);
+      return new Set((data ?? []).map((item) => item.user_id));
+    };
+    const remindersOff = new Set();
+    {
+      const ids = [...new Set((rows ?? []).map((row) => row.user_id))];
+      if (ids.length > 0) {
+        const { data } = await db.from('alert_settings').select('user_id').in('user_id', ids).eq('reminders', false);
+        for (const item of data ?? []) remindersOff.add(item.user_id);
+      }
+    }
+    // One alert to one person, by phone notification and email. Counts what went out.
+    const tell = async (userId, notice, email, label, ttl) => {
+      let sent = 0;
+      if (pushReady) {
+        const { data: devices } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', userId);
+        for (const device of devices ?? []) {
+          try {
+            await webpush.sendNotification({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } }, JSON.stringify(notice), { TTL: ttl });
+            sent += 1;
+          } catch (problem) {
+            if (problem.statusCode === 404 || problem.statusCode === 410) await db.from('push_subscriptions').delete().eq('id', device.id);
+            else result.failures.push(`${label} push: ${problem.statusCode ?? problem.message}`);
+          }
+        }
+      }
+      if (emailReady) {
+        try {
+          const { data: user } = await db.auth.admin.getUserById(userId);
+          if (user?.user?.email) {
+            await sendEmail(user.user.email, email);
+            sent += 1;
+          }
+        } catch (problem) {
+          result.failures.push(`${label} email: ${problem.message}`);
+        }
+      }
+      return sent;
+    };
+    // At most one alert a day per person.
+    const freeToday = async (userId) => {
+      const { data, error: problem } = await db.rpc('claim_alert', { p_user_id: userId });
+      return !problem && data === true;
+    };
+
     for (const row of rows ?? []) {
+      // Switched "the day before and 2 hours before" off: nothing is sent.
+      if (remindersOff.has(row.user_id)) continue;
       const event = row.events;
       const due = dueKinds({ emailSentAt: row.email_sent_at, pushSentAt: row.push_sent_at }, Date.parse(event.starts_at), now);
       const match = (query) => query.eq('user_id', row.user_id).eq('event_id', row.event_id);
@@ -116,41 +167,43 @@ export default {
           .eq('id', event.id).lt('sales_notice_pct', milestone).select('id');
         if (!claimed?.length) continue;
 
-        const [{ data: reminded }, { data: holders }] = await Promise.all([
+        const [{ data: reminded }, { data: holders }, { data: audience }] = await Promise.all([
           db.from('reminders').select('user_id').eq('event_id', event.id),
           db.from('tickets').select('owner_id').eq('event_id', event.id),
+          db.rpc('alert_audience', { p_event_id: event.id }),
         ]);
-        const ticketHolders = new Set((holders ?? []).map((row) => row.owner_id));
-        const people = new Set([...(reminded ?? []).map((row) => row.user_id), ...ticketHolders]);
-        for (const userId of people) {
-          const holds = ticketHolders.has(userId);
-          if (pushReady) {
-            const { data: devices } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', userId);
-            const payload = JSON.stringify(salesNotice(event, milestone, holds, env('APP_URL')));
-            for (const device of devices ?? []) {
-              try {
-                await webpush.sendNotification({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } }, payload, { TTL: 6 * 3600 });
-                result.salesNotices += 1;
-              } catch (problem) {
-                if (problem.statusCode === 404 || problem.statusCode === 410) {
-                  await db.from('push_subscriptions').delete().eq('id', device.id);
-                } else {
-                  result.failures.push(`sales push ${event.id}: ${problem.statusCode ?? problem.message}`);
-                }
-              }
-            }
-          }
-          if (emailReady) {
-            try {
-              const { data: user } = await db.auth.admin.getUserById(userId);
-              if (user?.user?.email) {
-                await sendEmail(user.user.email, salesEmail(event, milestone, holds, env('APP_URL')));
-                result.salesNotices += 1;
-              }
-            } catch (problem) {
-              result.failures.push(`sales email ${event.id}: ${problem.message}`);
-            }
-          }
+        const everyone = [...(reminded ?? []).map((row) => row.user_id), ...(holders ?? []).map((row) => row.owner_id), ...(audience ?? []).map((row) => row.user_id)];
+        // Only people who switched "Tickets selling" on (047), and at most one alert a day each.
+        const allowed = await switchedOn([...new Set(everyone)], 'ticket_sales');
+        const people = salesAudience((reminded ?? []).map((row) => row.user_id), (holders ?? []).map((row) => row.owner_id), (audience ?? []).map((row) => row.user_id), allowed);
+        for (const { userId, holdsTicket } of people) {
+          if (!(await freeToday(userId))) continue;
+          result.salesNotices += await tell(userId, salesNotice(event, milestone, holdsTicket, env('APP_URL')), salesEmail(event, milestone, holdsTicket, env('APP_URL')), `sales ${event.id}`, 6 * 3600);
+        }
+      }
+    }
+
+    // New events (047): an event approved since the last run is announced once, to the
+    // people it concerns who switched "New events" on.
+    result.newEventNotices = 0;
+    if (pushReady || emailReady) {
+      const { data: fresh } = await db
+        .from('events')
+        .select('id, title, starts_at, venue, city, host_name')
+        .eq('status', 'live')
+        .is('announced_at', null)
+        .gt('starts_at', new Date(now).toISOString())
+        .limit(50);
+      for (const event of fresh ?? []) {
+        // Claim it first, so two runs at once cannot both announce it.
+        const { data: claimed } = await db.from('events').update({ announced_at: new Date().toISOString() })
+          .eq('id', event.id).is('announced_at', null).select('id');
+        if (!claimed?.length) continue;
+        const { data: audience } = await db.rpc('alert_audience', { p_event_id: event.id });
+        const allowed = await switchedOn((audience ?? []).map((row) => row.user_id), 'new_events');
+        for (const person of audience ?? []) {
+          if (!allowed.has(person.user_id) || !(await freeToday(person.user_id))) continue;
+          result.newEventNotices += await tell(person.user_id, newEventNotice(event, person.why, env('APP_URL')), newEventEmail(event, person.why, env('APP_URL')), `new event ${event.id}`, 24 * 3600);
         }
       }
     }
