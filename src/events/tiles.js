@@ -55,7 +55,8 @@ export function categoryCard(category, count) {
  * @returns {{ node: HTMLElement, stop: () => void }}
  */
 export function mosaicTile(event, { big = false, categoryName = '', onTickets = null } = {}) {
-  const picture = rotatingPicture(event, clipUrl, 'mz__picture');
+  // A still picture: videos play on the event page and in the feed, not on Discover.
+  const picture = rotatingPicture(event, clipUrl, 'mz__picture', { still: true });
   const price = priceBadge(event.ticket_types);
   const meta = big ? [dayVenue(event), price].filter(Boolean).join(' · ') : price;
   const tickets = big ? el('span', { class: 'mz__tickets', text: 'Get tickets' }) : null;

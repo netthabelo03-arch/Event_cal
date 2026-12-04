@@ -6,6 +6,21 @@
 
 const CACHE = 'event-cal-shell-v23';
 
+// Event photos: kept on the device once seen, so a return visit does not
+// download them again. A photo's address never changes (each upload gets a
+// new name). Videos are not kept: they are large and are played in pieces.
+const PICTURES = 'plusespot-pictures-v1';
+const MOST_PICTURES = 200;
+const PICTURE = /\/storage\/v1\/object\/public\/photos\/.+\.(jpe?g|png|webp)$/i;
+
+/** Keep a photo; when there are too many, drop the ones saved first. */
+async function keepPicture(request, response) {
+  const cache = await caches.open(PICTURES);
+  await cache.put(request, response);
+  const keys = await cache.keys();
+  for (const old of keys.slice(0, Math.max(0, keys.length - MOST_PICTURES))) await cache.delete(old);
+}
+
 self.addEventListener('install', () => {
   self.skipWaiting();
 });
@@ -13,7 +28,7 @@ self.addEventListener('install', () => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((names) => Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name))))
+      .then((names) => Promise.all(names.filter((name) => name !== CACHE && name !== PICTURES).map((name) => caches.delete(name))))
       .then(() => self.clients.claim()),
   );
 });
@@ -33,7 +48,20 @@ async function keep(request, response) {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (request.method !== 'GET') return;
+
+  // An event photo from storage: the saved copy if there is one, else fetch and save it.
+  // (A photo fetched by an <img> comes back "opaque": it can be saved and shown, though not read.)
+  if (url.origin !== self.location.origin) {
+    if (!PICTURE.test(url.pathname) || request.headers.has('range')) return;
+    event.respondWith(
+      caches.open(PICTURES).then((cache) => cache.match(request)).then((saved) => saved ?? fetch(request).then((response) => {
+        if (response.ok || response.type === 'opaque') keepPicture(request, response.clone());
+        return response;
+      })),
+    );
+    return;
+  }
 
   // Files with a versioned address (?v=<hash of their contents>) never change:
   // a saved copy is the file. Answer from the saved copy at once, without

@@ -282,7 +282,7 @@ function lineupChips(artists, guests) {
 /** The host's other coming events, as small rows. */
 function moreFromHost(event, others) {
   const rows = others.slice(0, 3).map((other) => {
-    const picture = rotatingPicture(other, clipUrl, 'more-row__picture');
+    const picture = rotatingPicture(other, clipUrl, 'more-row__picture', { still: true });
     const bits = [dayVenue(other), priceBadge(other.ticket_types).replace('Free', 'free')].filter(Boolean);
     return el('a', { class: 'more-row', href: `#/event/${other.id}` }, [
       el('span', { class: 'more-row__art' }, [picture.node]),
