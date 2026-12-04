@@ -1,6 +1,7 @@
 // My music: an artist's own tracks with their review status, and the way in
 // to posting a new one.
 
+import { aboutBox } from '../music/aboutbox.js';
 import { isArtist } from '../roles.js';
 import { invitesCard } from '../music/socialui.js';
 import { listMyTracks } from '../music/api.js';
@@ -214,10 +215,21 @@ export async function renderMyMusic({ session }) {
   if (tracks.length === 0) {
     return [bar, back, hero, el('p', { class: 'lead', text: 'Nothing posted yet. Share a clip of up to 30 seconds of your music.' }), ...(invites ? [invites] : [])];
   }
+  // About you (048): the artist's own words, or a draft from their record that they approve first.
+  const about = await aboutBox(userId, {
+    name, genre,
+    titles: [...live].sort((x, y) => Number(y.play_count || 0) - Number(x.play_count || 0)).map((track) => track.title),
+    plays,
+    listeners: badge?.listeners ?? null,
+    tick: badge?.tick ?? null,
+    followers,
+    shows,
+  });
   const cards = tracks.map((track) => songCard(track, disputes.filter((dispute) => dispute.track_id === track.id), likes ? likes.get(track.id) ?? 0 : null));
   const inReview = tracks.filter((track) => track.status === 'in_review').length;
   return [
     bar, back, hero, stats,
+    ...(about ? [about] : []),
     el('div', { class: 'mm-row' }, [...(badge ? [tickCard(badge)] : []), ...(invites ? [invites] : [])]),
     el('section', { class: 'rem-section', 'aria-label': 'Your songs' }, [
       el('div', { class: 'admin-card__head' }, [el('h2', { class: 'admin-card__title', text: 'Your songs' }), el('span', { class: 'event-row__meta', text: [[live.length, 'live'], [inReview, 'in review'], [tracks.length - live.length - inReview, 'sent back']].filter(([n]) => n > 0).map(([n, w]) => `${n} ${w}`).join(' · ') })]),

@@ -29,7 +29,8 @@ import { askToSignIn } from '../gate.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
 import { followerCount, artistShows, eventLineup, eventGuestNames } from '../music/social.js';
 import { followButton, followersLabel, nextEventLine } from '../music/socialui.js';
-import { takeGoToTickets } from '../gotickets.js';
+import { artistAbout, aboutSentenceParts, adminClearAbout } from '../music/about.js';
+import { takeGoToTickets, goToTickets } from '../gotickets.js';
 import { artistBadges, tickBadge, listenersLabel, GOLD_LISTENERS } from '../music/ticks.js';
 import { reportPanel } from '../reports/panel.js';
 import { canReport } from '../reports/reports.js';
@@ -491,6 +492,12 @@ async function realTrack(id, viewerId) {
   }
   const about = [el('p', { class: 'event-row__meta', text: playsLabel(track.play_count) })];
   if (track.about) about.push(el('p', { class: 'detail__text', text: track.about }));
+  // About the artist (048): their own approved words, when they have any.
+  const artistWords = el('div', { class: 'stack' });
+  artistAbout(track.artist_id).then((text) => {
+    if (text) artistWords.append(el('h3', { class: 'about-artist__title', text: `About ${track.artist_name || 'the artist'}` }), el('p', { class: 'detail__text', text }));
+  }).catch(() => {});
+  about.push(artistWords);
   if (viewerId && canReport(track, track.artist_id, viewerId)) about.push(reportPanel('track', track.id));
   return [nowPlayingPage(track, { extra, about, viewerId })];
 }
@@ -499,7 +506,7 @@ async function realTrack(id, viewerId) {
  * A real artist's page: a big coloured top with their round picture and name,
  * a play button for all their songs, then their songs, most played first.
  */
-async function realArtist(artistId, viewerId) {
+async function realArtist(artistId, viewerId, admin = false) {
   let tracks;
   try {
     tracks = await listArtistTracks(artistId);
@@ -567,9 +574,63 @@ async function realArtist(artistId, viewerId) {
     metaSpot,
     el('div', { class: 'artist-hero__buttons' }, [...(followNode ? [followNode] : []), play, share]),
   ]);
+  // About (048), under their songs: plusespot's own numbers for this artist, then the artist's approved words.
+  const numbers = { songs: tracks.length, plays: tracks.reduce((sum, track) => sum + Number(track.play_count || 0), 0), followers: null, listeners: null, events: shows.length };
+  // Written out as a sentence, not as tiles (asked for 5 Dec).
+  const statsNode = el('p', { class: 'detail__text about-artist__numbers' });
+  const drawStats = () => {
+    const parts = aboutSentenceParts(name, numbers);
+    if (!parts.events) { statsNode.textContent = parts.before; return; }
+    // The coming events are a link to where the tickets are bought: one event opens at its
+    // ticket box; several open the list under the artist's name, each row going to its tickets.
+    const link = el('a', { href: `#/event/${shows[0].id}`, class: 'about-artist__events', text: parts.events });
+    link.addEventListener('click', (click) => {
+      const opener = next?.matches?.('.next-events') ? next.querySelector('button.next-event') : null;
+      if (shows.length > 1 && opener) {
+        click.preventDefault();
+        opener.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (opener.getAttribute('aria-expanded') !== 'true') setTimeout(() => opener.click(), 0);
+        return;
+      }
+      goToTickets(shows[0].id);
+    });
+    statsNode.replaceChildren(parts.before, link, parts.after);
+  };
+  drawStats();
+  followerCount(artistId).then((count) => { numbers.followers = count; drawStats(); }).catch(() => {});
+  // Monthly listeners only once everyone may see them (from 1,000; the artist always).
+  artistBadges([artistId], { fresh: artistId === viewerId }).then((badges) => { numbers.listeners = badges.get(artistId)?.listeners ?? null; drawStats(); }).catch(() => {});
+  const words = el('div', { class: 'stack' });
+  const aboutSection = el('section', { class: 'about-artist', 'aria-label': `About ${name}` }, [
+    el('h2', { class: 'section__title', text: 'About' }),
+    words,
+    statsNode,
+  ]);
+  artistAbout(artistId).then((text) => {
+    if (!text) return;
+    words.append(el('p', { class: 'detail__text about-artist__text', text }));
+    // An Admin can take an About down: two presses, so it is never by accident.
+    if (admin) {
+      const remove = el('button', { type: 'button', class: 'text-link about-artist__remove', text: 'Admin: remove this About' });
+      let sure = false;
+      remove.addEventListener('click', async () => {
+        if (!sure) { sure = true; remove.textContent = 'Press again to remove it for everyone'; return; }
+        try {
+          await adminClearAbout(artistId);
+          words.replaceChildren(el('p', { class: 'event-row__meta', text: 'About removed.' }));
+          remove.remove();
+        } catch (error) {
+          remove.textContent = friendlyAuthError(error);
+        }
+      });
+      // Last, under the numbers.
+      aboutSection.append(remove);
+    }
+  }).catch(() => {});
   return [
     hero,
     songList('Popular', popular, { numbered: true, meta: (track) => playsLabel(track.play_count), viewerId }),
+    aboutSection,
   ];
 }
 
@@ -591,7 +652,7 @@ export async function renderDetail({ session, kind, id, navigate }) {
     return [bar, ...(await realTrack(id, viewerId))];
   }
   if (kind === 'artist' && isEventId(id)) {
-    return [bar, ...(await realArtist(id, viewerId))];
+    return [bar, ...(await realArtist(id, viewerId, admin))];
   }
 
   const item = findSample(kind, id);

@@ -2349,3 +2349,25 @@ img.is-whole, video.is-whole { object-fit: contain; }
 /* Terms: the parts that limit what a person can claim are boxed, so they cannot be missed. */
 .legal__section--notice { padding: 16px; border-radius: var(--radius-card); border: 2px solid var(--color-text); background: var(--color-surface); }
 .legal__section--notice .detail__text { font-weight: 600; }
+
+/* An artist's About (048): on their page, in the About tab, and the box in My music where they write or approve it. */
+.about-artist { display: flex; flex-direction: column; gap: 8px; }
+.about-artist[hidden] { display: none; }
+.about-artist__text { white-space: pre-line; max-width: 68ch; }
+.about-artist__title { margin: 8px 0 0; font-family: var(--font-body); font-size: 15px; font-weight: 700; }
+.about-box { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radius-card); background: var(--color-surface); border: 1px solid var(--color-line); }
+.about-box__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.about-box__body { display: flex; flex-direction: column; gap: 10px; }
+.about-box__text { margin: 0; white-space: pre-line; max-width: 68ch; }
+.about-box__ask { margin: 0; color: var(--color-text-soft); }
+.about-box__draft { margin: 0; padding: 12px 14px; border-left: 3px solid var(--color-accent); border-radius: 0 10px 10px 0; background: var(--well); }
+.about-box__area { width: 100%; min-height: 120px; padding: 12px 14px; resize: vertical; font: inherit; line-height: 1.5; }
+.about-box__buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.about-box__buttons .button--small { width: auto; padding: 0 16px; }
+.about-box__buttons .button--quiet { border: 1px solid var(--color-line-strong); }
+/* plusespot's own numbers for the artist, written as a sentence under their About. */
+.about-artist__numbers { margin: 0; max-width: 68ch; color: var(--color-text-soft); }
+.about-artist__numbers:empty { display: none; }
+.text-link.about-artist__remove { align-self: flex-start; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--color-danger, #b91c1c); cursor: pointer; }
+
+.about-artist__events { color: var(--color-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
