@@ -24,9 +24,9 @@ test('on a laptop, Discover\'s Events and Music sit in the side menu, each in it
   assert.deepEqual(parseRoute('#/music'), { screen: 'discover', id: 'music' });
   assert.equal(hashFor({ screen: 'discover', id: 'music' }), '#/music');
   assert.equal(hashFor({ screen: 'discover' }), '#/');
-  assert.match(css, /--color-events: #22c55e; --color-music: #a78bfa;/);
+  assert.match(css, /--color-events: #22c55e;/);
+  assert.match(readFileSync(new URL('../src/theme/tokens.css', import.meta.url), 'utf8'), /--color-music: #a78bfa;/, 'music\'s colour is a theme token now (lighter on dark, deeper on light)');
   assert.match(css, /\.side-menu__item--music\[aria-current="page"\] \{ background: rgb\(167 139 250 \/ 0\.18\)/);
-  assert.match(css, /body:has\(\.side-menu\) \.discover-switch \{ display: none; \}/, 'the top buttons go on a laptop');
   const page = readFileSync(new URL('../src/screens/discover.js', import.meta.url), 'utf8');
   assert.match(page, /let side = discoverSide\(id \?\? storedSide\(\)\);/, 'the side menu link decides the side');
   assert.match(page, /querySelectorAll\('\.side-menu__item\[data-side\]'\)/, 'the menu follows the switch');

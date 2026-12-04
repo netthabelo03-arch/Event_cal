@@ -7,6 +7,7 @@ import { isHost, isArtist } from './roles.js';
 import { signOut } from './auth/api.js';
 import { friendlyAuthError } from './auth/errors.js';
 import { el, icon, brand, whileBusy } from './dom.js';
+import { themeButton } from './theme.js';
 
 const CHEVRON = '<path d="M6 9l6 6 6-6"></path>';
 
@@ -53,7 +54,7 @@ export function topBar({ profile, session, admin = false }) {
   if (!session) {
     const signUp = el('a', { href: '#/signup', class: 'topbar__link', text: 'Sign up' });
     const logIn = el('a', { href: '#/signin', class: 'button button--primary button--small', text: 'Log in' });
-    return el('header', { class: 'topbar' }, [brand(), el('div', { class: 'topbar__actions' }, [searchButton(), signUp, logIn]), guestSideMenu()]);
+    return el('header', { class: 'topbar' }, [brand(), el('div', { class: 'topbar__actions' }, [searchButton(), themeButton(), signUp, logIn]), guestSideMenu()]);
   }
 
   const name = displayName(profile, session);
@@ -113,7 +114,7 @@ export function topBar({ profile, session, admin = false }) {
     }
   }));
 
-  return el('header', { class: 'topbar' }, [brand(), el('div', { class: 'topbar__actions' }, [searchButton(), menu]), sideMenu({ name, profile, admin })]);
+  return el('header', { class: 'topbar' }, [brand(), el('div', { class: 'topbar__actions' }, [searchButton(), themeButton(), menu]), sideMenu({ name, profile, admin })]);
 }
 
 /**

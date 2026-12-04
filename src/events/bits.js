@@ -84,3 +84,42 @@ export function spotlightOrder(events, max = 5) {
   const rest = events.filter((event) => !event.promoted).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   return [...promoted, ...rest].slice(0, max);
 }
+
+/** Discover's "What's on" tabs. */
+export const ON_TABS = [
+  { id: 'today', name: 'Today' },
+  { id: 'weekend', name: 'This weekend' },
+  { id: 'month', name: 'This month' },
+];
+
+const MONTH_MS = 30 * 24 * HOUR;
+
+/** The live events on in a tab's window (Johannesburg time), promoted first, then soonest. "This month" is the next 30 days. */
+export function eventsOn(events, tab, now = Date.now()) {
+  let from = now;
+  let to = now + MONTH_MS;
+  if (tab === 'today' || tab === 'weekend') {
+    const range = dateRange(tab, now);
+    from = Date.parse(range.from);
+    to = Date.parse(range.to);
+  }
+  return events
+    .filter((event) => {
+      const start = Date.parse(event.starts_at);
+      const end = event.ends_at ? Date.parse(event.ends_at) : start;
+      // Started already but still running counts as on.
+      return start <= to && Math.max(start, end) >= from;
+    })
+    .sort((a, b) => (b.promoted ? 1 : 0) - (a.promoted ? 1 : 0) || Date.parse(a.starts_at) - Date.parse(b.starts_at));
+}
+
+/** The tab Discover opens on: this weekend when something is on, else this month. */
+export function firstTab(events, now = Date.now()) {
+  return eventsOn(events, 'weekend', now).length > 0 ? 'weekend' : 'month';
+}
+
+/** "Nothing on today.", for an empty tab. */
+export function emptyTab(tab, categoryName = '') {
+  const what = categoryName ? `No ${categoryName.toLowerCase()} events` : 'Nothing on';
+  return `${what} ${{ today: 'today', weekend: 'this weekend', month: 'in the next 30 days' }[tab] ?? ''}.`.replace(' .', '.');
+}
