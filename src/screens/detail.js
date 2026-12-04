@@ -322,7 +322,7 @@ async function realArtist(artistId, viewerId) {
   }
   // Their next event shows on one small line under genre, songs and
   // followers, opening the event at its tickets.
-  const next = shows[0] ? nextEventLine(shows[0]) : null;
+  const next = shows.length > 0 ? nextEventLine(shows, name) : null;
   const metaSpot = el('div', { class: 'artist-hero__spot' }, [meta, ...(next ? [next] : [])]);
   const hero = el('div', { class: 'artist-hero', style: `--artist-tone:${genreTone(genre)}` }, [
     el('span', { class: 'artist-chip__photo artist-hero__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),

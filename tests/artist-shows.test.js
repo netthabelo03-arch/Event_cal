@@ -21,7 +21,7 @@ test('no show promos on songs or the music home', () => {
 test('artist page: the next event is one small line under the info line, no big box', () => {
   const detail = readFileSync(new URL('../src/screens/detail.js', import.meta.url), 'utf8');
   assert.doesNotMatch(detail, /onStageBadge|upcomingShowsSection/);
-  assert.match(detail, /const next = shows\[0\] \? nextEventLine\(shows\[0\]\) : null;\n\s+const metaSpot = el\('div', \{ class: 'artist-hero__spot' \}, \[meta, \.\.\.\(next \? \[next\] : \[\]\)\]\);/);
+  assert.match(detail, /const next = shows\.length > 0 \? nextEventLine\(shows, name\) : null;\n\s+const metaSpot = el\('div', \{ class: 'artist-hero__spot' \}, \[meta, \.\.\.\(next \? \[next\] : \[\]\)\]\);/);
   assert.doesNotMatch(detail, /next\.hidden/, 'always shown when there is a next event');
   assert.match(detail, /if \(takeGoToTickets\(event\.id\)\) \{\n\s+setTimeout\(\(\) => tickets\.scrollIntoView/, 'Get tickets opens the event at its ticket box');
 });
@@ -46,4 +46,18 @@ test('038: events have up to 4 photos and/or a video, at least one', async () =>
   assert.match(detail, /const gallery = await eventGallery\(event, clipUrl/);
   const feed = readFileSync(new URL('../src/screens/feed.js', import.meta.url), 'utf8');
   assert.match(feed, /\.filter\(\(event\) => event\.clip_path\)/, 'the Feed plays videos only');
+});
+
+test('the Next event line opens all the artist\'s coming events, each to its own tickets', () => {
+  const ui = readFileSync(new URL('../src/music/socialui.js', import.meta.url), 'utf8');
+  assert.match(ui, /if \(shows\.length === 1\) \{\n\s+return ticketsLink\(first, 'next-event'/, 'one event: straight to its tickets');
+  assert.match(ui, /text: `All \$\{shows\.length\} events ›`/);
+  assert.match(ui, /shows\.map\(\(event\) => \{[\s\S]*?ticketsLink\(event, 'artist-events__row'/, 'each row opens its own event');
+  assert.match(ui, /event\.hosting \? `\$\{artistName\} hosts` : `\$\{artistName\} plays`/, 'hosted and accepted invites both listed');
+});
+
+test('with more than one event, the Next event line takes turns showing each', () => {
+  const ui = readFileSync(new URL('../src/music/socialui.js', import.meta.url), 'utf8');
+  assert.match(ui, /turn = \(turn \+ 1\) % shows\.length;/);
+  assert.match(ui, /if \(!wrap\.isConnected\) \{\n\s+clearInterval\(timer\);/, 'stops when the page is left');
 });
