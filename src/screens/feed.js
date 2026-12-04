@@ -130,7 +130,7 @@ function clipSlide({ open, label, videoSrc, info, rail, buttons, panel = null })
 
 /** The laptop panel beside an event: its ticket types and prices, and Get tickets. */
 function ticketsPanel(event, onSale) {
-  const types = (event.ticket_types ?? []).slice().sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+  const types = (event.ticket_types ?? []).slice().sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
   const sales = salesLine(types);
   const href = hashFor({ screen: 'detail', kind: 'event', id: event.id });
   const get = el('a', { class: 'fx-primary', href }, [icon(TICKET, 18), onSale && types.length ? 'Get tickets' : 'See the event']);
