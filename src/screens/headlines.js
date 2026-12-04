@@ -1,7 +1,7 @@
 // Discover's headline changes every few seconds: 70 short lines, each shown
 // in one of five type styles, so the top of the screen works like a small
 // advert. "Find your next event" always comes first; the rest are shuffled,
-// and "A chieftown to the world Masigwena" comes back after every five lines.
+// and "Chieftown to the world Masigwena" comes back after every five lines.
 
 export const HEADLINES = [
   // Finding events
@@ -19,7 +19,7 @@ export const HEADLINES = [
   'Good times, close by',
   'From stadiums to rooftops',
   'Big nights, small nights, all here',
-  'A chieftown to the world Masigwena',
+  'Chieftown to the world Masigwena',
   "Don't hear about it on Monday",
   'Be where it happens',
   'Your next story starts here',
@@ -99,7 +99,7 @@ export const HEADLINE_STYLES = [
 ];
 
 /** The line that comes back again and again. */
-export const REPEATED_HEADLINE = 'A chieftown to the world Masigwena';
+export const REPEATED_HEADLINE = 'Chieftown to the world Masigwena';
 
 /** It shows after every this many other lines. */
 export const REPEAT_AFTER = 5;

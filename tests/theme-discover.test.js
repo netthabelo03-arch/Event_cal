@@ -39,12 +39,12 @@ test('headline: 70 different lines, the first fixed, the two asked-for lines in 
   assert.equal(HEADLINES.length, 70);
   assert.equal(new Set(HEADLINES).size, 70);
   assert.equal(HEADLINES[0], 'Find your next event');
-  assert.equal(HEADLINES[14], 'A chieftown to the world Masigwena');
+  assert.equal(HEADLINES[14], 'Chieftown to the world Masigwena');
   assert.equal(HEADLINES[49], 'Every event, one place');
   assert.ok(!HEADLINES.includes('Find your next favourite song'));
   const order = headlineOrder(HEADLINES, () => 0.5);
   assert.equal(order[0], 'Find your next event');
-  // "A chieftown to the world Masigwena" comes back after every five other lines.
+  // "Chieftown to the world Masigwena" comes back after every five other lines.
   assert.equal(order.length, 69 + 13);
   order.forEach((line, index) => {
     assert.equal(line === REPEATED_HEADLINE, index % 6 === 5, `position ${index + 1}`);
