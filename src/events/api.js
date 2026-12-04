@@ -7,7 +7,7 @@ import { clipPath, startsAtIso } from './rules.js';
 import { cleanSearch } from './discovery.js';
 
 const BUCKET = 'clips';
-const COLUMNS = 'id, host_id, host_name, title, description, starts_at, ends_at, venue, city, category, clip_path, clip_seconds, photo_paths, status, reject_reason, created_at, view_count, refund_days';
+const COLUMNS = 'id, host_id, host_name, title, description, starts_at, ends_at, venue, city, category, clip_path, clip_seconds, photo_paths, teams, status, reject_reason, created_at, view_count, refund_days';
 
 /** @returns {Promise<boolean>} whether the signed-in person is an admin */
 export async function isAdmin() {
@@ -55,6 +55,7 @@ export async function createEvent(userId, hostName, form) {
       clip_path: path,
       clip_seconds: path ? Math.round(form.clipSeconds * 10) / 10 : null,
       photo_paths: form.photoPaths ?? [],
+      teams: form.teams ?? null,
       status: 'in_review',
       refund_days: Number.isInteger(form.refundDays) ? form.refundDays : null,
     })
@@ -90,6 +91,7 @@ export async function resubmitEvent(userId, eventId, form, ticketTypes) {
     p_ends_at: startsAtIso(form.endDate, form.endTime),
     // New photos replace the old ones; none chosen keeps them.
     p_photo_paths: form.photoPaths ?? null,
+    p_teams: form.teams ?? null,
   });
   if (error) throw error;
 }

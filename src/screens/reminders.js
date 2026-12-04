@@ -4,6 +4,8 @@
 
 import { listMyReminders, removeReminder, clearReminder } from '../reminders/api.js';
 import { phonePanel } from '../reminders/panel.js';
+import { myTeamsBox, becauseChip } from '../reminders/teamui.js';
+import { myTeams } from '../reminders/teams.js';
 import { countdownLabel, dateTile, reminderWhen, fromPrice, groupReminders, calendarFile } from '../reminders/grid.js';
 import { clipUrl } from '../events/api.js';
 import { eventPicture } from '../events/photos.js';
@@ -20,8 +22,10 @@ const TICK = '<path d="M20 6 9 17l-5-5"></path>';
 const CROSS = '<path d="M18 6 6 18M6 6l12 12"></path>';
 const PLAY = '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path>';
 
-function chips(event) {
+function chips(event, follows = []) {
   const out = [];
+  const because = becauseChip(event, follows);
+  if (because) out.push(because);
   if (event.status !== 'live') out.push(el('span', { class: 'chip chip--bad', text: 'No longer available' }));
   const sales = eventSales(event.ticket_types);
   const label = eventSalesLabel(sales);
@@ -81,7 +85,7 @@ function calendarButton(event) {
 }
 
 /** The next event: big, with everything. */
-async function heroCard(userId, event, onRemoved) {
+async function heroCard(userId, event, onRemoved, follows) {
   const card = el('article', { class: 'rem-hero' });
   card.append(
     await art(event, true),
@@ -91,7 +95,7 @@ async function heroCard(userId, event, onRemoved) {
         el('span', { class: 'rem-hero__time', text: formatWhenRange(event.starts_at, event.ends_at) }),
         el('span', { class: 'event-row__meta', text: `${event.venue}${event.city ? `, ${event.city}` : ''}${event.host_name ? ` · by ${event.host_name}` : ''}` }),
       ]),
-      el('div', { class: 'rem-chips' }, chips(event)),
+      el('div', { class: 'rem-chips' }, chips(event, follows)),
       el('div', { class: 'rem-hero__reminder' }, [
         el('span', { class: 'rem-label', text: 'Reminder' }),
         el('span', { class: 'rem-sent' }, [icon(TICK, 14), reminderWhen(event.starts_at)]),
@@ -104,14 +108,14 @@ async function heroCard(userId, event, onRemoved) {
 }
 
 /** One event in the grid. */
-async function gridCard(userId, event, onRemoved) {
+async function gridCard(userId, event, onRemoved, follows) {
   const card = el('article', { class: 'rem-card' });
   card.append(
     await art(event, false),
     el('div', { class: 'rem-card__body' }, [
       el('a', { href: `#/event/${event.id}`, class: 'rem-card__title', text: event.title }),
       el('span', { class: 'event-row__meta', text: `${formatWhen(event.starts_at)} · ${event.venue}` }),
-      el('div', { class: 'rem-chips' }, chips(event)),
+      el('div', { class: 'rem-chips' }, chips(event, follows)),
       el('span', { class: 'rem-sent', title: reminderWhen(event.starts_at) }, [icon(TICK, 13), reminderWhen(event.starts_at)]),
       el('div', { class: 'rem-card__actions' }, [ticketsButton(event, false), removeButton(userId, event, card, onRemoved)]),
     ]),
@@ -146,8 +150,9 @@ export async function renderReminders({ session }) {
   const userId = session.user.id;
 
   let events;
+  let follows = [];
   try {
-    events = await listMyReminders(userId);
+    [events, follows] = await Promise.all([listMyReminders(userId), myTeams(userId).catch(() => [])]);
   } catch (error) {
     return [bar, back, el('h1', { class: 'title', text: 'My reminders' }), el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) })];
   }
@@ -164,9 +169,9 @@ export async function renderReminders({ session }) {
   const gone = () => { count -= 1; update(); };
 
   const parts = [];
-  if (next) parts.push(section('Next up', [await heroCard(userId, next, gone)]));
+  if (next) parts.push(section('Next up', [await heroCard(userId, next, gone, follows)]));
   for (const group of groups) {
-    parts.push(section(group.title, [el('div', { class: 'rem-grid' }, await Promise.all(group.events.map((event) => gridCard(userId, event, gone))))]));
+    parts.push(section(group.title, [el('div', { class: 'rem-grid' }, await Promise.all(group.events.map((event) => gridCard(userId, event, gone, follows))))]));
   }
   if (count === 0) {
     parts.push(el('a', { href: '#/', class: 'rem-empty' }, [
@@ -183,6 +188,8 @@ export async function renderReminders({ session }) {
       el('div', {}, [el('h1', { class: 'title rem-head__title', text: 'My reminders' }), intro]),
       el('div', { class: 'rem-phone' }, [await phonePanel(userId)]),
     ]),
+    // Following a team may add reminders: draw the page again so they show.
+    await myTeamsBox(userId, () => { location.reload(); }),
     ...parts,
   ];
 }
