@@ -8,6 +8,7 @@ import { MAX_CLIP_SECONDS, FEED_SECONDS } from '../rules/clip.js';
 import { CATEGORIES, CLIP_TYPES, checkClip, checkEvent, johannesburgParts, MAX_EVENT_DAYS, startsAtIso } from '../events/rules.js';
 import { createEvent, getEvent, resubmitEvent } from '../events/api.js';
 import { startClipUpload, uploadLabel, percentDone } from '../events/upload.js';
+import { MAX_PHOTOS, checkPhoto, uploadPhotos } from '../events/photos.js';
 import { addTicketTypes, listTicketTypes } from '../tickets/api.js';
 import { ticketEditor } from '../tickets/editor.js';
 import { REFUND_CHOICES, refundRuleWarning } from '../rules/fees.js';
@@ -158,6 +159,42 @@ export async function renderNewEvent({ session, id = null }) {
     if (!problem) upload = startClipUpload(session.user.id, picked, showUpload);
   });
 
+  // Photos (038): up to 4, with or without the video; at least 1 photo or a video.
+  let photos = [];
+  const photoInput = el('input', { id: 'photos', type: 'file', accept: 'image/jpeg,image/png,image/webp,image/heic,image/heif', multiple: '', class: 'file-input' });
+  const photoList = el('div', { class: 'photo-picks' });
+  const photoHint = el('p', { class: 'field__hint' });
+  const photoError = errorLine();
+  function drawPhotos() {
+    for (const node of photoList.querySelectorAll('img')) URL.revokeObjectURL(node.src);
+    photoList.replaceChildren(...photos.map((file, index) => {
+      const remove = el('button', { type: 'button', class: 'photo-pick__remove', 'aria-label': `Remove photo ${index + 1}`, text: '×' });
+      remove.addEventListener('click', () => {
+        photos.splice(index, 1);
+        drawPhotos();
+      });
+      return el('div', { class: 'photo-pick' }, [el('img', { src: URL.createObjectURL(file), alt: `Photo ${index + 1}` }), remove]);
+    }));
+    photoInput.disabled = photos.length >= MAX_PHOTOS;
+    photoHint.textContent = editing && photos.length === 0
+      ? `Your current photos are kept unless you choose new ones (up to ${MAX_PHOTOS}).`
+      : `${photos.length} of ${MAX_PHOTOS} photos. People swipe through your video and photos on the event page.`;
+  }
+  photoInput.addEventListener('change', () => {
+    photoError.set(null);
+    const problems = [];
+    for (const file of photoInput.files) {
+      const problem = checkPhoto(file);
+      if (problem) problems.push(problem);
+      else if (photos.length < MAX_PHOTOS) photos.push(file);
+      else problems.push(`Only ${MAX_PHOTOS} photos fit.`);
+    }
+    photoInput.value = '';
+    photoError.set(problems[0] ?? null);
+    drawPhotos();
+  });
+  drawPhotos();
+
   // While the form is being sent, the button shows how much of the clip is left.
   let submitWaiting = null;
   async function uploadedPath() {
@@ -254,8 +291,14 @@ export async function renderNewEvent({ session, id = null }) {
 
   const form = el('form', { class: 'form', novalidate: '' }, [
     ...(editing ? [el('p', { class: 'message message--error', text: editing.reject_reason ? `Not approved: ${editing.reject_reason}` : 'This event was not approved.' })] : []),
+    el('p', { class: 'field__label media-title', text: 'Photos and video' }),
+    el('p', { class: 'field__hint', text: `Add up to ${MAX_PHOTOS} photos and/or a video. At least 1 photo or a video is needed.` }),
     el('div', { class: 'field' }, [
-      el('label', { for: 'clip', class: 'field__label', text: editing ? `New promo video (optional, at most ${MAX_CLIP_SECONDS} seconds)` : `Promo video (at most ${MAX_CLIP_SECONDS} seconds)` }),
+      el('label', { for: 'photos', class: 'field__label', text: editing ? `New photos (optional, up to ${MAX_PHOTOS})` : `Photos (up to ${MAX_PHOTOS})` }),
+      photoInput, photoList, photoHint, photoError.node,
+    ]),
+    el('div', { class: 'field' }, [
+      el('label', { for: 'clip', class: 'field__label', text: editing ? `New promo video (optional, at most ${MAX_CLIP_SECONDS} seconds)` : `Promo video (optional with photos, at most ${MAX_CLIP_SECONDS} seconds)` }),
       shapeHint, clipInput, clipStatus, clipError.node, uploadBox,
     ]),
     title.node,
@@ -294,6 +337,7 @@ export async function renderNewEvent({ session, id = null }) {
       description: description.value,
       clipFile,
       clipSeconds,
+      photoCount: photos.length,
       refundDays,
     };
     const { ok, errors } = checkEvent(values, Date.now(), { clipOptional: editing !== null });
@@ -324,6 +368,16 @@ export async function renderNewEvent({ session, id = null }) {
         return;
       }
       submitWaiting = null;
+      if (photos.length > 0) {
+        try {
+          submit.textContent = `Uploading photos… 0 of ${photos.length}`;
+          values.photoPaths = await uploadPhotos(session.user.id, photos, (done, total) => { submit.textContent = `Uploading photos… ${done} of ${total}`; });
+          submit.textContent = 'Sending…';
+        } catch {
+          message.show('The photos could not be uploaded. Check your connection and try again.');
+          return;
+        }
+      }
       if (editing) {
         try {
           await resubmitEvent(session.user.id, editing.id, values, ticketCheck.types);

@@ -3,6 +3,7 @@
 // artist pages, are placeholders until later sprints.
 
 import { getEvent, clipUrl, listHostEvents, recordView } from '../events/api.js';
+import { eventGallery } from '../events/photos.js';
 import { noteView, upcomingLabel } from '../events/discovery.js';
 import { eventCard } from '../events/cards.js';
 import { hasReminder, addReminder, removeReminder } from '../reminders/api.js';
@@ -149,17 +150,20 @@ async function realEvent(id, viewerId, navigate) {
     return [el('h1', { class: 'title', text: 'Not found' }), el('p', { class: 'lead', text: 'This event is no longer available.' })];
   }
 
-  const video = el('video', { class: 'clip', controls: '', preload: 'auto', playsinline: '' });
-  video.src = await clipUrl(event.clip_path);
-  // Never play past the 30-second limit, even if a longer clip got through.
-  video.addEventListener('timeupdate', () => {
-    if (video.currentTime >= MAX_CLIP_SECONDS) video.pause();
+  // The video and photos, swiped sideways (038).
+  const gallery = await eventGallery(event, clipUrl, {
+    onVideo: (video) => {
+      // Never play past the 30-second limit, even if a longer clip got through.
+      video.addEventListener('timeupdate', () => {
+        if (video.currentTime >= MAX_CLIP_SECONDS) video.pause();
+      });
+      // Start as soon as the screen is shown.
+      setTimeout(() => autoplayFull(video), 0);
+    },
   });
-  // Start as soon as the screen is shown.
-  setTimeout(() => autoplayFull(video), 0);
   const categoryName = CATEGORIES.find((item) => item.id === event.category)?.name ?? '';
 
-  const parts = [video];
+  const parts = [gallery.node];
   // The host (and admins) can open an event that is not live yet; say so.
   if (event.status !== 'live') {
     const status = statusOf(event.status);
@@ -185,19 +189,21 @@ async function realEvent(id, viewerId, navigate) {
   } catch {
     // No line-up shown; the event still opens.
   }
-  if (event.description) parts.push(el('p', { class: 'detail__text', text: event.description }));
-  // Tickets are on sale until the event ends (a festival keeps selling while it runs).
+  // Tickets are on sale until the event ends (a festival keeps selling while it
+  // runs). The ticket box comes right after the details, so a buyer can still
+  // swipe the photos just above it (on a laptop the photos stay on the left).
   if (event.status === 'live' && ticketsOnSale(event, Date.now())) {
     const tickets = await ticketsBox(event, navigate, Boolean(viewerId));
     if (tickets) {
       tickets.id = 'tickets';
       parts.push(tickets);
-      // Came from "Get tickets": open at the ticket box.
+      // Came from "Get tickets": bring the ticket box into view, photos above it where they fit.
       if (takeGoToTickets(event.id)) {
-        setTimeout(() => tickets.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+        setTimeout(() => tickets.scrollIntoView({ behavior: 'smooth', block: window.innerWidth >= 1024 ? 'start' : 'end' }), 300);
       }
     }
   }
+  if (event.description) parts.push(el('p', { class: 'detail__text', text: event.description }));
   // A reminder only makes sense before the event starts.
   if (event.status === 'live' && Date.parse(event.starts_at) > Date.now()) {
     parts.push(await reminderBox(viewerId, event.id));
@@ -207,7 +213,9 @@ async function realEvent(id, viewerId, navigate) {
   }
   // Count the view, except the host's own visits and visits not yet live.
   if (event.status === 'live' && event.host_id !== viewerId) countView(event.id);
-  return parts;
+  // Phone: one column. Laptop: the photos and video on the left, staying in view.
+  const [media, ...info] = parts;
+  return [el('div', { class: 'event-layout' }, [el('div', { class: 'event-layout__media' }, [media]), el('div', { class: 'event-layout__info stack' }, info)])];
 }
 
 /** A titled list of songs: each row opens its song, its button plays it here. */

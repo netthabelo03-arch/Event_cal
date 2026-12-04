@@ -1,6 +1,7 @@
 // Cards for real events and hosts, shared by Discover, Search and host pages.
 
 import { clipUrl } from './api.js';
+import { eventPicture } from './photos.js';
 import { formatWhen } from './rules.js';
 import { upcomingLabel } from './discovery.js';
 import { initials } from '../sample.js';
@@ -8,15 +9,14 @@ import { hashFor } from '../router.js';
 import { el } from '../dom.js';
 
 /**
- * A card for a real event: its clip stands where the picture goes.
- * @returns {Promise<{ node: HTMLElement, video: HTMLVideoElement }>}
+ * A card for a real event: its clip (or first photo) stands where the picture goes.
+ * @returns {Promise<{ node: HTMLElement, video: HTMLVideoElement | null }>}
  */
 export async function eventCard(event) {
-  const video = el('video', { class: 'card__art card__clip', muted: '', playsinline: '', preload: 'metadata', 'aria-hidden': 'true' });
-  video.muted = true;
-  video.src = await clipUrl(event.clip_path);
+  // Its video, or its first photo when it has no video (038).
+  const { node: art, video } = await eventPicture(event, 'card__art card__clip', clipUrl);
   const node = el('a', { class: 'card card--event', href: hashFor({ screen: 'detail', kind: 'event', id: event.id }) }, [
-    video,
+    art,
     ...(event.promoted ? [el('span', { class: 'card__tag', text: 'Promoted' })] : []),
     el('span', { class: 'card__title', text: event.title }),
     el('span', { class: 'card__meta', text: `${formatWhen(event.starts_at)} · ${event.venue}` }),

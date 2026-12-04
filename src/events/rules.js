@@ -120,13 +120,15 @@ export function checkClip(file, seconds) {
  * Check the whole form.
  * @returns {{ ok: boolean, errors: Record<string, string> }}
  */
-export function checkEvent({ title, date, time, endDate, endTime, venue, category, description, clipFile, clipSeconds }, nowMs, { clipOptional = false } = {}) {
+export function checkEvent({ title, date, time, endDate, endTime, venue, category, description, clipFile, clipSeconds, photoCount = 0, keepsMedia = false }, nowMs, { clipOptional = false } = {}) {
   const errors = {};
   const add = (field, message) => {
     if (message) errors[field] = message;
   };
   // When editing, the earlier clip is kept unless a new one is chosen.
-  if (!(clipOptional && !clipFile)) add('clip', checkClip(clipFile, clipSeconds));
+  // At least one photo or a video (038). A chosen video must pass its check.
+  if (clipFile) add('clip', checkClip(clipFile, clipSeconds));
+  else if (!(clipOptional || keepsMedia) && photoCount < 1) add('clip', 'Add at least 1 photo or a video.');
   add('title', checkTitle(title));
   add('start', checkStart(date, time, nowMs));
   add('end', checkEnd(date, time, endDate, endTime));

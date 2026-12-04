@@ -1543,3 +1543,39 @@ button.text-link { border: 0; background: none; color: var(--color-accent); font
 .next-event { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; box-sizing: border-box; min-height: 36px; padding: 0 14px; border-radius: 999px; background: rgb(0 0 0 / 0.3); border: 1px solid rgb(34 197 94 / 0.5); color: #bbf7d0; font-size: 14px; font-weight: 600; text-decoration: none; }
 .next-event__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .next-event__cta { flex: none; color: var(--color-events); font-weight: 700; }
+
+/* Event photos on the new-event form */
+.media-title { margin-top: 4px; font-size: 18px; }
+.photo-picks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.photo-picks:empty { display: none; }
+.photo-pick { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #111; }
+.photo-pick img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-pick__remove { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgb(0 0 0 / 0.7); color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
+
+/* The event page's gallery: video and photos, swiped sideways */
+.gallery { position: relative; border-radius: var(--radius-card); overflow: hidden; background: #000; }
+.gallery__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.gallery__track::-webkit-scrollbar { display: none; }
+.gallery__slide { flex: 0 0 100%; scroll-snap-align: center; display: grid; place-items: center; height: min(62vh, 560px); background: #000; }
+.gallery__media { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gallery__dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.gallery__dot { width: 7px; height: 7px; border-radius: 50%; background: rgb(255 255 255 / 0.45); }
+.gallery__dot--on { background: #fff; width: 18px; border-radius: 4px; }
+.gallery__count { position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 999px; background: rgb(0 0 0 / 0.6); color: #fff; font-size: 12px; font-weight: 700; }
+.gallery__arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgb(0 0 0 / 0.55); color: #fff; font-size: 28px; line-height: 1; cursor: pointer; display: none; }
+.gallery__arrow--prev { left: 10px; }
+.gallery__arrow--next { right: 10px; }
+.gallery__arrow:disabled { opacity: 0.3; cursor: default; }
+@media (hover: hover) { .gallery__arrow { display: grid; place-items: center; } }
+.event-photo { object-fit: cover; }
+.review-card .gallery__slide { height: 320px; }
+
+/* Event page: one column on a phone; on a laptop the gallery stays in view on the left */
+.event-layout { display: flex; flex-direction: column; gap: 16px; }
+.event-layout__info { gap: 16px; }
+@media (max-width: 1023px) { .event-layout .gallery__slide { height: min(46vh, 460px); } }
+@media (min-width: 1024px) {
+  .event-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; gap: 28px; }
+  .event-layout__media { position: sticky; top: 16px; }
+  .event-layout .gallery__slide { height: min(78vh, 720px); }
+}
