@@ -9,6 +9,7 @@ import { formatRand, moneyErrorMessage } from '../tickets/rules.js';
 import { formatWhen } from '../events/rules.js';
 import { clipUrl } from '../events/api.js';
 import { photoUrl } from '../events/photos.js';
+import { showsWhole } from '../media/fit.js';
 import { dateTileNode } from '../events/tiles.js';
 import { dayVenue } from '../events/bits.js';
 import { countdownLabel, calendarFile } from '../reminders/grid.js';
@@ -196,10 +197,36 @@ async function qrPanel(tickets) {
  * playing video. An event with only a video shows that video's first moment,
  * still; one with neither shows its date.
  */
+/**
+ * How a picture is shown in the round spot. One close to square simply fills
+ * it. A wide banner or a tall poster cannot fit a circle whole, so it glides
+ * slowly from one side to the other and back: over a few seconds the whole
+ * picture passes through the circle. Pure, for tests.
+ * @returns {'still' | 'across' | 'down'}
+ */
+export function circleMotion(width, height) {
+  if (!(width > 0 && height > 0)) return 'still';
+  if (!showsWhole(1, 1, width, height)) return 'still';
+  return width > height ? 'across' : 'down';
+}
+
+function sweep(node, width, height) {
+  const motion = circleMotion(width, height);
+  if (motion !== 'still') node.classList.add(`tk-hero__circle-picture--${motion}`);
+}
+
+/** How full the ring around the picture is: empty a month before the event, full on the day. Pure, for tests. */
+export function ringShare(startsAt, now = Date.now()) {
+  const days = (Date.parse(startsAt) - now) / (24 * 60 * 60 * 1000);
+  if (!Number.isFinite(days)) return 0;
+  return Math.max(0, Math.min(1, 1 - days / 30));
+}
+
 async function circlePicture(event) {
   const first = event.photo_paths?.[0];
   if (first) {
     const img = el('img', { class: 'tk-hero__circle-picture', alt: '', decoding: 'async' });
+    img.addEventListener('load', () => sweep(img, img.naturalWidth, img.naturalHeight), { once: true });
     photoUrl(first).then((url) => { img.src = url; }).catch(() => {});
     return img;
   }
@@ -207,6 +234,7 @@ async function circlePicture(event) {
     const video = el('video', { class: 'tk-hero__circle-picture', muted: '', playsinline: '', preload: 'metadata', 'aria-hidden': 'true' });
     video.muted = true;
     // "#t=0.1": the picture a moment in, so it is not a black frame. It never plays.
+    video.addEventListener('loadedmetadata', () => sweep(video, video.videoWidth, video.videoHeight), { once: true });
     clipUrl(event.clip_path).then((url) => { video.src = `${url}#t=0.1`; }).catch(() => {});
     return video;
   }
@@ -216,7 +244,10 @@ async function circlePicture(event) {
 /** The next event, big: a small round picture, what was bought, the QR code and what can be done. */
 async function heroNode({ event, tickets }, past) {
   // A small round picture beside the name (5 Dec: the large video took the space the ticket needs).
-  const circle = el('a', { class: 'tk-hero__circle', href: `#/event/${event.id}`, 'aria-label': `Open ${event.title}` }, [await circlePicture(event)]);
+  // Round it a ring that fills as the day comes closer.
+  const circle = el('a', { class: 'tk-hero__ring', href: `#/event/${event.id}`, 'aria-label': `Open ${event.title}`, style: `--ring:${past ? 1 : ringShare(event.starts_at).toFixed(3)}` }, [
+    el('span', { class: 'tk-hero__circle' }, [await circlePicture(event)]),
+  ]);
   const paid = paidLabel(tickets);
   const codes = el('ul', { class: 'tk-codes' }, tickets.map((ticket, index) => el('li', { class: `tk-code${ticket.checked_in_at ? ' tk-code--used' : ''}`, 'data-order': ticket.order_id ?? '' }, [
     el('span', { class: 'tk-code__n', text: `Ticket ${index + 1} of ${tickets.length}` }),

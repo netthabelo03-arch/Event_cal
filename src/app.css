@@ -2336,10 +2336,19 @@ img.is-whole, video.is-whole { object-fit: contain; }
 /* My tickets: a small round picture beside the event's name (5 Dec; a large video used to sit here). */
 .tk-hero__head { order: 1; display: flex; align-items: center; gap: 14px; padding: 16px 16px 14px; }
 .tk-hero__headtext { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.tk-hero__circle { position: relative; flex: none; width: 72px; height: 72px; border-radius: 50%; overflow: hidden; background: var(--well); border: 2px solid var(--color-surface); box-shadow: 0 0 0 1px var(--color-line-strong); display: grid; place-items: center; }
+/* The ring fills as the day comes closer; the picture sits inside it. */
+.tk-hero__ring { flex: none; width: 96px; height: 96px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--color-accent) calc(var(--ring, 0) * 360deg), var(--color-line) 0); display: block; }
+.tk-hero--past .tk-hero__ring { background: var(--color-line); }
+.tk-hero__circle { position: relative; width: 100%; height: 100%; border-radius: 50%; overflow: hidden; background: var(--well); border: 3px solid var(--color-surface); display: grid; place-items: center; }
+/* A wide or tall picture glides through the circle, so all of it is seen. */
+.tk-hero__circle-picture--across { animation: circle-across 14s ease-in-out infinite alternate; }
+.tk-hero__circle-picture--down { animation: circle-down 14s ease-in-out infinite alternate; }
+@keyframes circle-across { from { object-position: 0% 50%; } to { object-position: 100% 50%; } }
+@keyframes circle-down { from { object-position: 50% 0%; } to { object-position: 50% 100%; } }
+@media (prefers-reduced-motion: reduce) { .tk-hero__circle-picture--across, .tk-hero__circle-picture--down { animation: none; } }
 .tk-hero__circle-picture { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tk-hero__circle .date-tile { position: static; }
-@media (min-width: 900px) { .tk-hero__circle { width: 88px; height: 88px; } .tk-hero__head { padding-bottom: 0; } }
+@media (min-width: 900px) { .tk-hero__ring { width: 116px; height: 116px; } .tk-hero__head { padding-bottom: 0; } }
 /* Terms: the parts that limit what a person can claim are boxed, so they cannot be missed. */
 .legal__section--notice { padding: 16px; border-radius: var(--radius-card); border: 2px solid var(--color-text); background: var(--color-surface); }
 .legal__section--notice .detail__text { font-weight: 600; }
