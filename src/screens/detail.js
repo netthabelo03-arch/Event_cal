@@ -7,6 +7,8 @@ import { eventGallery } from '../events/photos.js';
 import { noteView, upcomingLabel } from '../events/discovery.js';
 import { eventCard } from '../events/cards.js';
 import { hasReminder, addReminder, removeReminder } from '../reminders/api.js';
+import { teamCards } from '../reminders/teamui.js';
+import { myTeams, followedTeams } from '../reminders/teams.js';
 import { phonePanel } from '../reminders/panel.js';
 import { ticketsBox } from '../tickets/box.js';
 import { autoplayFull } from '../events/preview.js';
@@ -87,7 +89,7 @@ async function realHost(hostId) {
 }
 
 /** "Remind me" and, once set, the phone-notification offer. */
-async function reminderBox(userId, eventId) {
+async function reminderBox(userId, eventId, event = null) {
   if (!userId) {
     const ask = el('button', { type: 'button', class: 'button', text: 'Remind me' });
     ask.addEventListener('click', () => askToSignIn('reminder', `#/event/${eventId}`));
@@ -104,10 +106,17 @@ async function reminderBox(userId, eventId) {
   const message = el('p', { class: 'event-row__meta', role: 'status' });
   let phone = null;
 
+  // A reminder set because they follow one of the teams playing (041).
+  let because = [];
+  if (event?.teams?.length) {
+    try { because = followedTeams(event, await myTeams(userId)); } catch { because = []; }
+  }
   async function show() {
     button.className = reminded ? 'button button--quiet' : 'button button--primary';
     button.textContent = reminded ? 'Remove reminder' : 'Remind me';
-    message.textContent = reminded ? 'Reminder set. We will email you 1 day before the event.' : '';
+    message.textContent = reminded
+      ? `Reminder set${because.length ? ` because you follow ${because.join(' and ')}` : ''}. We email you 1 day before and buzz your phone 2 hours before.`
+      : '';
     if (reminded && !phone) {
       phone = await phonePanel(userId);
       box.append(phone);
@@ -136,6 +145,12 @@ async function reminderBox(userId, eventId) {
 
   box.append(button, message);
   await show();
+  // Following or unfollowing a team on this page changes the reminder too.
+  box.refresh = async (follows) => {
+    because = event ? followedTeams(event, follows) : [];
+    try { reminded = await hasReminder(userId, eventId); } catch { /* keep what we had */ }
+    await show();
+  };
   return box;
 }
 
@@ -206,7 +221,11 @@ async function realEvent(id, viewerId, navigate) {
   if (event.description) parts.push(el('p', { class: 'detail__text', text: event.description }));
   // A reminder only makes sense before the event starts.
   if (event.status === 'live' && Date.parse(event.starts_at) > Date.now()) {
-    parts.push(await reminderBox(viewerId, event.id));
+    const reminder = await reminderBox(viewerId, event.id, event);
+    // A sport match: the two teams, each with Follow team (041).
+    const teams = await teamCards(event, viewerId, (follows) => reminder.refresh?.(follows));
+    if (teams) parts.push(teams);
+    parts.push(reminder);
   }
   if (viewerId && canReport(event, event.host_id, viewerId)) {
     parts.push(reportPanel('event', event.id));

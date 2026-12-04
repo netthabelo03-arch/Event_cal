@@ -43,9 +43,9 @@ test('Add to calendar makes an .ics file', () => {
 
 test('the page keeps past reminders and lays out as a grid', () => {
   const api = readFileSync(new URL('../src/reminders/api.js', import.meta.url), 'utf8');
-  assert.match(api, /photo_paths, ticket_types\(quantity, sold, price_cents\)/);
+  assert.match(api, /photo_paths, teams, ticket_types\(quantity, sold, price_cents\)/);
   const screen = readFileSync(new URL('../src/screens/reminders.js', import.meta.url), 'utf8');
-  assert.match(screen, /if \(next\) parts\.push\(section\('Next up', \[await heroCard\(userId, next, gone\)\]\)\);/);
+  assert.match(screen, /if \(next\) parts\.push\(section\('Next up', \[await heroCard\(userId, next, gone, follows\)\]\)\);/);
   assert.match(screen, /section\('Already happened'/);
   const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8');
   assert.match(css, /\.rem-grid \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); gap: 16px; \}/);

@@ -16,6 +16,7 @@ import { friendlyAuthError } from '../auth/errors.js';
 import { loadViewer } from '../viewer.js';
 import { topBar } from '../usermenu.js';
 import { el, field, messageBox, linkTo, whileBusy } from '../dom.js';
+import { checkTeams, teamsPlaying } from '../reminders/teams.js';
 
 /** Ask the browser how long a video file is. Resolves to null if it cannot tell. */
 function readDuration(file) {
@@ -223,11 +224,30 @@ export async function renderNewEvent({ session, id = null }) {
 
   let category = null;
   const categoryError = errorLine();
+  // Sport: the two teams playing, so Goers can follow a team (041). Names
+  // already on plusespot are offered, so the same team is spelt the same way.
+  const teamList = el('datalist', { id: 'teams-known' });
+  const home = field({ id: 'team-home', label: 'Home team' });
+  const away = field({ id: 'team-away', label: 'Away team' });
+  home.input.setAttribute('list', 'teams-known');
+  away.input.setAttribute('list', 'teams-known');
+  home.input.maxLength = 40;
+  away.input.maxLength = 40;
+  const teamsBox = el('div', { class: 'field teams-field' }, [
+    el('span', { class: 'field__label', text: 'Teams playing (optional)' }),
+    el('p', { class: 'field__hint', text: 'Goers who follow a team get a reminder for every match it plays on plusespot.' }),
+    el('div', { class: 'field-pair' }, [home.node, away.node]),
+    teamList,
+  ]);
+  teamsBox.hidden = true;
+  teamsPlaying().then((teams) => teamList.replaceChildren(...teams.map((team) => el('option', { value: team.team_name })))).catch(() => {});
+  const showTeams = () => { teamsBox.hidden = category !== 'sport'; };
   const categoryButtons = CATEGORIES.map((item) => {
     const button = el('button', { type: 'button', class: 'pill', 'aria-pressed': 'false', text: item.name });
     button.addEventListener('click', () => {
       category = item.id;
       for (const other of categoryButtons) other.setAttribute('aria-pressed', String(other === button));
+      showTeams();
     });
     return button;
   });
@@ -284,6 +304,8 @@ export async function renderNewEvent({ session, id = null }) {
     description.value = editing.description ?? '';
     category = editing.category;
     categoryButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(CATEGORIES[i].id === category)));
+    [home.input.value, away.input.value] = [editing.teams?.[0] ?? '', editing.teams?.[1] ?? ''];
+    showTeams();
     refundDays = editing.refund_days ?? null;
     refundButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(REFUND_CHOICES[i].days === refundDays)));
     showRefundWarning();
@@ -313,6 +335,7 @@ export async function renderNewEvent({ session, id = null }) {
       el('div', { class: 'pills', role: 'group', 'aria-labelledby': 'category-label' }, categoryButtons),
       categoryError.node,
     ]),
+    teamsBox,
     el('div', { class: 'field' }, [
       el('label', { for: 'description', class: 'field__label', text: 'Description (optional)' }),
       description, descriptionError.node,
@@ -341,6 +364,9 @@ export async function renderNewEvent({ session, id = null }) {
       refundDays,
     };
     const { ok, errors } = checkEvent(values, Date.now(), { clipOptional: editing !== null });
+    const teamCheck = checkTeams(category, home.input.value, away.input.value);
+    values.teams = teamCheck.teams;
+    away.setError(teamCheck.error);
     clipError.set(errors.clip ?? null);
     title.setError(errors.title ?? null);
     startError.set(errors.start ?? null);
@@ -349,7 +375,7 @@ export async function renderNewEvent({ session, id = null }) {
     categoryError.set(errors.category ?? null);
     descriptionError.set(errors.description ?? null);
     const ticketCheck = tickets.check();
-    if (!ok || !ticketCheck.ok) {
+    if (!ok || !ticketCheck.ok || teamCheck.error) {
       message.show('Fix the highlighted fields and try again.');
       return;
     }

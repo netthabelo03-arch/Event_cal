@@ -1836,3 +1836,42 @@ button.next-event { cursor: pointer; font: inherit; font-size: 14px; font-weight
   .rem-card .rem-card__art { aspect-ratio: 4 / 3; }
   .rem-card__body { padding: 14px 16px 16px; gap: 8px; }
 }
+
+/* Favourite teams (041): team cards on a match, the My teams box, the picker. */
+.team-badge { display: inline-grid; place-items: center; flex: none; border-radius: 50%; background: var(--team-tone, #e5e5e5); color: #0a0a0a; font-weight: 800; letter-spacing: 0.02em; }
+.teams { display: flex; flex-direction: column; gap: 8px; }
+.teams__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.team-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--color-surface); border: 1px solid var(--color-line); min-width: 0; }
+.team-card--on { background: #0f2a18; border-color: rgb(34 197 94 / 0.4); }
+.team-card__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.team-card__name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-card__meta { font-size: 12px; color: var(--color-text-muted); }
+.team-card--on .team-card__meta { color: #86efac; }
+.team-card__button { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.team-chip { display: inline-flex; align-items: center; gap: 6px; }
+.teams-field .field__hint { margin: 0 0 8px; }
+.teams-box { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 18px; background: var(--color-surface); border: 1px solid var(--color-line); }
+.teams-box__title { margin: 0; font-size: 17px; font-weight: 700; }
+.teams__chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.teams__chip { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 6px; border-radius: 999px; background: #0f2a18; border: 1px solid rgb(34 197 94 / 0.4); max-width: 100%; }
+.teams__chip-name { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teams__chip-count { font-size: 11px; color: #86efac; white-space: nowrap; }
+.teams__x { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 0; background: rgb(10 10 10 / 0.4); color: #c7c7c7; display: grid; place-items: center; cursor: pointer; }
+.teams__x:hover { color: #fff; }
+.teams__add { width: auto; min-width: 0; border-style: dashed; }
+.teams__picker { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: rgb(0 0 0 / 0.3); border: 1px solid var(--color-line); }
+.teams__picker[hidden] { display: none; }
+.teams__list { display: flex; flex-direction: column; gap: 4px; }
+.teams__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 4px; }
+.teams__row-text { display: flex; flex-direction: column; min-width: 0; }
+.teams__row-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.teams__row .button { width: auto; min-width: 0; }
+.team-card { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'badge text' 'button button'; align-items: center; column-gap: 12px; }
+.team-card .team-badge { grid-area: badge; }
+.team-card__text { grid-area: text; }
+.team-card__button { grid-area: button; }
+@media (max-width: 600px) {
+  .teams__cards { grid-template-columns: 1fr; }
+  .team-card { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'badge text button'; }
+  .team-card__button { width: auto; }
+}
