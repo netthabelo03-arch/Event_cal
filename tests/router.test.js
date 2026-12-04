@@ -93,7 +93,7 @@ test('the moving panel shows beside the log-in screens only', () => {
 });
 
 test('Discover, item details and search use the full width; the feed fills the window', () => {
-  assert.deepEqual(WIDE_SCREENS, ['discover', 'detail', 'search', 'review', 'admin', 'finance']);
+  assert.deepEqual(WIDE_SCREENS, ['discover', 'detail', 'search', 'review', 'admin', 'finance', 'reminders']);
   assert.deepEqual(FULL_SCREENS, ['feed']);
 });
 
