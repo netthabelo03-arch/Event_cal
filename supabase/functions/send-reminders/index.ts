@@ -17,7 +17,7 @@
 
 import { withSupabase } from 'npm:@supabase/server@^1';
 import webpush from 'npm:web-push@3.6.7';
-import { newEventNotice, newEventEmail, salesAudience } from './schedule.js';
+import { newEventNotice, newEventEmail, salesAudience, forWatch } from './schedule.js';
 import { dueKinds, emailContent, pushPayload, EMAIL_BEFORE_MS, eventSales, salesMilestone, salesNotice, salesEmail, disputeNotice, disputeEmail, extensionNotice, extensionEmail, guestInviteEmail, cleanupDue, removalBatches } from './schedule.js';
 
 const env = (name) => Deno.env.get(name) ?? '';
@@ -130,7 +130,9 @@ export default {
           .is('push_sent_at', null).select('user_id');
         if (claimed?.length) {
           const { data: devices } = await db.from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', row.user_id);
-          const payload = JSON.stringify(pushPayload(event, env('APP_URL')));
+          // For a ticket holder the notification (and a paired watch) offers "Show ticket".
+          const { data: held } = await db.from('tickets').select('id').eq('event_id', row.event_id).eq('owner_id', row.user_id).limit(1);
+          const payload = JSON.stringify(forWatch(pushPayload(event, env('APP_URL')), event.id, (held ?? []).length > 0, env('APP_URL')));
           for (const device of devices ?? []) {
             try {
               await webpush.sendNotification({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } }, payload, { TTL: 3600 });
@@ -178,7 +180,7 @@ export default {
         const people = salesAudience((reminded ?? []).map((row) => row.user_id), (holders ?? []).map((row) => row.owner_id), (audience ?? []).map((row) => row.user_id), allowed);
         for (const { userId, holdsTicket } of people) {
           if (!(await freeToday(userId))) continue;
-          result.salesNotices += await tell(userId, salesNotice(event, milestone, holdsTicket, env('APP_URL')), salesEmail(event, milestone, holdsTicket, env('APP_URL')), `sales ${event.id}`, 6 * 3600);
+          result.salesNotices += await tell(userId, forWatch(salesNotice(event, milestone, holdsTicket, env('APP_URL')), event.id, holdsTicket, env('APP_URL')), salesEmail(event, milestone, holdsTicket, env('APP_URL')), `sales ${event.id}`, 6 * 3600);
         }
       }
     }
@@ -203,7 +205,7 @@ export default {
         const allowed = await switchedOn((audience ?? []).map((row) => row.user_id), 'new_events');
         for (const person of audience ?? []) {
           if (!allowed.has(person.user_id) || !(await freeToday(person.user_id))) continue;
-          result.newEventNotices += await tell(person.user_id, newEventNotice(event, person.why, env('APP_URL')), newEventEmail(event, person.why, env('APP_URL')), `new event ${event.id}`, 24 * 3600);
+          result.newEventNotices += await tell(person.user_id, forWatch(newEventNotice(event, person.why, env('APP_URL')), event.id, false, env('APP_URL')), newEventEmail(event, person.why, env('APP_URL')), `new event ${event.id}`, 24 * 3600);
         }
       }
     }

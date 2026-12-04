@@ -341,3 +341,21 @@ export function salesAudience(reminded, holders, audience, allowed) {
   const holds = new Set(holders);
   return [...new Set([...reminded, ...holders, ...audience])].filter((id) => allowed.has(id)).map((userId) => ({ userId, holdsTicket: holds.has(userId) }));
 }
+
+// ---------------------------------------------------------------------------
+// Smart watches: a phone passes its notifications on to a paired watch, so
+// every notification carries what a watch needs: one tag per event (a newer
+// message replaces the older one) and, for someone who holds a ticket, where
+// "Show ticket" goes.
+// ---------------------------------------------------------------------------
+
+/** A person's tickets for one event. */
+export function ticketsUrl(appUrl, eventId) {
+  const base = String(appUrl ?? '').replace(/#.*$/, '').replace(/\/?$/, '/');
+  return `${base}#/tickets/${eventId}`;
+}
+
+/** A notice with its tag and, for a ticket holder, the ticket's address. */
+export function forWatch(notice, eventId, holdsTicket, appUrl) {
+  return { ...notice, tag: `event-${eventId}`, ...(holdsTicket ? { ticketUrl: ticketsUrl(appUrl, eventId) } : {}) };
+}
