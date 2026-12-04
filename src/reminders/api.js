@@ -3,7 +3,7 @@
 
 import { getClient } from '../auth/client.js';
 
-const EVENT_COLUMNS = 'id, title, starts_at, venue, city, host_name, status, clip_path, ticket_types(quantity, sold)';
+const EVENT_COLUMNS = 'id, title, starts_at, ends_at, venue, city, host_name, status, clip_path, photo_paths, ticket_types(quantity, sold, price_cents)';
 
 /** @returns {Promise<boolean>} whether this person has a reminder for this event */
 export async function hasReminder(userId, eventId) {
@@ -26,7 +26,10 @@ export async function removeReminder(userId, eventId) {
   if (error) throw error;
 }
 
-/** This person's reminders with their events, soonest first. */
+/** Clearing a past reminder is the same as removing it. */
+export const clearReminder = removeReminder;
+
+/** This person's reminders with their events, soonest first (past ones too: the screen sorts them). */
 export async function listMyReminders(userId) {
   const client = await getClient();
   const { data, error } = await client

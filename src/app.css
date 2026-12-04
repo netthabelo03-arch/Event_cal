@@ -1768,3 +1768,71 @@ button.next-event { cursor: pointer; font: inherit; font-size: 14px; font-weight
 }
 .fin-download, .fin-add, .fin-form .button { width: auto; min-width: 0; padding-left: 18px; padding-right: 18px; }
 .admin-periods { overflow-x: auto; max-width: 100%; } .admin-periods .pill { white-space: nowrap; flex: none; }
+
+/* My reminders as a grid: the next event big, the rest under their month, past ones grey. */
+.rem-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.rem-head__title { margin: 0; }
+.rem-head .lead { margin: 6px 0 0; }
+.rem-phone .phone-panel { gap: 6px; padding: 10px 14px; border-radius: 14px; background: var(--color-surface); border: 1px solid var(--color-line); }
+.rem-phone .phone-panel .button { align-self: flex-start; }
+.rem-section { display: flex; flex-direction: column; gap: 10px; }
+.rem-section__title { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); }
+.rem-card__art { position: relative; display: block; overflow: hidden; background: #111; }
+.rem-card__picture { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rem-card__date { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; align-items: center; width: 46px; padding: 5px 0; border-radius: 10px; background: rgb(10 10 10 / 0.9); color: #fff; }
+.rem-card__month { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: #4ade80; }
+.rem-card__day { font-size: 20px; font-weight: 800; line-height: 1; }
+.rem-card__when { position: absolute; top: 10px; right: 10px; padding: 4px 9px; border-radius: 999px; background: rgb(10 10 10 / 0.9); color: #e5e5e5; font-size: 11px; font-weight: 700; }
+.rem-card__play { position: absolute; inset: 0; display: grid; place-items: center; color: #0a0a0a; }
+.rem-card__play > svg { width: 40px; height: 40px; padding: 10px; box-sizing: border-box; border-radius: 50%; background: rgb(255 255 255 / 0.9); }
+.rem-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rem-chips:empty { display: none; }
+.rem-sent { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-text-muted); }
+.rem-sent svg { color: var(--color-events); flex: none; }
+.rem-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
+.rem-hero { display: grid; grid-template-columns: 1fr; border-radius: 20px; overflow: hidden; background: var(--color-surface); border: 1px solid rgb(34 197 94 / 0.35); }
+.rem-hero .rem-card__art { aspect-ratio: 16 / 10; }
+.rem-hero .rem-card__date { width: 56px; } .rem-hero .rem-card__day { font-size: 24px; } .rem-hero .rem-card__when { color: #fdba74; font-size: 12px; }
+.rem-hero__body { padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.rem-hero__head { display: flex; flex-direction: column; gap: 4px; }
+.rem-hero__title { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: inherit; text-decoration: none; }
+.rem-hero__time { color: var(--color-text-soft); }
+.rem-hero__reminder { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: rgb(0 0 0 / 0.3); border: 1px solid var(--color-line); }
+.rem-hero__actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: auto; }
+.rem-hero__actions .button, .rem-card__actions .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.rem-hero__actions .button { width: auto; min-width: 0; }
+.rem-hero__actions .rem-card__remove { margin-left: auto; }
+.rem-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.rem-card { display: flex; flex-direction: column; border-radius: 16px; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-line); }
+.rem-card .rem-card__art { aspect-ratio: 1; }
+.rem-card__body { flex: 1; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rem-card__title { font-weight: 700; color: inherit; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rem-card__actions { display: flex; gap: 6px; align-items: center; margin-top: auto; padding-top: 4px; }
+.rem-card__actions .button { flex: 1; width: auto; min-width: 0; }
+.rem-card__x { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--color-line-strong); background: transparent; color: var(--color-text-muted); display: grid; place-items: center; cursor: pointer; }
+.rem-card__x:hover { color: #fff; border-color: #fff; }
+.rem-empty { display: flex; flex-direction: column; gap: 3px; padding: 14px; border-radius: 16px; background: var(--color-surface); border: 1px dashed var(--color-line-strong); color: inherit; text-decoration: none; }
+.rem-empty__title { font-weight: 700; }
+.rem-section--past { opacity: 0.8; }
+.rem-past { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px; border-radius: 14px; background: #121212; border: 1px solid var(--color-line); max-width: 560px; }
+.rem-past__picture { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; filter: grayscale(1); background: #222; }
+.rem-past__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rem-past__title { font-weight: 700; color: var(--color-text-soft); }
+.rem-past .button { width: auto; min-width: 0; }
+@media (max-width: 480px) {
+  .rem-card .rem-chips .chip:nth-child(n+2) { display: none; }
+  .rem-card__actions .button { padding-left: 8px; padding-right: 8px; font-size: 13px; white-space: nowrap; }
+  .rem-card__actions .button svg { display: none; }
+  .rem-card .rem-sent { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .rem-hero__actions .button--quiet { padding-left: 12px; padding-right: 12px; }
+}
+@media (min-width: 720px) {
+  .rem-hero { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .rem-hero { align-items: stretch; }
+  .rem-hero .rem-card__art { aspect-ratio: auto; height: 100%; min-height: 300px; max-height: 380px; }
+  .rem-hero__body { min-height: 300px; }
+  .rem-hero__body { padding: 22px 24px; }
+  .rem-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .rem-card .rem-card__art { aspect-ratio: 4 / 3; }
+  .rem-card__body { padding: 14px 16px 16px; gap: 8px; }
+}
