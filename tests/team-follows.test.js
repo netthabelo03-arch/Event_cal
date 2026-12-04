@@ -47,3 +47,8 @@ test('the screens use it', () => {
   const api = readFileSync(new URL('../src/events/api.js', import.meta.url), 'utf8');
   assert.match(api, /p_teams: form\.teams \?\? null,/);
 });
+
+test('the team fields are hidden unless the category is Sport', () => {
+  const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8');
+  assert.match(css, /\.teams-field\[hidden\] \{ display: none; \}/, '.field sets display: flex, which would override the hidden attribute');
+});
