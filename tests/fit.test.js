@@ -27,9 +27,10 @@ test('every event photo goes through the rule, and the crop screen previews use 
   assert.match(read('../src/events/rotator.js'), /else fitPhoto\(node\);/);
   const photos = read('../src/events/photos.js');
   assert.equal(photos.match(/fitPhoto\(img\);/g)?.length, 2, 'the single picture and the gallery');
+  assert.match(photos, /fitVideo\(video, event\.clip_path\);/, 'and a video standing as the event\'s picture');
   assert.match(read('../src/media/cropper.js'), /const whole = showsWhole\(preview\.width, height, partWidth, partHeight\);/);
   const css = read('../src/app.css');
-  assert.match(css, /img\.is-whole \{ object-fit: contain; \}/);
+  assert.match(css, /img\.is-whole, video\.is-whole \{ object-fit: contain; \}/);
   assert.match(css, /\.fit-back \{[^}]*filter: blur\(/);
 });
 

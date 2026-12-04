@@ -5,8 +5,12 @@
 // so the frame is still filled edge to edge. Nothing a Host wrote on a poster
 // is cut off any more.
 
+import { cropOf } from './croprules.js';
+
 /** Filling may cut off this share of a photo; more than this and it is shown whole. */
 export const MOST_CUT = 0.12;
+/** Thumbnails narrower than this (px) always fill their frame: a whole picture in them would be too small to read. */
+export const SMALLEST_FITTED = 100;
 
 /**
  * The share of a picture that is lost when it fills a frame (0 to 1).
@@ -35,7 +39,7 @@ export function fitPhoto(img) {
     const frame = img.parentElement;
     if (!frame || !img.naturalWidth) return;
     // The frame's own size: the photo may be laid over it or simply fill it.
-    const whole = showsWhole(frame.clientWidth, frame.clientHeight, img.naturalWidth, img.naturalHeight);
+    const whole = frame.clientWidth >= SMALLEST_FITTED && showsWhole(frame.clientWidth, frame.clientHeight, img.naturalWidth, img.naturalHeight);
     img.classList.toggle('is-whole', whole);
     if (whole && !back) {
       back = document.createElement('img');
@@ -63,6 +67,60 @@ export function fitPhoto(img) {
     start();
   }
   if (img.complete) fit();
+}
+
+/**
+ * The same for a video shown as an event's picture (cards, My tickets, My
+ * reminders): one that would lose a real part of itself is shown whole, over
+ * a soft blurred still of itself.
+ * @param {HTMLVideoElement} video  styled to fill its frame (object-fit: cover)
+ * @param {string} path             the clip's storage path (it carries the Host's crop)
+ */
+export function fitVideo(video, path) {
+  const crop = cropOf(path);
+  // A cropped clip on a browser that cannot show a part of a video by itself
+  // (iPhones) is placed by frame.js; it keeps filling its frame.
+  if (crop && !(typeof CSS !== 'undefined' && CSS.supports?.('object-view-box', 'inset(0)'))) return;
+  const part = crop ?? { x: 0, y: 0, w: 1, h: 1 };
+  let back = null;
+  const paint = () => {
+    if (!back || back.hidden || !video.videoWidth) return;
+    try {
+      back.width = 64;
+      back.height = Math.max(1, Math.round(64 * (video.videoHeight * part.h) / (video.videoWidth * part.w)));
+      back.getContext('2d').drawImage(video, part.x * video.videoWidth, part.y * video.videoHeight, part.w * video.videoWidth, part.h * video.videoHeight, 0, 0, back.width, back.height);
+    } catch {
+      // No still could be drawn: the frame's own dark background shows.
+    }
+  };
+  const fit = () => {
+    const frame = video.parentElement;
+    if (!frame || !video.videoWidth) return;
+    const whole = frame.clientWidth >= SMALLEST_FITTED && showsWhole(frame.clientWidth, frame.clientHeight, video.videoWidth * part.w, video.videoHeight * part.h);
+    video.classList.toggle('is-whole', whole);
+    if (whole && !back) {
+      back = document.createElement('canvas');
+      back.className = 'fit-back';
+      back.setAttribute('aria-hidden', 'true');
+      frame.classList.add('fit-box');
+      video.after(back);
+    }
+    if (back) back.hidden = !whole;
+    paint();
+  };
+  video.addEventListener('loadedmetadata', fit);
+  // The still is taken once a picture is there, and again shortly after playing starts.
+  video.addEventListener('loadeddata', paint);
+  video.addEventListener('playing', () => setTimeout(paint, 400), { once: true });
+  if (typeof ResizeObserver === 'function') {
+    const watch = new ResizeObserver(fit);
+    let tries = 0;
+    const start = () => {
+      if (video.parentElement) watch.observe(video.parentElement);
+      else if ((tries += 1) < 25) setTimeout(start, 200);
+    };
+    start();
+  }
 }
 
 // ---------- the event page's picture takes the picture's own shape ----------
