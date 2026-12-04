@@ -8,6 +8,7 @@ import { artistsFrom } from './rules.js';
 import { formatWhen } from '../events/rules.js';
 import { friendlyAuthError } from '../auth/errors.js';
 import { el, icon, whileBusy } from '../dom.js';
+import { askAboutAlerts } from '../alerts/ask.js';
 
 const HEART = '<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"></path>';
 
@@ -19,8 +20,9 @@ export function followersLabel(count) {
 /**
  * Follow / Following. Signed-in people only, and never on your own page.
  * @param {(change: number) => void} onChange told +1 or -1 when it flips
+ * @param {string} name the artist's name, for the question about alerts
  */
-export function followButton(viewerId, artistId, onChange = () => {}) {
+export function followButton(viewerId, artistId, onChange = () => {}, name = '') {
   if (!viewerId || viewerId === artistId) return null;
   const button = el('button', { type: 'button', class: 'follow-button', 'aria-pressed': 'false', text: 'Follow' });
   let on = false;
@@ -37,6 +39,8 @@ export function followButton(viewerId, artistId, onChange = () => {}) {
       if (on) await follow(viewerId, artistId);
       else await unfollow(viewerId, artistId);
       onChange(on ? 1 : -1);
+      // The first time someone follows: ask before any alert is ever sent (047).
+      if (on) askAboutAlerts(viewerId, name).catch(() => {});
     } catch {
       on = was;
       show();

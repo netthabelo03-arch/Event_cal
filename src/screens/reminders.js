@@ -4,6 +4,7 @@
 
 import { listMyReminders, removeReminder, clearReminder } from '../reminders/api.js';
 import { phonePanel } from '../reminders/panel.js';
+import { alertsBox } from '../alerts/box.js';
 import { myTeamsBox, becauseChip } from '../reminders/teamui.js';
 import { myTeams } from '../reminders/teams.js';
 import { countdownLabel, dateTile, reminderWhen, fromPrice, groupReminders, calendarFile } from '../reminders/grid.js';
@@ -157,6 +158,7 @@ export async function renderReminders({ session }) {
     return [bar, back, el('h1', { class: 'title', text: 'My reminders' }), el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) })];
   }
 
+  const alerts = await alertsBox(userId);
   const { next, groups, past } = groupReminders(events);
   let count = (next ? 1 : 0) + groups.reduce((sum, group) => sum + group.events.length, 0);
   const intro = el('p', { class: 'lead' });
@@ -190,6 +192,8 @@ export async function renderReminders({ session }) {
     ]),
     // Following a team may add reminders: draw the page again so they show.
     await myTeamsBox(userId, () => { location.reload(); }),
+    // The switches for what plusespot may send (047).
+    ...(alerts ? [alerts] : []),
     ...parts,
   ];
 }
