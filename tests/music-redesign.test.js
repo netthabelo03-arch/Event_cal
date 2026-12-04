@@ -52,7 +52,7 @@ test('videos fill their frames (4 Dec): cards crop the clip; the player\'s frame
   assert.match(css, /\.card__clip \{ display: block; object-fit: cover;/);
   assert.match(css, /\.np-panel__picture \{ --video-ratio: 0\.5625; align-self: center; aspect-ratio: var\(--video-ratio\);/);
   // Later on 4 Dec: a photo that would lose a real part of itself is shown whole over a blurred copy (fit.test.js); nothing else is.
-  assert.doesNotMatch(css.replace('img.is-whole { object-fit: contain; }', ''), /object-fit: contain/, 'no video is letterboxed, and photos only by the fitting rule');
+  assert.doesNotMatch(css.replace('img.is-whole, video.is-whole { object-fit: contain; }', ''), /object-fit: contain/, 'no video is letterboxed, and photos only by the fitting rule');
   const deck = readFileSync(new URL('../src/music/deck.js', import.meta.url), 'utf8');
   assert.match(deck, /function fitFrame\(video\)/);
 });

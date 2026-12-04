@@ -2,7 +2,7 @@
 // needs at least one photo or a video. Photos are shrunk on the phone before
 // upload (at most 1600 px on the long side, JPEG), so they upload fast.
 
-import { fitPhoto, frameHeight } from '../media/fit.js';
+import { fitPhoto, fitVideo, frameHeight } from '../media/fit.js';
 import { cropOf } from '../media/croprules.js';
 import { getClient } from '../auth/client.js';
 import { el } from '../dom.js';
@@ -79,16 +79,18 @@ export async function uploadPhotos(userId, files, onEach = () => {}) {
  */
 export async function eventPicture(event, className, clipUrl) {
   if (event.clip_path) {
-    const video = el('video', { class: className, muted: '', playsinline: '', preload: 'metadata', 'aria-hidden': 'true' });
+    // The frame takes the place's own shape; the video sits in it, fitted like a photo (see media/fit.js).
+    const video = el('video', { class: 'event-photo', muted: '', playsinline: '', preload: 'metadata', 'aria-hidden': 'true' });
     video.muted = true;
     // Shown the way the Host cropped it.
     frameClip(video, event.clip_path);
+    fitVideo(video, event.clip_path);
     try {
       video.src = await clipUrl(event.clip_path);
     } catch {
       // No clip: the dark frame stays.
     }
-    return { node: video, video };
+    return { node: el('span', { class: `${className} photo-frame` }, [video]), video };
   }
   const first = event.photo_paths?.[0];
   // The frame takes the place's own shape; the photo sits in it, fitted (see media/fit.js).
