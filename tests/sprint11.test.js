@@ -103,7 +103,7 @@ test('S11 resend: Hosts edit a rejected event at #/edit-event/<id>', () => {
   assert.ok(PROTECTED_SCREENS.includes('edit-event'));
   assert.deepEqual(resolveRoute({ screen: 'edit-event', id: ID }, false), { screen: 'signin' });
   assert.match(read('../src/screens/myevents.js'), /#\/edit-event\/\$\{event\.id\}/);
-  assert.match(read('../src/app.js'), /'edit-event': renderNewEvent/);
+  assert.match(read('../src/app.js'), /'edit-event': \(\) => import\('\.\/screens\/newevent\.js'\)\.then\(\(m\) => m\.renderNewEvent\)/);
 });
 
 test('S11 resend: the clip may stay when editing; the date shows in Johannesburg time', () => {

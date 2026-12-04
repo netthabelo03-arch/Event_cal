@@ -5,30 +5,7 @@ import { parseRoute, resolveRoute, hashFor, PROTECTED_SCREENS, SHOWCASE_SCREENS,
 import { currentSession, onAuthChange } from './auth/api.js';
 import { saveNext, takeNext } from './next.js';
 import { el, brand } from './dom.js';
-import { renderDiscover, switchDiscoverSide } from './screens/discover.js';
-import { renderDetail } from './screens/detail.js';
-import { renderSignUp } from './screens/signup.js';
-import { renderSignIn } from './screens/signin.js';
-import { renderForgot } from './screens/forgot.js';
-import { renderNewPassword } from './screens/newpassword.js';
-import { renderProfile } from './screens/profile.js';
-import { renderMyEvents } from './screens/myevents.js';
-import { renderPayouts } from './screens/payouts.js';
-import { renderNewEvent } from './screens/newevent.js';
-import { renderReview } from './screens/review.js';
-import { renderAdmin } from './screens/admin.js';
-import { renderFinance } from './screens/finance.js';
-import { renderFeed } from './screens/feed.js';
-import { renderSearch } from './screens/search.js';
-import { renderReminders } from './screens/reminders.js';
-import { renderTickets } from './screens/tickets.js';
-import { renderOrder } from './screens/order.js';
-import { renderScan } from './screens/scan.js';
-import { renderDoor } from './screens/door.js';
-import { renderPlayInvite } from './screens/playinvite.js';
-import { renderMyMusic } from './screens/mymusic.js';
-import { renderNewTrack } from './screens/newtrack.js';
-import { renderTerms, renderPrivacy } from './screens/legal.js';
+import { switchDiscoverSide } from './discoverside.js';
 import { forgetViewer } from './viewer.js';
 import { updateTabBar } from './tabbar.js';
 import { reclaim, setSignedIn } from './music/deck.js';
@@ -36,35 +13,65 @@ import { startFresh } from './fresh.js';
 import { clearSignInReason } from './gate.js';
 import { updatePlayerBar } from './music/nowplaying.js';
 
+// Each screen's code is fetched the first time that screen is opened, so the
+// app starts with only what the first screen needs (4 Dec: it used to load
+// every screen before showing anything). `warmUp` below fetches the rest in
+// the background once the first screen is up.
 const SCREENS = {
-  discover: renderDiscover,
-  detail: renderDetail,
-  signup: renderSignUp,
-  signin: renderSignIn,
-  forgot: renderForgot,
-  'new-password': renderNewPassword,
-  profile: renderProfile,
-  'my-events': renderMyEvents,
-  payouts: renderPayouts,
-  'new-event': renderNewEvent,
-  review: renderReview,
-  admin: renderAdmin,
-  finance: renderFinance,
-  feed: renderFeed,
-  search: renderSearch,
-  reminders: renderReminders,
-  tickets: renderTickets,
-  order: renderOrder,
-  scan: renderScan,
-  door: renderDoor,
-  play: renderPlayInvite,
-  'my-music': renderMyMusic,
-  'new-track': renderNewTrack,
-  'edit-track': renderNewTrack,
-  'edit-event': renderNewEvent,
-  terms: renderTerms,
-  privacy: renderPrivacy,
+  discover: () => import('./screens/discover.js').then((m) => m.renderDiscover),
+  detail: () => import('./screens/detail.js').then((m) => m.renderDetail),
+  signup: () => import('./screens/signup.js').then((m) => m.renderSignUp),
+  signin: () => import('./screens/signin.js').then((m) => m.renderSignIn),
+  forgot: () => import('./screens/forgot.js').then((m) => m.renderForgot),
+  'new-password': () => import('./screens/newpassword.js').then((m) => m.renderNewPassword),
+  profile: () => import('./screens/profile.js').then((m) => m.renderProfile),
+  'my-events': () => import('./screens/myevents.js').then((m) => m.renderMyEvents),
+  payouts: () => import('./screens/payouts.js').then((m) => m.renderPayouts),
+  'new-event': () => import('./screens/newevent.js').then((m) => m.renderNewEvent),
+  review: () => import('./screens/review.js').then((m) => m.renderReview),
+  admin: () => import('./screens/admin.js').then((m) => m.renderAdmin),
+  finance: () => import('./screens/finance.js').then((m) => m.renderFinance),
+  feed: () => import('./screens/feed.js').then((m) => m.renderFeed),
+  search: () => import('./screens/search.js').then((m) => m.renderSearch),
+  reminders: () => import('./screens/reminders.js').then((m) => m.renderReminders),
+  tickets: () => import('./screens/tickets.js').then((m) => m.renderTickets),
+  order: () => import('./screens/order.js').then((m) => m.renderOrder),
+  scan: () => import('./screens/scan.js').then((m) => m.renderScan),
+  door: () => import('./screens/door.js').then((m) => m.renderDoor),
+  play: () => import('./screens/playinvite.js').then((m) => m.renderPlayInvite),
+  'my-music': () => import('./screens/mymusic.js').then((m) => m.renderMyMusic),
+  'new-track': () => import('./screens/newtrack.js').then((m) => m.renderNewTrack),
+  'edit-track': () => import('./screens/newtrack.js').then((m) => m.renderNewTrack),
+  'edit-event': () => import('./screens/newevent.js').then((m) => m.renderNewEvent),
+  terms: () => import('./screens/legal.js').then((m) => m.renderTerms),
+  privacy: () => import('./screens/legal.js').then((m) => m.renderPrivacy),
 };
+
+/**
+ * Once the first screen is showing, fetch the app's other files quietly, a few
+ * at a time, so the next screen opens at once and every file comes from the
+ * same version as this page (the service worker saves them).
+ */
+let warmed = false;
+function warmUp() {
+  if (warmed) return;
+  warmed = true;
+  let files;
+  try {
+    files = Object.values(JSON.parse(document.querySelector('script[type="importmap"]').textContent).imports);
+  } catch {
+    return;
+  }
+  const next = () => {
+    const url = files.shift();
+    if (!url) return;
+    fetch(url).catch(() => {}).finally(() => setTimeout(next, 40));
+  };
+  const begin = () => { next(); next(); next(); };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(begin, { timeout: 4000 });
+  else setTimeout(begin, 2500);
+}
+
 
 const root = document.getElementById('app');
 
@@ -118,12 +125,13 @@ async function show() {
   // Screens that fetch data are slow; if the person moves on meanwhile,
   // only the newest screen may be drawn.
   const thisRender = ++latestRender;
-  const pending = SCREENS[route.screen]({ session, navigate, kind: route.kind, id: route.id });
-  if (pending instanceof Promise && root.childElementCount === 0) root.replaceChildren(...loadingScreen());
+  if (root.childElementCount === 0) root.replaceChildren(...loadingScreen());
 
   let content;
   try {
-    content = await pending;
+    // The screen's code (fetched on first use), then the screen itself.
+    const render = await SCREENS[route.screen]();
+    content = await render({ session, navigate, kind: route.kind, id: route.id });
   } catch {
     // Most often the connection dropped while the screen was loading.
     const retry = el('button', { type: 'button', class: 'button button--primary', text: 'Try again' });
@@ -141,6 +149,7 @@ async function show() {
   root.replaceChildren(...content);
   root.focus({ preventScroll: true });
   window.scrollTo(0, 0);
+  warmUp();
 }
 
 /**
@@ -226,7 +235,7 @@ function watchConnection() {
   window.addEventListener('online', () => { bar.hidden = true; });
 }
 
-// Every file loaded: tells the reload-once guard in index.html that the app started.
+// The start-up files loaded: tells the reload-once guard in index.html that the app started.
 window.__plusespotStarted = true;
 start();
 

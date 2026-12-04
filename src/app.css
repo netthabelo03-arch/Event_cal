@@ -2159,3 +2159,4 @@ body.full .tabbar { background: #0a0a0a; border-top-color: rgb(255 255 255 / 0.1
 /* On Discover's tiles the picture dots sit top right, clear of the name and price. */
 .mz .rotator__dots { top: 14px; bottom: auto; left: auto; right: 12px; }
 .mz .mz__tag ~ .rotator__dots, .mz:has(.mz__tag) .rotator__dots { top: 40px; }
+.discover-view__music { display: flex; flex-direction: column; gap: 24px; min-width: 0; }

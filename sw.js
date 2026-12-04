@@ -1,6 +1,8 @@
 // Service worker: makes the app installable and lets it open when offline.
-// It always tries the network first, so people get the newest version,
-// and only falls back to the saved copy when there is no connection.
+// The page itself (index.html) always comes from the network first, so people
+// get the newest version; the app's files, whose addresses carry their
+// version, come from the saved copy. Without a connection everything falls
+// back to what is saved.
 
 const CACHE = 'event-cal-shell-v23';
 
@@ -16,29 +18,46 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/** Save a good answer; for a versioned file, drop the older versions of it. */
+async function keep(request, response) {
+  const cache = await caches.open(CACHE);
+  await cache.put(request, response);
+  const url = new URL(request.url);
+  if (!url.searchParams.has('v')) return;
+  for (const old of await cache.keys()) {
+    const oldUrl = new URL(old.url);
+    if (oldUrl.pathname === url.pathname && oldUrl.search !== url.search) await cache.delete(old);
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  // Files with a versioned address (?v=<hash of their contents>) never change:
+  // a saved copy is the file. Answer from the saved copy at once, without
+  // asking the server (4 Dec: asking for all of them on every visit made the
+  // app slow to start on a slow line). A new version has a new address, which
+  // index.html names, so it is fetched once and saved.
+  if (url.searchParams.has('v')) {
+    event.respondWith(
+      caches.match(request).then((saved) => saved ?? fetch(request).then((response) => {
+        if (response.ok) keep(request, response.clone());
+        return response;
+      })),
+    );
+    return;
+  }
 
   event.respondWith(
-    // "no-cache" makes the browser check with the server every time, so a new
-    // version of the app is picked up at once instead of after the browser's
-    // own cache expires (up to 10 minutes on GitHub Pages).
+    // Everything else (index.html first of all): the network first. "no-cache"
+    // makes the browser check with the server every time, so a new version of
+    // the app is picked up at once instead of after the browser's own cache
+    // expires (up to 10 minutes on GitHub Pages).
     fetch(request, { cache: 'no-cache' })
       .then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE).then(async (cache) => {
-            await cache.put(request, copy);
-            // Files have versioned addresses (?v=...): keep only the newest copy of each.
-            const url = new URL(request.url);
-            if (!url.searchParams.has('v')) return;
-            for (const old of await cache.keys()) {
-              const oldUrl = new URL(old.url);
-              if (oldUrl.pathname === url.pathname && oldUrl.search !== url.search) await cache.delete(old);
-            }
-          });
-        }
+        if (response.ok) keep(request, response.clone());
         return response;
       })
       .catch(() => caches.match(request).then((saved) => saved ?? Response.error())),
