@@ -1,7 +1,7 @@
 // Discover's headline changes every few seconds: 70 short lines, each shown
 // in one of five type styles, so the top of the screen works like a small
 // advert. "Find your next event" always comes first; the rest are shuffled,
-// and "Chieftown to the world Masigwena" comes back after every five lines.
+// and "chieftown to the world 👶 Masigwena" comes back after every five lines.
 
 export const HEADLINES = [
   // Finding events
@@ -19,7 +19,7 @@ export const HEADLINES = [
   'Good times, close by',
   'From stadiums to rooftops',
   'Big nights, small nights, all here',
-  'Chieftown to the world Masigwena',
+  'chieftown to the world 👶 Masigwena',
   "Don't hear about it on Monday",
   'Be where it happens',
   'Your next story starts here',
@@ -99,10 +99,27 @@ export const HEADLINE_STYLES = [
 ];
 
 /** The line that comes back again and again. */
-export const REPEATED_HEADLINE = 'Chieftown to the world Masigwena';
+export const REPEATED_HEADLINE = 'chieftown to the world 👶 Masigwena';
 
 /** It shows after every this many other lines. */
 export const REPEAT_AFTER = 5;
+
+/** Where a headline carries its picture: this mark in the text is swapped for the drawing below. */
+export const HEADLINE_PICTURE = '👶';
+
+/**
+ * A baby wrapped in a blanket, drawn in the line's own colour so it blends
+ * with the words in every type style, light and dark (phones have no such
+ * emoji; theirs is a bare baby's face).
+ */
+export const WRAPPED_BABY = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
+  // The blanket, with the face left open.
+  + '<path fill="currentColor" fill-rule="evenodd" d="M12 1.6c-3.9 0-6.9 2.900-6.900 6.600 0 1 .2 2 .7 2.900-1 1.700-1.500 3.500-1.500 5.200 0 3.900 3.400 6.300 7.700 6.300s7.700-2.400 7.700-6.300c0-1.700-.5-3.500-1.500-5.200.5-.9.7-1.900.7-2.900 0-3.700-3-6.600-6.900-6.600zm0 3.300a3.700 3.700 0 1 1 0 7.400 3.700 3.700 0 0 1 0-7.400z"/>'
+  // The folds of the blanket, crossing over the chest.
+  + '<path fill="none" stroke="var(--color-ground)" stroke-width="1.300" stroke-linecap="round" d="M6.300 13.200c2.500 3.300 6 5.600 10.200 6.700M17.700 13.200c-1.500 2-3.300 3.500-5.300 4.500"/>'
+  // The sleeping face.
+  + '<path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" d="M10 8.300c.4.4.9.4 1.300 0M12.700 8.300c.4.4.9.4 1.300 0M11.200 10.100c.5.300 1.100.300 1.600 0"/>'
+  + '</svg>';
 
 /**
  * One round of lines: "Find your next event" first, the others shuffled, and
@@ -148,7 +165,15 @@ export function headline(make) {
     const room = node.clientWidth || (wide ? 560 : 340);
     line.className = `dsc-headline__line dsc-headline__line--${style.id}`;
     line.style.fontSize = `${headlineSize(style.id === 'caps' ? text.toUpperCase() : text, style, room, wide)}px`;
-    line.textContent = text;
+    // A picture in a line (the baby in "chieftown to the world 👶 Masigwena") sits upright and a touch smaller, so it reads as part of the line in every type style.
+    const parts = text.split(HEADLINE_PICTURE);
+    line.replaceChildren(...parts.flatMap((part, at) => {
+      if (at === 0) return [part];
+      const picture = document.createElement('span');
+      picture.className = 'dsc-headline__picture';
+      picture.innerHTML = WRAPPED_BABY;
+      return [picture, part];
+    }));
   }
   show();
   let seen = false;

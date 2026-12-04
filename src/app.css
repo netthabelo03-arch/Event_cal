@@ -2252,3 +2252,6 @@ img.is-whole { object-fit: contain; }
 /* The gallery's pictures are laid over their slide, so a tall one is fitted to it and not cut from the top. */
 .gallery__slide { position: relative; }
 .gallery__media { position: absolute; inset: 0; }
+/* The wrapped baby in the Masigwena headline: drawn in the line's colour, the height of its capitals. */
+.dsc-headline__picture { display: inline-block; width: 0.95em; height: 0.95em; margin: 0 0.04em; vertical-align: -0.12em; }
+.dsc-headline__picture svg { display: block; width: 100%; height: 100%; }
