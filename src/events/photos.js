@@ -2,7 +2,8 @@
 // needs at least one photo or a video. Photos are shrunk on the phone before
 // upload (at most 1600 px on the long side, JPEG), so they upload fast.
 
-import { fitPhoto } from '../media/fit.js';
+import { fitPhoto, frameHeight } from '../media/fit.js';
+import { cropOf } from '../media/croprules.js';
 import { getClient } from '../auth/client.js';
 import { el } from '../dom.js';
 import { frameClip } from '../media/frame.js';
@@ -103,19 +104,35 @@ export async function eventPicture(event, className, clipUrl) {
  * shows whole.
  * @returns {Promise<{ node: HTMLElement, video: HTMLVideoElement | null }>}
  */
-export async function eventGallery(event, clipUrl, { onVideo = () => {} } = {}) {
+export async function eventGallery(event, clipUrl, { onVideo = () => {}, onShape = () => {} } = {}) {
   const items = eventMedia(event);
   let video = null;
+  // The frame takes the first picture's own shape (see fit.js); the others are fitted into it.
+  let shape = null;
+  let size = () => {};
+  const firstShape = (width, height) => {
+    if (!(width > 0 && height > 0)) return;
+    shape = width / height;
+    size();
+    onShape(shape);
+  };
   const slides = await Promise.all(items.map(async (item, index) => {
     if (item.kind === 'video') {
       video = el('video', { class: 'gallery__media', controls: '', preload: 'auto', playsinline: '' });
       video.src = await clipUrl(item.path);
       frameClip(video, item.path);
+      if (index === 0) {
+        const clip = video;
+        // A cropped clip shows only its chosen part: that part's shape counts.
+        const part = cropOf(item.path) ?? { w: 1, h: 1 };
+        clip.addEventListener('loadedmetadata', () => firstShape(clip.videoWidth * part.w, clip.videoHeight * part.h), { once: true });
+      }
       onVideo(video);
       return el('div', { class: 'gallery__slide', role: 'group', 'aria-roledescription': 'slide', 'aria-label': `${index + 1} of ${items.length}: video` }, [video]);
     }
     const img = el('img', { class: 'gallery__media', alt: `${event.title}, photo ${index + (items[0]?.kind === 'video' ? 0 : 1)}`, decoding: 'async', loading: index === 0 ? 'eager' : 'lazy' });
     fitPhoto(img);
+    if (index === 0) img.addEventListener('load', () => firstShape(img.naturalWidth, img.naturalHeight), { once: true });
     img.src = await photoUrl(item.path);
     return el('div', { class: 'gallery__slide', role: 'group', 'aria-roledescription': 'slide', 'aria-label': `${index + 1} of ${items.length}: photo` }, [img]);
   }));
@@ -140,5 +157,10 @@ export async function eventGallery(event, clipUrl, { onVideo = () => {} } = {}) 
   track.addEventListener('scroll', () => requestAnimationFrame(show), { passive: true });
   setTimeout(show, 0);
   const node = el('div', { class: `gallery${slides.length === 1 ? ' gallery--single' : ''}` }, [track, ...(slides.length > 1 ? [prev, next, dots, count] : [])]);
+  size = () => {
+    if (!shape || !track.clientWidth) return;
+    node.style.setProperty('--gallery-height', `${frameHeight(track.clientWidth, shape, window.innerHeight)}px`);
+  };
+  if (typeof ResizeObserver === 'function') new ResizeObserver(size).observe(track);
   return { node, video };
 }

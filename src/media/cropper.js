@@ -189,7 +189,7 @@ export async function openCropper({ kind, file, note = '', next = '' }) {
 
     const words = kind === 'video'
       ? 'Drag the frame over the part people should see. Drag a corner or use the slider to zoom in.'
-      : 'Drag the frame over the part to keep. Drag a corner or use the slider to zoom in.';
+      : 'Original keeps the whole picture, and the app fits it on every screen. To cut it, drag the frame over the part to keep; drag a corner or use the slider to zoom in.';
     const screen = el('div', { class: 'crop dark-island', role: 'dialog', 'aria-modal': 'true', 'aria-label': kind === 'video' ? 'Crop video' : 'Crop photo', tabindex: '-1' }, [
       el('div', { class: 'crop-panel' }, [
         el('header', { class: 'crop-bar' }, [cancel, el('span', { class: 'crop-bar__title', text: kind === 'video' ? 'Crop video' : 'Crop photo' }), done]),

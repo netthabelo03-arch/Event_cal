@@ -64,3 +64,32 @@ export function fitPhoto(img) {
   }
   if (img.complete) fit();
 }
+
+// ---------- the event page's picture takes the picture's own shape ----------
+// Ticket sites show an event's banner at the banner's own shape, across the
+// top of the page (Quicket 3:1, Eventbrite and Humanitix 2:1). Here the frame
+// follows whatever the Host uploaded, between a 4:5 poster and a 3:1 banner.
+
+/** The tallest and the widest the event page's picture frame goes (width / height). */
+export const TALLEST_FRAME = 4 / 5;
+export const WIDEST_FRAME = 3;
+export const WIDEST_PHONE_FRAME = 16 / 9;
+/** From this shape on, a laptop shows the picture as a banner across the top. */
+export const BANNER_FROM = 1.6;
+
+/**
+ * The height of the event page's picture frame, in px, for a frame `width` px
+ * wide showing a picture of shape `ratio` (width / height) in a window
+ * `windowHeight` px tall. Pure, for tests.
+ */
+export function frameHeight(width, ratio, windowHeight) {
+  // On a phone the frame goes no flatter than 16:9, so the date and the countdown over it do not crowd a thin strip.
+  const shape = Math.max(TALLEST_FRAME, Math.min(width < 600 ? WIDEST_PHONE_FRAME : WIDEST_FRAME, ratio));
+  const most = Math.min(720, Math.max(240, windowHeight * 0.78));
+  return Math.round(Math.max(140, Math.min(width / shape, most)));
+}
+
+/** Whether a picture of this shape is shown as a banner across the top on a laptop. Pure, for tests. */
+export function isBanner(ratio) {
+  return ratio >= BANNER_FROM;
+}

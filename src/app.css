@@ -2255,3 +2255,13 @@ img.is-whole { object-fit: contain; }
 /* The wrapped baby in the Masigwena headline: drawn in the line's colour, the height of its capitals. */
 .dsc-headline__picture { display: inline-block; width: 0.95em; height: 0.95em; margin: 0 0.04em; vertical-align: -0.12em; }
 .dsc-headline__picture svg { display: block; width: 100%; height: 100%; }
+
+/* The event page's picture frame takes the first picture's own shape (fit.js). */
+.gallery[style*="--gallery-height"] .gallery__slide { height: var(--gallery-height); }
+@media (min-width: 1024px) {
+  /* A wide picture: a banner across the top, the details under it. */
+  .event-layout--banner { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .event-layout--banner .event-layout__media { position: static; }
+  .event-layout--banner .event-layout__info,
+  .event-layout--banner .evp-side > :not(.evp-media) { width: 100%; max-width: 760px; margin-inline: auto; }
+}
