@@ -1579,3 +1579,21 @@ button.text-link { border: 0; background: none; color: var(--color-accent); font
   .event-layout__media { position: sticky; top: 16px; }
   .event-layout .gallery__slide { height: min(78vh, 720px); }
 }
+
+/* Review queue on a laptop: the queue on the left, most liked and the to-do
+   list in a column on the right that stays in view; each card with its
+   pictures on the left and the details and buttons on the right. */
+.review-layout { display: flex; flex-direction: column; gap: 24px; }
+.review-layout__main, .review-layout__side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.review-card__media, .review-card__body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.review-card__body .field-pair { margin-top: auto; }
+@media (min-width: 1024px) {
+  .review-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
+  .review-layout__side { position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; padding-right: 4px; }
+  .review-card { padding: 20px; }
+  .review-card--split { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: stretch; }
+  .review-card--split .gallery__slide { height: 360px; }
+  .review-card--split .clip { max-width: none; width: 100%; }
+  .review-card .event-row__title { font-size: 18px; }
+  .review-card .field-pair { max-width: 420px; margin-left: auto; width: 100%; }
+}

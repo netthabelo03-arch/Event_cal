@@ -44,6 +44,18 @@ function eventAsItem(event) {
 }
 
 /** An event or track that people reported: look at it, then take it down or dismiss the reports. */
+/**
+ * A review card. With a picture, video or audio, on a laptop they sit on the
+ * left and the details and buttons on the right; on a phone, one above the other.
+ */
+function cardWith(media, body) {
+  if (media.length === 0) return el('li', { class: 'review-card' }, body);
+  return el('li', { class: 'review-card review-card--split' }, [
+    el('div', { class: 'review-card__media' }, media),
+    el('div', { class: 'review-card__body' }, body),
+  ]);
+}
+
 async function reportCard(report, onDone) {
   const media = [];
   if (report.clipPath) {
@@ -60,8 +72,7 @@ async function reportCard(report, onDone) {
   error.hidden = true;
   const dismiss = el('button', { type: 'button', class: 'button button--quiet', text: 'Dismiss' });
   const takeDown = el('button', { type: 'button', class: 'button button--danger', text: 'Take it down' });
-  const card = el('li', { class: 'review-card' }, [
-    ...media,
+  const card = cardWith(media, [
     el('span', { class: 'event-row__title', text: `${report.kind === 'event' ? 'Event' : 'Track'} · ${report.title}` }),
     el('span', { class: 'event-row__meta', text: `${report.by ? `Posted by ${report.by} · ` : ''}${report.count} ${report.count === 1 ? 'report' : 'reports'} · first on ${formatWhen(report.first)}` }),
     el('span', { class: 'event-row__meta', text: `Reported as: ${report.reasons.join(', ')}` }),
@@ -107,8 +118,7 @@ async function disputeCard(dispute, onDone) {
   error.hidden = true;
   const keep = el('button', { type: 'button', class: 'button button--quiet', text: 'Keep the track' });
   const takeDown = el('button', { type: 'button', class: 'button button--danger', text: 'Take the track down' });
-  const card = el('li', { class: 'review-card' }, [
-    ...media,
+  const card = cardWith(media, [
     el('span', { class: 'event-row__title', text: `${dispute.ref} · ${track.title ?? 'A track'}` }),
     el('span', { class: 'event-row__meta', text: `${genreName(track.genre)} · by ${track.artist_name || 'an artist'} · ${track.status === 'live' ? 'live' : 'in review'}` }),
     el('span', { class: overdue ? 'field__error' : 'event-row__meta', text: `${overdue ? 'Overdue: reply was due' : 'Reply by'} ${formatWhen(dispute.due_at)}` }),
@@ -179,12 +189,10 @@ async function reviewCard(event, onDone) {
   const reject = el('button', { type: 'button', class: 'button button--danger', text: 'Reject' });
   const approve = el('button', { type: 'button', class: 'button button--primary', text: 'Approve' });
 
-  const card = el('li', { class: 'review-card' }, [
-    gallery.node,
+  const card = cardWith([gallery.node, ...audioParts], [
     el('span', { class: 'event-row__title', text: event.title }),
     ...event.lines.map((line) => el('span', { class: 'event-row__meta', text: line })),
     ...(gallery.video ? [length] : [el('span', { class: 'event-row__meta', text: `Photos only (${(event.photo_paths ?? []).length})` })]),
-    ...audioParts,
     el('p', { class: 'review-card__text', text: event.text }),
     el('div', { class: 'field' }, [
       el('label', { for: reason.id, class: 'field__label', text: `Reason, if rejecting (the ${event.who} sees this)` }),
@@ -356,5 +364,13 @@ export async function renderReview({ session }) {
   } catch (error) {
     return [...head, el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) })];
   }
-  return [...head, count, body, await mostLikedSection(), await adminTodo(session.user.id)];
+  // On a laptop: the queue on the left; most liked and the to-do list in a column on the right.
+  const [liked, todo] = await Promise.all([mostLikedSection(), adminTodo(session.user.id)]);
+  return [
+    ...head,
+    el('div', { class: 'review-layout' }, [
+      el('div', { class: 'review-layout__main' }, [count, body]),
+      el('aside', { class: 'review-layout__side', 'aria-label': 'Admin notes' }, [liked, todo]),
+    ]),
+  ];
 }
