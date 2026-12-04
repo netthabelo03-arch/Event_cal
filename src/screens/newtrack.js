@@ -12,6 +12,7 @@ import { friendlyAuthError } from '../auth/errors.js';
 import { loadViewer } from '../viewer.js';
 import { topBar } from '../usermenu.js';
 import { el, field, messageBox, linkTo, whileBusy } from '../dom.js';
+import { openCropper } from '../media/cropper.js';
 
 /** Ask the browser how long a video or audio file is. Resolves to null if it cannot tell. */
 function readDuration(file, kind = 'video') {
@@ -76,12 +77,14 @@ export async function renderNewTrack({ session, id }) {
 
   let clipFile = null;
   let clipSeconds = null;
+  let clipCrop = null;
   const clipInput = el('input', { id: 'clip', type: 'file', accept: Object.keys(CLIP_TYPES).join(','), class: 'file-input' });
   const clipStatus = el('p', { class: 'field__hint', text: editing ? 'Your current clip is kept unless you choose a new one.' : 'A short video of you performing, or a visual for the track. It previews on Discover and loops behind your track while it plays.' });
   const clipError = errorLine();
   clipInput.addEventListener('change', async () => {
     clipFile = clipInput.files[0] ?? null;
     clipSeconds = null;
+    clipCrop = null;
     clipError.set(null);
     if (!clipFile) {
       if (editing) clipStatus.textContent = 'Your current clip is kept unless you choose a new one.';
@@ -94,6 +97,13 @@ export async function renderNewTrack({ session, id }) {
     clipStatus.textContent = problem
       ? clipFile.name
       : `${clipFile.name} · ${Math.round(clipSeconds)}s, within the ${MAX_CLIP_SECONDS}s limit`;
+    if (problem) return;
+    // Choose the part of the video people see; it is saved with the clip.
+    const picked = clipFile;
+    const crop = await openCropper({ kind: 'video', file: picked });
+    if (picked !== clipFile) return;
+    clipCrop = crop;
+    if (clipCrop) clipStatus.textContent += ' · cropped';
   });
 
   // The track itself (audio). Optional: without it the clip plays with its own sound.
@@ -175,7 +185,7 @@ export async function renderNewTrack({ session, id }) {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     message.clear();
-    const values = { title: title.input.value, genre, about: about.value, clipFile, clipSeconds, audioFile, audioSeconds };
+    const values = { title: title.input.value, genre, about: about.value, clipFile, clipSeconds, clipCrop, audioFile, audioSeconds };
     const { ok, errors } = checkTrack(values, { clipOptional: editing !== null });
     clipError.set(errors.clip ?? null);
     title.setError(errors.title ?? null);

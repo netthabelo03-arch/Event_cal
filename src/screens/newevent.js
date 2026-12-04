@@ -9,6 +9,7 @@ import { CATEGORIES, CLIP_TYPES, checkClip, checkEvent, johannesburgParts, MAX_E
 import { createEvent, getEvent, resubmitEvent } from '../events/api.js';
 import { startClipUpload, uploadLabel, percentDone } from '../events/upload.js';
 import { MAX_PHOTOS, checkPhoto, uploadPhotos } from '../events/photos.js';
+import { openCropper, cutPhoto } from '../media/cropper.js';
 import { addTicketTypes, listTicketTypes } from '../tickets/api.js';
 import { ticketEditor } from '../tickets/editor.js';
 import { REFUND_CHOICES, refundRuleWarning } from '../rules/fees.js';
@@ -107,7 +108,7 @@ export async function renderNewEvent({ session, id = null }) {
   let clipSeconds = null;
   const clipInput = el('input', { id: 'clip', type: 'file', accept: Object.keys(CLIP_TYPES).join(','), class: 'file-input' });
   const clipStatus = el('p', { class: 'field__hint', text: editing ? 'Your current clip is kept unless you choose a new one.' : `The first ${FEED_SECONDS} seconds is what people see in the feed. Put your hook there.` });
-  const shapeHint = el('p', { class: 'field__hint', text: 'Tip: film upright (portrait), like a normal phone video, so your clip fills the whole screen in the feed. Clips filmed sideways are shown whole, with a blurred fill above and below.' });
+  const shapeHint = el('p', { class: 'field__hint', text: 'Tip: film upright (portrait), like a normal phone video, so your clip fills the whole screen in the feed. After you choose a video, the crop screen opens so you can pick the part people see.' });
   const clipError = errorLine();
 
   // The clip starts uploading as soon as it passes the check, so it is
@@ -139,10 +140,12 @@ export async function renderNewEvent({ session, id = null }) {
     uploadBox.hidden = true;
   };
 
+  let clipCrop = null;
   clipInput.addEventListener('change', async () => {
     stopUpload();
     clipFile = clipInput.files[0] ?? null;
     clipSeconds = null;
+    clipCrop = null;
     clipError.set(null);
     if (!clipFile) {
       if (editing) clipStatus.textContent = 'Your current clip is kept unless you choose a new one.';
@@ -157,7 +160,12 @@ export async function renderNewEvent({ session, id = null }) {
     clipStatus.textContent = problem
       ? picked.name
       : `${picked.name} · ${Math.round(clipSeconds)}s, within the ${MAX_CLIP_SECONDS}s limit`;
-    if (!problem) upload = startClipUpload(session.user.id, picked, showUpload);
+    if (problem) return;
+    // Crop first (the crop goes into the file's name), then the upload starts.
+    clipCrop = await openCropper({ kind: 'video', file: picked });
+    if (picked !== clipFile) return;
+    if (clipCrop) clipStatus.textContent += ' · cropped';
+    upload = startClipUpload(session.user.id, picked, showUpload, clipCrop);
   });
 
   // Photos (038): up to 4, with or without the video; at least 1 photo or a video.
@@ -181,17 +189,25 @@ export async function renderNewEvent({ session, id = null }) {
       ? `Your current photos are kept unless you choose new ones (up to ${MAX_PHOTOS}).`
       : `${photos.length} of ${MAX_PHOTOS} photos. People swipe through your video and photos on the event page.`;
   }
-  photoInput.addEventListener('change', () => {
+  photoInput.addEventListener('change', async () => {
     photoError.set(null);
     const problems = [];
+    const picked = [];
     for (const file of photoInput.files) {
       const problem = checkPhoto(file);
       if (problem) problems.push(problem);
-      else if (photos.length < MAX_PHOTOS) photos.push(file);
+      else if (photos.length + picked.length < MAX_PHOTOS) picked.push(file);
       else problems.push(`Only ${MAX_PHOTOS} photos fit.`);
     }
     photoInput.value = '';
     photoError.set(problems[0] ?? null);
+    // Each photo opens in the crop screen, one after the other; Cancel keeps it whole.
+    for (const [index, file] of picked.entries()) {
+      const more = index < picked.length - 1;
+      const crop = await openCropper({ kind: 'photo', file, note: picked.length > 1 ? `Photo ${index + 1} of ${picked.length}` : '', next: more ? 'Next photo' : '' });
+      if (photos.length < MAX_PHOTOS) photos.push(await cutPhoto(file, crop));
+      drawPhotos();
+    }
     drawPhotos();
   });
   drawPhotos();
@@ -359,6 +375,7 @@ export async function renderNewEvent({ session, id = null }) {
       category,
       description: description.value,
       clipFile,
+      clipCrop,
       clipSeconds,
       photoCount: photos.length,
       refundDays,

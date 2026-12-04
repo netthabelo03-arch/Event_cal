@@ -1,6 +1,7 @@
 // Rules for an event a host posts, and the checks on the form.
 // Each check returns null when the value is fine, or a message to show.
 
+import { cropSuffix } from '../media/croprules.js';
 import { MAX_CLIP_SECONDS, checkClipLength } from '../rules/clip.js';
 
 export const CATEGORIES = [
@@ -228,8 +229,9 @@ export function formatWhenRange(startIso, endIso) {
 }
 
 /** The storage path for a new clip: the host's own folder, a fresh name, the right ending. */
-export function clipPath(userId, fileType, uniqueId) {
-  return `${userId}/${uniqueId}.${CLIP_TYPES[fileType]}`;
+export function clipPath(userId, fileType, uniqueId, crop = null) {
+  // A cropped clip carries its crop in its name (see media/croprules.js), so it is shown that way everywhere.
+  return `${userId}/${uniqueId}${cropSuffix(crop)}.${CLIP_TYPES[fileType]}`;
 }
 
 /** A real event's id is a UUID; sample items use word-like ids. */

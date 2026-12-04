@@ -19,6 +19,7 @@ import { friendlyAuthError } from '../auth/errors.js';
 import { loadViewer } from '../viewer.js';
 import { topBar } from '../usermenu.js';
 import { el, icon, linkTo, whileBusy } from '../dom.js';
+import { frameClip } from '../media/frame.js';
 
 const PLAY = '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path>';
 
@@ -99,6 +100,7 @@ function songCard(track, disputes, likes = null) {
   const video = el('video', { class: 'mm-card__video', muted: '', playsinline: '', preload: 'metadata', 'aria-hidden': 'true' });
   video.muted = true;
   clipUrl(track.clip_path).then((url) => { video.src = url; }).catch(() => {});
+  frameClip(video, track.clip_path);
   art.append(
     video,
     el('span', { class: `ev-badge ev-badge--${status.tone}`, text: track.status === 'rejected' ? 'Sent back' : status.label }),

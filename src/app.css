@@ -2160,3 +2160,63 @@ body.full .tabbar { background: #0a0a0a; border-top-color: rgb(255 255 255 / 0.1
 .mz .rotator__dots { top: 14px; bottom: auto; left: auto; right: 12px; }
 .mz .mz__tag ~ .rotator__dots, .mz:has(.mz__tag) .rotator__dots { top: 40px; }
 .discover-view__music { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+
+/* The crop screen (4 Dec): the picture with a bright frame, the rest dimmed. Always dark. */
+body.is-cropping { overflow: hidden; }
+.crop { position: fixed; z-index: 100; inset: 0; display: flex; flex-direction: column; background: #0a0a0a; color: #fff; outline: none; overscroll-behavior: contain; }
+.crop-panel { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.crop-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px; }
+.crop-bar__title { font-weight: 600; font-size: 15px; }
+.crop-bar__cancel { min-height: var(--touch-target); padding: 0 4px; border: 0; background: transparent; color: #fff; font: inherit; font-size: 16px; cursor: pointer; }
+.crop-bar__done { min-height: 36px; padding: 0 18px; border: 0; border-radius: 999px; background: #facc15; color: #0a0a0a; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.crop-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.crop-main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 0 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.crop-stage { flex: 1; min-height: 160px; display: grid; place-items: center; overflow: hidden; touch-action: none; }
+.crop-media { position: relative; overflow: hidden; background: #000; }
+.crop-media__picture { display: block; width: 100%; height: 100%; object-fit: fill; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.crop-frame { position: absolute; box-sizing: border-box; border: 1px solid #fff; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.62); cursor: move; touch-action: none; }
+.crop-frame__line { position: absolute; background: rgb(255 255 255 / 0.55); pointer-events: none; }
+.crop-frame__line--v1, .crop-frame__line--v2 { top: 0; bottom: 0; width: 1px; }
+.crop-frame__line--v1 { left: 33.33%; } .crop-frame__line--v2 { left: 66.66%; }
+.crop-frame__line--h1, .crop-frame__line--h2 { left: 0; right: 0; height: 1px; }
+.crop-frame__line--h1 { top: 33.33%; } .crop-frame__line--h2 { top: 66.66%; }
+/* The corners are easy to catch with a thumb: a 44px square around each bracket. */
+.crop-frame__corner { position: absolute; width: 44px; height: 44px; }
+.crop-frame__corner::after { content: ''; position: absolute; width: 22px; height: 22px; border: 0 solid #fff; }
+.crop-frame__corner--tl { top: -12px; left: -12px; cursor: nwse-resize; } .crop-frame__corner--tl::after { top: 9px; left: 9px; border-top-width: 4px; border-left-width: 4px; }
+.crop-frame__corner--tr { top: -12px; right: -12px; cursor: nesw-resize; } .crop-frame__corner--tr::after { top: 9px; right: 9px; border-top-width: 4px; border-right-width: 4px; }
+.crop-frame__corner--bl { bottom: -12px; left: -12px; cursor: nesw-resize; } .crop-frame__corner--bl::after { bottom: 9px; left: 9px; border-bottom-width: 4px; border-left-width: 4px; }
+.crop-frame__corner--br { bottom: -12px; right: -12px; cursor: nwse-resize; } .crop-frame__corner--br::after { bottom: 9px; right: 9px; border-bottom-width: 4px; border-right-width: 4px; }
+.crop-words { margin: 0; text-align: center; font-size: 13px; color: #a3a3a3; }
+.crop-shapes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.crop-shape { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.25); background: transparent; color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.crop-shape[aria-pressed="true"] { background: #fff; border-color: #fff; color: #0a0a0a; }
+.crop-zoom { display: flex; align-items: center; gap: 12px; }
+.crop-zoom__label, .crop-zoom__value { font-size: 12px; color: #a3a3a3; }
+.crop-zoom__value { width: 34px; text-align: right; }
+.crop-zoom__slider, .crop-scrub__slider { flex: 1; width: 100%; min-height: 28px; accent-color: #fff; }
+.crop-scrub { display: flex; flex-direction: column; gap: 4px; }
+.crop-scrub__slider { accent-color: #facc15; }
+.crop-scrub__row { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: #a3a3a3; }
+.crop-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.crop-reset { min-height: var(--touch-target); padding: 0 4px; border: 0; background: transparent; color: #facc15; font: inherit; font-weight: 600; cursor: pointer; }
+.crop-foot__note { font-size: 12px; color: #a3a3a3; }
+.crop-side { display: none; }
+@media (min-width: 900px) {
+  .crop { background: rgb(0 0 0 / 0.7); align-items: center; justify-content: center; padding: 24px; }
+  .crop-panel { flex: none; width: min(960px, 100%); height: min(720px, 100%); border-radius: 20px; background: #161616; border: 1px solid rgb(255 255 255 / 0.12); overflow: hidden; }
+  .crop-body { flex-direction: row; gap: 24px; padding: 0 24px 24px; }
+  .crop-main { padding: 0; }
+  .crop-stage { background: #0a0a0a; border-radius: 12px; }
+  .crop-side { display: flex; flex-direction: column; gap: 14px; flex: 0 0 260px; }
+  .crop--video .crop-previews { display: none; }
+  .crop-side__label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #a3a3a3; }
+  .crop-previews { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+  .crop-preview { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .crop-preview__box { position: relative; display: block; overflow: hidden; border-radius: 10px; background: #000; border: 1px solid rgb(255 255 255 / 0.15); }
+  .crop-preview__picture { position: absolute; max-width: none; }
+  .crop-preview__name { font-size: 11px; color: #a3a3a3; }
+  .crop-side__note { margin: 0; font-size: 13px; line-height: 1.5; color: #a3a3a3; }
+}
+/* The song player's small copy of the clip is only read for its colours (the video fills its frame now). */
+.player__backdrop { display: none; }

@@ -4,6 +4,7 @@
 
 import { getClient } from '../auth/client.js';
 import { el } from '../dom.js';
+import { frameClip } from '../media/frame.js';
 
 export const MAX_PHOTOS = 4;
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -78,6 +79,8 @@ export async function eventPicture(event, className, clipUrl) {
   if (event.clip_path) {
     const video = el('video', { class: className, muted: '', playsinline: '', preload: 'metadata', 'aria-hidden': 'true' });
     video.muted = true;
+    // Shown the way the Host cropped it.
+    frameClip(video, event.clip_path);
     try {
       video.src = await clipUrl(event.clip_path);
     } catch {
@@ -104,6 +107,7 @@ export async function eventGallery(event, clipUrl, { onVideo = () => {} } = {}) 
     if (item.kind === 'video') {
       video = el('video', { class: 'gallery__media', controls: '', preload: 'auto', playsinline: '' });
       video.src = await clipUrl(item.path);
+      frameClip(video, item.path);
       onVideo(video);
       return el('div', { class: 'gallery__slide', role: 'group', 'aria-roledescription': 'slide', 'aria-label': `${index + 1} of ${items.length}: video` }, [video]);
     }

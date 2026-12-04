@@ -27,7 +27,7 @@ async function uploadAudio(client, userId, form) {
 /** Upload the clip (and the audio, if chosen), then save the track for review. */
 export async function createTrack(userId, artistName, form) {
   const client = await getClient();
-  const path = clipPath(userId, form.clipFile.type, crypto.randomUUID());
+  const path = clipPath(userId, form.clipFile.type, crypto.randomUUID(), form.clipCrop ?? null);
   const upload = await client.storage.from(BUCKET).upload(path, form.clipFile, { contentType: form.clipFile.type, upsert: false });
   if (upload.error) throw upload.error;
   const audio = await uploadAudio(client, userId, form);
@@ -122,7 +122,7 @@ export async function resubmitTrack(userId, trackId, form) {
   let path = null;
   let seconds = null;
   if (form.clipFile) {
-    path = clipPath(userId, form.clipFile.type, crypto.randomUUID());
+    path = clipPath(userId, form.clipFile.type, crypto.randomUUID(), form.clipCrop ?? null);
     const upload = await client.storage.from(BUCKET).upload(path, form.clipFile, { contentType: form.clipFile.type, upsert: false });
     if (upload.error) throw upload.error;
     seconds = Math.round(form.clipSeconds * 10) / 10;

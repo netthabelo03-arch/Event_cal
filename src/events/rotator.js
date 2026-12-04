@@ -6,6 +6,7 @@
 import { eventMedia, photoUrl } from './photos.js';
 import { PREVIEW_SECONDS } from '../rules/clip.js';
 import { el } from '../dom.js';
+import { frameClip } from '../media/frame.js';
 
 export const PHOTO_SECONDS = 4;
 
@@ -56,6 +57,7 @@ export function rotatingPicture(event, clipUrl, className, { still = false } = {
     const item = items[i];
     const node = slides[i];
     if (node.src) return;
+    if (item.kind === 'video') frameClip(node, item.path);
     try {
       // "#t=0.1" asks for the picture a moment into the clip, so a still video is not a black frame.
       node.src = item.kind === 'video' ? `${await clipUrl(item.path)}${item.still ? '#t=0.1' : ''}` : await photoUrl(item.path);

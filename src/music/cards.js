@@ -4,6 +4,7 @@ import { clipUrl } from '../events/api.js';
 import { genreName, genreTone } from './rules.js';
 import { initials } from '../sample.js';
 import { el, icon } from '../dom.js';
+import { frameClip } from '../media/frame.js';
 
 /**
  * A card for a real track: its clip stands where the picture goes.
@@ -13,6 +14,7 @@ export async function trackCard(track) {
   const video = el('video', { class: 'card__art card__clip', muted: '', playsinline: '', preload: 'metadata', 'aria-hidden': 'true' });
   video.muted = true;
   video.src = await clipUrl(track.clip_path);
+  frameClip(video, track.clip_path);
   const node = el('a', { class: 'card card--event', href: `#/track/${track.id}` }, [
     video,
     el('span', { class: 'card__title', text: track.title }),
