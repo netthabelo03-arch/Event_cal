@@ -8,7 +8,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
 test('the draft uses only the artist\'s own record, and only what speaks well of them', () => {
   const full = draftAbout({ name: 'Tich', genre: 'amapiano', titles: ['Vibe to the top', 'Nelson M', 'Tsamaya'], plays: 2431, listeners: 1250, tick: 'gold', followers: 12, shows: [{ title: 'Deaby day', venue: 'FNB stadium', hosting: true }] });
-  assert.equal(full, 'Tich is an Amapiano artist on plusespot. 3 songs so far, including "Vibe to the top" and "Nelson M". 2 431 plays, 1 250 monthly listeners and 12 followers on plusespot. Holder of the gold tick. Hosting next at Deaby day, FNB stadium.'.replace(/ (?=\d{3})/g, ' '));
+  assert.equal(full, 'Tich is an Amapiano artist on plusespot. 3 songs so far, including "Vibe to the top" and "Nelson M". 2,431 plays, 1,250 monthly listeners and 12 followers on plusespot. Holder of the gold tick. Hosting next at Deaby day, FNB stadium.');
   const small = draftAbout({ name: 'New Voice', genre: 'gospel', titles: ['First song'], plays: 8, listeners: 3, followers: 0 });
   assert.equal(small, 'New Voice is a Gospel artist on plusespot. Listen to "First song".', 'small numbers are left out, not shown as small');
   assert.equal(draftAbout({ name: '' }), 'This artist is an artist on plusespot.');
