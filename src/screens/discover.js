@@ -8,10 +8,11 @@ import { cleanSearch } from '../events/discovery.js';
 import { comingSoon, categoryCounts, ON_TABS, eventsOn, firstTab, emptyTab } from '../events/bits.js';
 import { mosaicTile, sampleTile, categoryCard } from '../events/tiles.js';
 import { goToTickets } from '../gotickets.js';
+import { savedEvents, saveEvents, sameEvents } from '../events/saved.js';
+import { setDiscoverOnScreen } from '../discoverside.js';
 import { headline } from './headlines.js';
 import { legalLinks } from './legal.js';
 import { listLiveTracks } from '../music/api.js';
-import { musicHome } from '../music/home.js';
 import { CATEGORIES } from '../events/rules.js';
 import { SAMPLE_SECTIONS, initials } from '../sample.js';
 import { hashFor } from '../router.js';
@@ -183,11 +184,15 @@ export function takeSearch() {
 }
 
 export async function renderDiscover({ session, id = null }) {
-  // Both are allowed to fail: browsing must still work without them.
+  // The events from the last visit show at once; the fresh list replaces them
+  // when it arrives (and is saved for next time). Without saved events the
+  // screen waits for the list. Both are allowed to fail: browsing must still work.
   let eventsFailed = false;
+  const saved = savedEvents();
+  const fresh = listLiveEvents().then((list) => { saveEvents(list); return list; });
   const [{ profile, admin }, liveEvents] = await Promise.all([
     loadViewer(session),
-    listLiveEvents().catch(() => {
+    saved ?? fresh.catch(() => {
       eventsFailed = true;
       return [];
     }),
@@ -195,22 +200,33 @@ export async function renderDiscover({ session, id = null }) {
 
   const events = eventsSide(liveEvents, { profile, session, eventsFailed });
 
-  // New music and Artists: real tracks once artists have posted, a sample until then.
-  let tracks = [];
-  try {
-    tracks = await listLiveTracks();
-  } catch {
-    tracks = [];
-  }
-  const music = [];
-  if (tracks.length > 0) {
-    music.push(el('div', { class: 'music-home' }, musicHome(tracks, { viewerId: session?.user?.id ?? null })));
-  } else {
-    const sample = SAMPLE_SECTIONS.find((item) => item.kind === 'artist');
-    music.push(
-      el('p', { class: 'notice', text: 'The music below is a sample until artists post their first tracks.' }),
-      section(sample.title, sample.items.map((item) => sampleCard('artist', item))),
-    );
+  // Music: its songs and its code are fetched the first time the Music side is
+  // shown, so the Events side never waits for them.
+  const musicSpot = el('div', { class: 'discover-view__music' }, [el('p', { class: 'lead', role: 'status', text: 'Loading music…' })]);
+  let musicLoaded = false;
+  async function loadMusic() {
+    if (musicLoaded) return;
+    musicLoaded = true;
+    let tracks = [];
+    let home = null;
+    try {
+      [tracks, home] = await Promise.all([listLiveTracks().catch(() => []), import('../music/home.js')]);
+    } catch {
+      // The music code could not be fetched (offline): say so and try again next time.
+      musicLoaded = false;
+      musicSpot.replaceChildren(el('p', { class: 'message message--error', role: 'alert', text: 'Music could not be loaded just now. Check your connection and try again.' }));
+      return;
+    }
+    if (tracks.length > 0) {
+      musicSpot.replaceChildren(el('div', { class: 'music-home' }, home.musicHome(tracks, { viewerId: session?.user?.id ?? null })));
+    } else {
+      // A sample until artists have posted.
+      const sample = SAMPLE_SECTIONS.find((item) => item.kind === 'artist');
+      musicSpot.replaceChildren(
+        el('p', { class: 'notice', text: 'The music below is a sample until artists post their first tracks.' }),
+        section(sample.title, sample.items.map((item) => sampleCard('artist', item))),
+      );
+    }
   }
 
   let roleLink = null;
@@ -230,13 +246,14 @@ export async function renderDiscover({ session, id = null }) {
   // laptop). Each side shows only its own things, with the same cards.
   // A Goer's "switch" link sits under the events; a Host's under the events; an Artist's under the music.
   const eventsView = el('div', { class: 'discover-view' }, [...events, ...(roleLink ? [roleLink] : [])]);
-  const musicView = el('div', { class: 'discover-view' }, [...music, ...(musicLink ? [musicLink] : [])]);
+  const musicView = el('div', { class: 'discover-view' }, [musicSpot, ...(musicLink ? [musicLink] : [])]);
   // #/events or #/music (the side menu on a laptop) wins; otherwise the side used last.
   let side = discoverSide(id ?? storedSide());
   function show(next) {
     side = discoverSide(next);
     eventsView.hidden = side !== 'events';
     musicView.hidden = side !== 'music';
+    if (side === 'music') loadMusic();
     rememberSide(side);
     // The address and the laptop side menu follow the switch.
     const hash = `#/${side}`;
@@ -248,29 +265,23 @@ export async function renderDiscover({ session, id = null }) {
   }
   // Events | Music is chosen in the bottom bar on a phone and in the side menu
   // on a laptop, so the switch itself is no longer on the screen (4 Dec).
+  // Saved events were shown: when the fresh list differs, draw the Events side again with it.
+  if (saved) {
+    fresh.then((list) => {
+      if (!eventsView.isConnected || sameEvents(list, saved)) return;
+      eventsView.replaceChildren(...eventsSide(list, { profile, session, eventsFailed: false }), ...(roleLink ? [roleLink] : []));
+    }).catch(() => {
+      // Offline or the request failed: the saved events stay.
+    });
+  }
   const bar = topBar({ profile, session, admin });
   // Both sides are on the page already, so the bottom bar and the side menu can
   // change side at once, without loading the screen again (see switchDiscoverSide).
-  onScreen = { view: eventsView, userId: session?.user?.id ?? null, show, side: () => side };
+  setDiscoverOnScreen({ view: eventsView, userId: session?.user?.id ?? null, show, side: () => side, sides: DISCOVER_SIDES.map((option) => option.id) });
   show(side);
   // The side menu is on the page only once returned, so mark it again then.
   setTimeout(() => show(side), 0);
   return [bar, eventsView, musicView, legalLinks()];
-}
-
-let onScreen = null;
-
-/**
- * Change Discover's side at once when Discover is already on the screen for
- * this person: Music in the bottom bar must not wait for the events and songs
- * to be fetched again. False when Discover has to be drawn (not on screen,
- * someone else signed in, or the same side asked again).
- */
-export function switchDiscoverSide(id, userId = null) {
-  if (!onScreen || !onScreen.view.isConnected || onScreen.userId !== userId) return false;
-  if (!DISCOVER_SIDES.some((option) => option.id === id) || onScreen.side() === id) return false;
-  onScreen.show(id);
-  return true;
 }
 
 /** The two sides of Discover for a signed-in person. */

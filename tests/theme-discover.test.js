@@ -97,9 +97,9 @@ test('Discover is in order: hello and search, categories, what is on, the feed, 
 });
 
 test('Music in the bottom bar changes side at once when Discover is already on screen', () => {
-  const page = read('../src/screens/discover.js');
-  assert.match(page, /if \(!onScreen \|\| !onScreen\.view\.isConnected \|\| onScreen\.userId !== userId\) return false;/, 'only for the Discover on screen, and the same person');
-  assert.match(page, /onScreen\.side\(\) === id\) return false;/, 'asking for the same side again draws the screen afresh');
+  const side = read('../src/discoverside.js');
+  assert.match(side, /if \(!onScreen \|\| !onScreen\.view\.isConnected \|\| onScreen\.userId !== userId\) return false;/, 'only for the Discover on screen, and the same person');
+  assert.match(side, /onScreen\.side\(\) === id\) return false;/, 'asking for the same side again draws the screen afresh');
   const app = read('../src/app.js');
   assert.match(app, /if \(route\.screen === 'discover' && switchDiscoverSide\(route\.id, session\?\.user\?\.id \?\? null\)\) \{\n\s+latestRender \+= 1;/, 'no waiting for the events and songs to load again');
 });
