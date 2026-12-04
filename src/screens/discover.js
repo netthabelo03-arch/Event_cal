@@ -2,6 +2,7 @@
 // Browsing is open. Clicking an item opens its details, which asks a
 // signed-out person to log in first (see router.js and app.js).
 
+import { isHost, isArtist } from '../roles.js';
 import { listLiveEvents, listTrending } from '../events/api.js';
 import { startPreviews } from '../events/preview.js';
 import { hostsFrom, trendingFrom, trendingDetails } from '../events/discovery.js';
@@ -216,19 +217,23 @@ export async function renderDiscover({ session, id = null }) {
   }
 
   let roleLink = null;
-  if (profile?.role === 'host') {
-    roleLink = el('p', { class: 'link-row' }, ['You are signed in as a Host. ', linkTo('#/new-event', 'Promote an event')]);
-  } else if (profile?.role === 'artist') {
-    roleLink = el('p', { class: 'link-row' }, ['You are signed in as an Artist. ', linkTo('#/new-track', 'Post your music')]);
-  } else if (profile) {
+  let musicLink = null;
+  if (isHost(profile)) {
+    roleLink = el('p', { class: 'link-row' }, [`You are signed in as ${isArtist(profile) ? 'an Artist & Host' : 'a Host'}. `, linkTo('#/new-event', 'Promote an event')]);
+  }
+  if (isArtist(profile)) {
+    musicLink = el('p', { class: 'link-row' }, [`You are signed in as ${isHost(profile) ? 'an Artist & Host' : 'an Artist'}. `, linkTo('#/new-track', 'Post your music')]);
+  }
+  if (profile && !roleLink && !musicLink) {
     // Everyone starts as a Goer; this is the way to become a Host or an Artist.
     roleLink = el('p', { class: 'link-row' }, ['Hosting an event or making music? ', linkTo('#/profile', 'Switch to Host or Artist')]);
   }
 
   // Everyone, signed in or not: Events | Music at the top (the side menu on a
   // laptop). Each side shows only its own things, with the same cards.
-  const eventsView = el('div', { class: 'discover-view' }, [...events, hosts, ...(profile?.role !== 'artist' && roleLink ? [roleLink] : [])]);
-  const musicView = el('div', { class: 'discover-view' }, [...music, ...(profile?.role === 'artist' && roleLink ? [roleLink] : [])]);
+  // A Goer's "switch" link sits under the events; a Host's under the events; an Artist's under the music.
+  const eventsView = el('div', { class: 'discover-view' }, [...events, hosts, ...(roleLink ? [roleLink] : [])]);
+  const musicView = el('div', { class: 'discover-view' }, [...music, ...(musicLink ? [musicLink] : [])]);
   // #/events or #/music (the side menu on a laptop) wins; otherwise the side used last.
   let side = discoverSide(id ?? storedSide());
   const tabs = DISCOVER_SIDES.map((option) => {

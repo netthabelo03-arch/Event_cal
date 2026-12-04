@@ -3,6 +3,7 @@
 // The same form, opened with a track's id, edits a track that was not
 // approved and sends it back for review.
 
+import { isArtist } from '../roles.js';
 import { MAX_CLIP_SECONDS } from '../rules/clip.js';
 import { CLIP_TYPES, checkClip } from '../events/rules.js';
 import { GENRES, AUDIO_TYPES, checkTrack, checkAudio, formatTime } from '../music/rules.js';
@@ -51,7 +52,7 @@ export async function renderNewTrack({ session, id }) {
   const bar = topBar({ profile, session, admin });
   const heading = el('h1', { class: 'title', text: 'Post your music' });
 
-  if (profile?.role !== 'artist') {
+  if (!isArtist(profile)) {
     return [bar, back, heading, el('p', { class: 'notice', text: 'Only artists can post music.' }),
       el('p', { class: 'link-row' }, [linkTo('#/profile', 'Switch to Artist in your profile')])];
   }

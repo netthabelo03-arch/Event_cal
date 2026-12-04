@@ -3,6 +3,7 @@
 // The same form, opened with an event's id (#/edit-event/<id>), edits an event
 // that was not approved and sends it back for review.
 
+import { isHost } from '../roles.js';
 import { MAX_CLIP_SECONDS, FEED_SECONDS } from '../rules/clip.js';
 import { CATEGORIES, CLIP_TYPES, checkClip, checkEvent, johannesburgParts, MAX_EVENT_DAYS, startsAtIso } from '../events/rules.js';
 import { createEvent, getEvent, resubmitEvent } from '../events/api.js';
@@ -75,7 +76,7 @@ export async function renderNewEvent({ session, id = null }) {
   const bar = topBar({ profile, session, admin });
   const heading = el('h1', { class: 'title', text: 'Promote an event' });
 
-  if (profile?.role !== 'host') {
+  if (!isHost(profile)) {
     return [bar, back, heading, el('p', { class: 'notice', text: 'Only hosts can post events.' }),
       el('p', { class: 'link-row' }, [linkTo('#/profile', 'Switch to Host in your profile')])];
   }

@@ -3,6 +3,7 @@
 // price less plusespot's 5%) the next business day. plusespot keeps only the
 // bank's name and the last 4 digits of the account.
 
+import { isHost } from '../roles.js';
 import { getMyPayout, payoutBanks, savePayout } from '../tickets/api.js';
 import { moneyErrorMessage } from '../tickets/rules.js';
 import { loadViewer } from '../viewer.js';
@@ -16,7 +17,7 @@ export async function renderPayouts({ session }) {
   const heading = el('h1', { class: 'title', text: 'Get paid' });
   const head = [topBar({ profile, session, admin }), back, heading];
 
-  if (profile?.role !== 'host') {
+  if (!isHost(profile)) {
     return [...head, el('p', { class: 'notice', text: 'Only Hosts get paid for tickets.' })];
   }
 
