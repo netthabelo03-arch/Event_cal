@@ -18,7 +18,8 @@ import { currentTrack, playTrack } from '../music/deck.js';
 import { askToSignIn } from '../gate.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
 import { followerCount, artistShows, eventLineup, eventGuestNames } from '../music/social.js';
-import { followButton, followersLabel, onStageBadge, upcomingShowsSection } from '../music/socialui.js';
+import { followButton, followersLabel, upcomingShowsSection } from '../music/socialui.js';
+import { takeGoToTickets } from '../gotickets.js';
 import { artistBadges, tickBadge, listenersLabel, GOLD_LISTENERS } from '../music/ticks.js';
 import { reportPanel } from '../reports/panel.js';
 import { canReport } from '../reports/reports.js';
@@ -188,7 +189,14 @@ async function realEvent(id, viewerId, navigate) {
   // Tickets are on sale until the event ends (a festival keeps selling while it runs).
   if (event.status === 'live' && ticketsOnSale(event, Date.now())) {
     const tickets = await ticketsBox(event, navigate, Boolean(viewerId));
-    if (tickets) parts.push(tickets);
+    if (tickets) {
+      tickets.id = 'tickets';
+      parts.push(tickets);
+      // Came from "Get tickets": open at the ticket box.
+      if (takeGoToTickets(event.id)) {
+        setTimeout(() => tickets.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+      }
+    }
   }
   // A reminder only makes sense before the event starts.
   if (event.status === 'live' && Date.parse(event.starts_at) > Date.now()) {
@@ -303,20 +311,18 @@ async function realArtist(artistId, viewerId) {
     if (followers !== null) followers = Math.max(0, followers + change);
     showMeta();
   });
-  // Coming shows (hosted or playing): a badge in the top, and Upcoming shows below.
+  // Coming shows (hosted or playing): Upcoming shows, under the top.
   let shows = [];
   try {
     shows = await artistShows(artistId);
   } catch {
     shows = [];
   }
-  const stage = onStageBadge(shows) ?? el('span', { hidden: '' });
   const hero = el('div', { class: 'artist-hero', style: `--artist-tone:${genreTone(genre)}` }, [
     el('span', { class: 'artist-chip__photo artist-hero__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),
     nameLine,
     listeners,
     meta,
-    stage,
     el('div', { class: 'artist-hero__buttons' }, [...(followNode ? [followNode] : []), play, share]),
   ]);
   return [

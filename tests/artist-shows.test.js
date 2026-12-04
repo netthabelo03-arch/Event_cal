@@ -19,9 +19,10 @@ test('the next show sits on the song, under the title, with Get tickets', () => 
   assert.match(ui, /'Get tickets'\]\),\n  \]\);\n\}/);
 });
 
-test('artist page: badge near the top and Upcoming shows; music home: Upcoming shows from followed and played artists', () => {
+test('artist page: Upcoming shows; music home: Upcoming shows from followed and played artists', () => {
   const detail = readFileSync(new URL('../src/screens/detail.js', import.meta.url), 'utf8');
-  assert.match(detail, /const stage = onStageBadge\(shows\)/);
+  assert.doesNotMatch(detail, /onStageBadge/, 'no badge in the top of the artist page');
+  assert.match(detail, /if \(takeGoToTickets\(event\.id\)\) \{\n\s+setTimeout\(\(\) => tickets\.scrollIntoView/, 'Get tickets opens the event at its ticket box');
   const home = readFileSync(new URL('../src/music/home.js', import.meta.url), 'utf8');
   assert.match(home, /const wanted = \[\.\.\.new Set\(\[\.\.\.followed, \.\.\.recentArtists/);
 });

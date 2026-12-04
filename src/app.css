@@ -1519,6 +1519,7 @@ button.text-link { border: 0; background: none; color: var(--color-accent); font
 .listeners-panel__bar span { display: block; height: 100%; background: linear-gradient(90deg, #a78bfa, #f5b301); }
 
 /* An artist's coming shows on songs and artist pages (like Apple Music's tour dates) */
+#tickets { scroll-margin-top: 88px; }
 .live-banner { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; text-decoration: none; color: var(--color-text); background: linear-gradient(90deg, rgb(34 197 94 / 0.22), rgb(34 197 94 / 0.06)); border: 1px solid rgb(34 197 94 / 0.5); }
 .live-banner:hover { border-color: var(--color-events); }
 .live-banner__date { width: 44px; height: 48px; border-radius: 10px; background: #14532d; display: flex; flex-direction: column; align-items: center; justify-content: center; }

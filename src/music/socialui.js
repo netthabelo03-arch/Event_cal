@@ -1,5 +1,6 @@
 // The buttons and cards for follows, likes and line-ups.
 
+import { goToTickets } from '../gotickets.js';
 import { GUEST_ARTIST_LINKS } from '../config.js';
 import { isFollowing, follow, unfollow, likedIds, like, unlike, hostLineup, inviteArtist, removeArtist, myInvites, acceptInvite, hostGuests, inviteGuest, removeGuest, guestLink, whatsappInvite } from './social.js';
 import { listLiveTracks } from './api.js';
@@ -115,7 +116,7 @@ export function showCard(event, artistName) {
       el('span', { class: 'show-card__title', text: event.title }),
       el('span', { class: 'show-card__meta', text: `${formatWhen(event.starts_at)} · ${event.venue}` }),
     ]),
-    el('a', { href: `#/event/${event.id}`, class: 'show-card__tickets', 'aria-label': `Get tickets for ${event.title}` }, [icon(TICKET, 18), 'Get tickets']),
+    ticketsLink(event, 'show-card__tickets', `Get tickets for ${event.title}`, [icon(TICKET, 18), 'Get tickets']),
   ]);
 }
 
@@ -125,7 +126,7 @@ export function showCard(event, artistName) {
  */
 export function liveBanner(event, artistName, more = 0) {
   const { day, month } = dayAndMonth(event.starts_at);
-  return el('a', { href: `#/event/${event.id}`, class: 'live-banner', 'aria-label': `${showLabel(event, artistName)}: ${event.title}, ${formatWhen(event.starts_at)}. Get tickets` }, [
+  return ticketsLink(event, 'live-banner', `${showLabel(event, artistName)}: ${event.title}, ${formatWhen(event.starts_at)}. Get tickets`, [
     el('span', { class: 'live-banner__date', 'aria-hidden': 'true' }, [el('span', { class: 'show-card__month', text: month }), el('span', { class: 'show-card__day', text: day })]),
     el('span', { class: 'live-banner__text' }, [
       el('span', { class: 'live-banner__label' }, [el('span', { class: 'live-banner__dot', 'aria-hidden': 'true' }), event.hosting ? 'Upcoming event' : 'Live soon']),
@@ -136,14 +137,11 @@ export function liveBanner(event, artistName, more = 0) {
   ]);
 }
 
-/** The badge near the top of an artist's page while they have shows coming. */
-export function onStageBadge(shows) {
-  if (shows.length === 0) return null;
-  const { day, month } = dayAndMonth(shows[0].starts_at);
-  return el('a', { href: '#upcoming-shows', class: 'stage-badge' }, [
-    el('span', { class: 'live-banner__dot', 'aria-hidden': 'true' }),
-    shows.length === 1 ? `Live on ${day} ${month[0]}${month.slice(1).toLowerCase()}` : `${shows.length} upcoming shows · next ${day} ${month[0]}${month.slice(1).toLowerCase()}`,
-  ]);
+/** A link that opens the event straight at its ticket box. */
+function ticketsLink(event, className, label, children) {
+  const link = el('a', { href: `#/event/${event.id}`, class: className, 'aria-label': label }, children);
+  link.addEventListener('click', () => goToTickets(event.id));
+  return link;
 }
 
 /** "Upcoming shows": the next five, each with Get tickets. */
