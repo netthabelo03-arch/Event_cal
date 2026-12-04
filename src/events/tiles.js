@@ -38,8 +38,8 @@ const CATEGORY_ICONS = {
 
 /** A category as a card: a small line icon, the name and how many events. A button, since it filters. */
 export function categoryCard(category, count) {
-  return el('button', { type: 'button', class: 'cat-card', 'aria-pressed': 'false', 'data-category': category.id, style: `--tone:${categoryTone(category.id)}` }, [
-    el('span', { class: 'cat-card__icon', 'aria-hidden': 'true' }, [icon(CATEGORY_ICONS[category.id] ?? CATEGORY_ICONS.other, 22)]),
+  return el('button', { type: 'button', class: 'cat-card', 'aria-pressed': 'false', 'data-category': category.id }, [
+    el('span', { class: 'cat-card__icon', 'aria-hidden': 'true' }, [icon(CATEGORY_ICONS[category.id] ?? CATEGORY_ICONS.other, 18)]),
     el('span', { class: 'cat-card__text' }, [
       el('span', { class: 'cat-card__name', text: category.name }),
       el('span', { class: 'cat-card__count', text: eventsCount(count) }),
