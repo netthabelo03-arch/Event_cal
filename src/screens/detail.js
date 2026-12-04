@@ -4,6 +4,7 @@
 
 import { getEvent, clipUrl, listHostEvents, recordView } from '../events/api.js';
 import { eventGallery } from '../events/photos.js';
+import { isBanner } from '../media/fit.js';
 import { noteView, upcomingLabel } from '../events/discovery.js';
 import { eventCard } from '../events/cards.js';
 import { hasReminder, addReminder, removeReminder } from '../reminders/api.js';
@@ -334,7 +335,14 @@ async function realEvent(id, viewerId, navigate) {
   const hostEvents = listHostEvents(event.host_id).catch(() => []);
 
   // The video and photos, swiped sideways (038).
+  // A wide first picture is shown as a banner across the top on a laptop, as ticket sites do.
+  let layout = null;
+  let banner = false;
   const gallery = await eventGallery(event, clipUrl, {
+    onShape: (shape) => {
+      banner = isBanner(shape);
+      layout?.classList.toggle('event-layout--banner', banner);
+    },
     onVideo: (video) => {
       // Never play past the 30-second limit, even if a longer clip got through.
       video.addEventListener('timeupdate', () => {
@@ -432,13 +440,11 @@ async function realEvent(id, viewerId, navigate) {
   // Count the view, except the host's own visits and visits not yet live.
   if (live && event.host_id !== viewerId) countView(event.id);
   // Phone: one column. Laptop: the photos and video on the left, staying in view.
-  return [
-    el('div', { class: 'event-layout evp' }, [
-      el('div', { class: 'event-layout__media evp-side' }, [media, actionRow]),
-      el('div', { class: 'event-layout__info stack' }, info),
-    ]),
-    ...(bar ? [bar] : []),
-  ];
+  layout = el('div', { class: `event-layout evp${banner ? ' event-layout--banner' : ''}` }, [
+    el('div', { class: 'event-layout__media evp-side' }, [media, actionRow]),
+    el('div', { class: 'event-layout__info stack' }, info),
+  ]);
+  return [layout, ...(bar ? [bar] : [])];
 }
 
 /** A titled list of songs: each row opens its song, its button plays it here. */
