@@ -2337,3 +2337,7 @@ img.is-whole, video.is-whole { object-fit: contain; }
 .switch[aria-checked="true"] { background: var(--color-accent); }
 .switch[aria-checked="true"] .switch__knob { transform: translateX(18px); }
 @media (prefers-reduced-motion: reduce) { .switch, .switch__knob { transition: none; } }
+
+/* Terms: the parts that limit what a person can claim are boxed, so they cannot be missed. */
+.legal__section--notice { padding: 16px; border-radius: var(--radius-card); border: 2px solid var(--color-text); background: var(--color-surface); }
+.legal__section--notice .detail__text { font-weight: 600; }
