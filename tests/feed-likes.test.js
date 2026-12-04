@@ -57,3 +57,13 @@ test('the feed: rail, one clear button, progress line, the bottom bar stays', ()
   const detail = read('../src/screens/detail.js');
   assert.match(detail, /if \(live\) actions\.unshift\(await likeButton\(event, viewerId\)\);/, 'the event page has the heart too');
 });
+
+test('the event list asks only for ticket columns that exist (006): position, not sort_order', () => {
+  // 4 Dec: asking for a column the table does not have made the whole list fail, so no events showed.
+  const table = read('../supabase/006_tickets.sql');
+  const columns = table.slice(table.indexOf('create table if not exists public.ticket_types ('), table.indexOf(');', table.indexOf('create table if not exists public.ticket_types (')));
+  const api = read('../src/events/api.js');
+  const asked = [...api.matchAll(/ticket_types\(([^)]*)\)/g)].flatMap((m) => m[1].split(',').map((name) => name.trim()));
+  assert.ok(asked.length > 0);
+  for (const name of asked) assert.match(columns, new RegExp(`\\n\\s+${name} `), `ticket_types has a column "${name}"`);
+});

@@ -110,7 +110,7 @@ export async function listLiveEvents(limit = 50) {
   // With each event's ticket types (name, how many, sold, price), for "from R150" and "82% sold" on Discover and the feed.
   const { data, error } = await client
     .from('events')
-    .select(`${COLUMNS}, ticket_types(name, quantity, sold, price_cents, sort_order)`)
+    .select(`${COLUMNS}, ticket_types(name, quantity, sold, price_cents, position)`)
     .eq('status', 'live')
     .gt('ends_at', new Date().toISOString())
     .order('starts_at', { ascending: true })
