@@ -8,6 +8,135 @@ import { checkOptionalName } from '../auth/validate.js';
 import { friendlyAuthError } from '../auth/errors.js';
 import { topBar } from '../usermenu.js';
 import { el, field, messageBox, linkTo, whileBusy } from '../dom.js';
+import { CELL_NUMBERS } from '../config.js';
+import { myCell, setMyCell, changeMyCell, sendCellCode, confirmCellCode, checkCell, cleanCell, cleanCode, maskCell, maskEmail, cellErrorMessage, CODE_LENGTH, CODE_MINUTES } from '../account/cell.js';
+
+/**
+ * The cell number on Profile (043, when switched on). Without a number: a
+ * field to add one. With one: the number masked, and Change, which emails a
+ * 6-digit code to the account's address; only once the code is confirmed can
+ * the new number be typed (the database refuses otherwise).
+ */
+async function cellSection(session) {
+  const email = session.user.email ?? '';
+  const node = el('section', { class: 'cell-box', 'aria-label': 'Cell number' });
+  let cell = null;
+  try {
+    cell = await myCell(session.user.id);
+  } catch {
+    // The database part (043) has not been run, or the connection dropped: say nothing here.
+    return null;
+  }
+  const status = el('p', { class: 'field__error', role: 'alert' });
+  status.hidden = true;
+  const say = (text) => { status.textContent = text ?? ''; status.hidden = !text; };
+
+  function numberForm(label, hint, buttonText, save) {
+    const input = field({ id: 'cell', label, type: 'tel', autocomplete: 'tel-national' });
+    input.input.placeholder = '082 555 0148';
+    const button = el('button', { type: 'submit', class: 'button button--primary', text: buttonText });
+    const form = el('form', { class: 'form cell-box__form', novalidate: '' }, [input.node, el('p', { class: 'field__hint', text: hint }), button]);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      say(null);
+      const problem = checkCell(input.input.value);
+      input.setError(problem);
+      if (problem) return;
+      await whileBusy(button, 'Saving…', async () => {
+        try {
+          cell = await save(cleanCell(input.input.value));
+          showNumber('Saved.');
+        } catch (error) {
+          say(cellErrorMessage(error));
+        }
+      });
+    });
+    return form;
+  }
+
+  function showNumber(note = '') {
+    say(null);
+    if (!cell) {
+      node.replaceChildren(
+        numberForm('Cell number', 'Only you see this. One number per account. We use it to help you get back in if you lose access.', 'Save number', setMyCell),
+        status,
+      );
+      return;
+    }
+    const change = el('button', { type: 'button', class: 'text-link cell-box__change', text: 'Change' });
+    change.addEventListener('click', askForCode);
+    node.replaceChildren(
+      el('span', { class: 'field__label', text: 'Cell number' }),
+      el('div', { class: 'cell-box__row' }, [
+        el('span', { class: 'cell-box__text' }, [el('span', { class: 'cell-box__number', text: maskCell(cell) }), el('span', { class: 'cell-box__note', text: 'Hidden from everyone else' })]),
+        change,
+      ]),
+      ...(note ? [el('p', { class: 'message message--success', role: 'status', text: note })] : []),
+      status,
+    );
+  }
+
+  // Step 1: a code goes to the account's email; the person types it here.
+  async function askForCode() {
+    say(null);
+    const code = el('input', { id: 'cell-code', class: 'input cell-box__code', type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: String(CODE_LENGTH), 'aria-label': `${CODE_LENGTH}-digit code` });
+    code.addEventListener('input', () => { code.value = cleanCode(code.value); });
+    const confirm = el('button', { type: 'submit', class: 'button button--primary', text: 'Confirm code' });
+    const again = el('button', { type: 'button', class: 'text-link', text: 'Send a new code' });
+    const cancel = el('button', { type: 'button', class: 'button button--quiet', text: 'Cancel' });
+    const sent = el('p', { class: 'cell-box__words', text: `Sending a code to ${maskEmail(email)}…` });
+    const send = async () => {
+      say(null);
+      try {
+        await sendCellCode(email);
+        sent.textContent = `We emailed a ${CODE_LENGTH}-digit code to ${maskEmail(email)}. Enter it to prove it is you. The code works for ${CODE_MINUTES} minutes.`;
+      } catch (error) {
+        sent.textContent = 'The code could not be sent.';
+        say(cellErrorMessage(error));
+      }
+    };
+    again.addEventListener('click', send);
+    cancel.addEventListener('click', () => showNumber());
+    const form = el('form', { class: 'form cell-box__form', novalidate: '' }, [
+      el('h2', { class: 'cell-box__title', text: 'Change your cell number' }),
+      sent, code, again, confirm, cancel,
+    ]);
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      say(null);
+      if (cleanCode(code.value).length !== CODE_LENGTH) {
+        say(`Enter the ${CODE_LENGTH} digits from the email.`);
+        return;
+      }
+      await whileBusy(confirm, 'Checking…', async () => {
+        try {
+          await confirmCellCode(email, code.value);
+          askForNumber();
+        } catch (error) {
+          say(cellErrorMessage(error));
+        }
+      });
+    });
+    node.replaceChildren(form, status);
+    code.focus();
+    await send();
+  }
+
+  // Step 2: the code was right; now the new number.
+  function askForNumber() {
+    say(null);
+    const cancel = el('button', { type: 'button', class: 'button button--quiet', text: 'Cancel' });
+    cancel.addEventListener('click', () => showNumber());
+    const form = numberForm('Your new cell number', `Code confirmed. Save the new number within ${CODE_MINUTES} minutes.`, 'Save new number', changeMyCell);
+    form.prepend(el('h2', { class: 'cell-box__title', text: 'Change your cell number' }));
+    form.append(cancel);
+    node.replaceChildren(form, status);
+    form.querySelector('input')?.focus();
+  }
+
+  showNumber();
+  return node;
+}
 
 export async function renderProfile({ session }) {
   const message = messageBox();
@@ -99,5 +228,8 @@ export async function renderProfile({ session }) {
     });
   });
 
-  return [bar, back, heading, form];
+  // Cell number (043), only once it is switched on.
+  const cellBox = CELL_NUMBERS ? await cellSection(session) : null;
+
+  return [bar, back, heading, form, ...(cellBox ? [cellBox] : [])];
 }
