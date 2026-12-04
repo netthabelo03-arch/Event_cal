@@ -2274,9 +2274,7 @@ img.is-whole, video.is-whole { object-fit: contain; }
 .ft__track::-webkit-scrollbar { display: none; }
 .ft__slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
 .ft .mz { aspect-ratio: auto; height: 300px; border-radius: 20px; }
-/* Phone: the edge of the next one shows, so it is clear the strip can be swiped. */
-.ft--many .ft__track { margin-right: -16px; padding-right: 16px; border-radius: 20px 0 0 20px; }
-.ft--many .ft__slide { flex-basis: calc(100% - 36px); }
+/* Phone: each tile fills the full width (5 Dec; the edge of the next one used to peek in). The bars and the count show there are more. */
 .ft__arrow, .ft__next { display: none; }
 .ft__bars { display: flex; gap: 6px; }
 .ft__bar { flex: 1; height: 4px; border-radius: 2px; background: var(--color-line); overflow: hidden; }
@@ -2292,8 +2290,7 @@ img.is-whole, video.is-whole { object-fit: contain; }
   .ft .mz--big .mz__foot { padding: 24px 28px; }
   .ft__stage { display: flex; border-radius: 20px; overflow: hidden; background: #1c1917; }
   .ft__view { flex: 1; }
-  .ft__track, .ft--many .ft__track { gap: 0; margin-right: 0; padding-right: 0; border-radius: 0; }
-  .ft--many .ft__slide { flex-basis: 100%; }
+  .ft__track { gap: 0; border-radius: 0; }
   .ft--many .mz--big .mz__foot { padding-left: 80px; padding-right: 80px; }
   .ft__arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgb(255 255 255 / 0.92); color: #1c1917; display: grid; place-items: center; cursor: pointer; }
   .ft__arrow--prev { left: 16px; }
