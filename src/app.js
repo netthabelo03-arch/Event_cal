@@ -5,7 +5,7 @@ import { parseRoute, resolveRoute, hashFor, PROTECTED_SCREENS, SHOWCASE_SCREENS,
 import { currentSession, onAuthChange } from './auth/api.js';
 import { saveNext, takeNext } from './next.js';
 import { el, brand } from './dom.js';
-import { renderDiscover } from './screens/discover.js';
+import { renderDiscover, switchDiscoverSide } from './screens/discover.js';
 import { renderDetail } from './screens/detail.js';
 import { renderSignUp } from './screens/signup.js';
 import { renderSignIn } from './screens/signin.js';
@@ -106,6 +106,14 @@ async function show() {
   document.body.classList.toggle('full', FULL_SCREENS.includes(route.screen));
   updateTabBar(route);
   updatePlayerBar(route);
+
+  // Events <-> Music while Discover is on the screen: both sides are already
+  // there, so show the other one now instead of loading the screen again.
+  if (route.screen === 'discover' && switchDiscoverSide(route.id, session?.user?.id ?? null)) {
+    latestRender += 1;
+    window.scrollTo(0, 0);
+    return;
+  }
 
   // Screens that fetch data are slow; if the person moves on meanwhile,
   // only the newest screen may be drawn.
