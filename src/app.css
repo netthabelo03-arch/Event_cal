@@ -2340,3 +2340,6 @@ img.is-whole, video.is-whole { object-fit: contain; }
 .tk-hero__circle-picture { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tk-hero__circle .date-tile { position: static; }
 @media (min-width: 900px) { .tk-hero__circle { width: 88px; height: 88px; } .tk-hero__head { padding-bottom: 0; } }
+/* Terms: the parts that limit what a person can claim are boxed, so they cannot be missed. */
+.legal__section--notice { padding: 16px; border-radius: var(--radius-card); border: 2px solid var(--color-text); background: var(--color-surface); }
+.legal__section--notice .detail__text { font-weight: 600; }
