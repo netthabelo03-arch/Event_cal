@@ -6,7 +6,7 @@ import { parseRoute, hashFor } from '../src/router.js';
 
 test('each clip plays 10 seconds in the feed; Discover rows stay at 5', () => {
   assert.equal(FEED_SECONDS, 10);
-  assert.equal(PREVIEW_SECONDS, 5);
+  assert.equal(PREVIEW_SECONDS, 10);
 });
 
 test('the feed has Events first, then Music to the left-swipe side', () => {

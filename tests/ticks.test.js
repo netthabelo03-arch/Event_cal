@@ -41,5 +41,5 @@ test('logged-in plays count toward listeners; artist page, Now Playing and artis
 
 test('My music always asks for the artist\'s own numbers fresh', () => {
   const music = readFileSync(new URL('../src/screens/mymusic.js', import.meta.url), 'utf8');
-  assert.match(music, /artistBadges\(\[session\.user\.id\], \{ fresh: true \}\)/);
+  assert.match(music, /artistBadges\(\[userId\], \{ fresh: true \}\)/);
 });

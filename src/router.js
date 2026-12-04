@@ -35,7 +35,7 @@ export const GUEST_SCREENS = ['signup', 'signin', 'forgot'];
 export const SHOWCASE_SCREENS = [...GUEST_SCREENS, 'new-password'];
 
 /** Screens that use the full width on big screens. */
-export const WIDE_SCREENS = ['discover', 'detail', 'search', 'review', 'admin', 'finance', 'reminders'];
+export const WIDE_SCREENS = ['discover', 'detail', 'search', 'review', 'admin', 'finance', 'reminders', 'my-events', 'my-music'];
 
 /** The feed's sections besides Events, which is the plain "#/feed". */
 export const FEED_SECTIONS = ['music'];

@@ -4,7 +4,7 @@ import { MAX_CLIP_SECONDS, PREVIEW_SECONDS, checkClipLength, previewLength } fro
 
 test('limits match the product rules', () => {
   assert.equal(MAX_CLIP_SECONDS, 30);
-  assert.equal(PREVIEW_SECONDS, 5);
+  assert.equal(PREVIEW_SECONDS, 10);
 });
 
 test('a 28-second clip is accepted', () => {
@@ -29,10 +29,10 @@ test('zero, negative and non-number lengths are invalid', () => {
   }
 });
 
-test('the feed previews 5 seconds of a normal clip', () => {
-  assert.equal(previewLength(28), 5);
+test('a Discover card previews 10 seconds of a normal clip', () => {
+  assert.equal(previewLength(28), 10);
 });
 
-test('a clip shorter than 5 seconds previews in full', () => {
+test('a clip shorter than 10 seconds previews in full', () => {
   assert.equal(previewLength(3), 3);
 });

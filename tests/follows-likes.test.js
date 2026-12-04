@@ -37,9 +37,9 @@ test('the pages use them', () => {
   assert.match(detail, /nextEventLine\(shows, name\)/);
   assert.match(detail, /parts\.push\(el\('p', \{ class: 'event-row__meta event-lineup' \}, \['Playing: ', \.\.\.names\.flatMap/);
   const host = readFileSync(new URL('../src/screens/myevents.js', import.meta.url), 'utf8');
-  assert.match(host, /lines\.push\(lineupPanel\(event\)\);/);
+  assert.match(host, /addPill\('Line-up', lineupPanel\(event\)/);
   const music = readFileSync(new URL('../src/screens/mymusic.js', import.meta.url), 'utf8');
-  assert.match(music, /const invites = await invitesCard\(session\.user\.id\);/);
+  assert.match(music, /invitesCard\(userId\),/);
 });
 
 test('033: artists without an account confirm by a private link; only a fingerprint is kept', async () => {
@@ -105,7 +105,7 @@ test('like counts: numbers only, for the artist and Admins', async () => {
   assert.match(sql, /if not public\.is_admin\(\) then raise exception 'admins_only'/);
   assert.match(sql, /revoke all on function public\.track_like_counts\(uuid\[\]\) from public, anon;/, 'listeners and visitors get nothing');
   const music = readFileSync(new URL('../src/screens/mymusic.js', import.meta.url), 'utf8');
-  assert.match(music, /Your songs have \$\{likesLabel\(total\)\} in total\. Only you see this\./);
+  assert.match(music, /stat\('Likes', totalLikes === null \? '—' : totalLikes\.toLocaleString\('en-US'\), 'only you see this'\)/);
   const overview = readFileSync(new URL('../src/screens/admin.js', import.meta.url), 'utf8');
   assert.match(overview, /mostLikedSection\(\)/);
 });
