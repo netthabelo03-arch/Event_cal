@@ -1,6 +1,7 @@
 // Discover's headline changes every few seconds: 70 short lines, each shown
 // in one of five type styles, so the top of the screen works like a small
-// advert. "Find your next event" always comes first; the rest are shuffled.
+// advert. "Find your next event" always comes first; the rest are shuffled,
+// and "A chieftown to the world Masigwena" comes back after every five lines.
 
 export const HEADLINES = [
   // Finding events
@@ -97,14 +98,30 @@ export const HEADLINE_STYLES = [
   { id: 'medium', phone: 22, laptop: 28, width: 0.53 },
 ];
 
-/** The first line stays first; the others follow in a shuffled order. */
+/** The line that comes back again and again. */
+export const REPEATED_HEADLINE = 'A chieftown to the world Masigwena';
+
+/** It shows after every this many other lines. */
+export const REPEAT_AFTER = 5;
+
+/**
+ * One round of lines: "Find your next event" first, the others shuffled, and
+ * the repeated line after every five of them.
+ */
 export function headlineOrder(lines = HEADLINES, random = Math.random) {
-  const rest = lines.slice(1);
+  const rest = lines.slice(1).filter((line) => line !== REPEATED_HEADLINE);
   for (let i = rest.length - 1; i > 0; i -= 1) {
     const j = Math.floor(random() * (i + 1));
     [rest[i], rest[j]] = [rest[j], rest[i]];
   }
-  return [lines[0], ...rest];
+  const others = [lines[0], ...rest];
+  if (!lines.includes(REPEATED_HEADLINE)) return others;
+  const order = [];
+  others.forEach((line, index) => {
+    order.push(line);
+    if ((index + 1) % REPEAT_AFTER === 0) order.push(REPEATED_HEADLINE);
+  });
+  return order;
 }
 
 /** The type size, in px, that keeps `text` on one line `room` px wide. */

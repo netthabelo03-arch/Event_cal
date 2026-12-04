@@ -430,7 +430,7 @@ body.wide .app { max-width: 1120px; }
 body.wide .clip { max-width: 420px; }
 
 /* Event clips on Discover: the clip fills the picture spot; the playing card is outlined. */
-.card__clip { display: block; object-fit: contain; background: #000; padding: 0; } /* the whole clip, never cut */
+.card__clip { display: block; object-fit: cover; background: #000; padding: 0; } /* cropped to fill its frame (4 Dec) */
 .card--playing { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 
 /* Sprint 3: actions under the heading, search button, grids of results. */
@@ -474,11 +474,11 @@ body.full .app { max-width: none; padding: 0; gap: 0; }
 }
 
 
-/* Clips (defect D-004): always show the whole frame, never crop it, so any
-   words a host put inside their video stay fully visible and readable. */
+/* Clips: cropped from the middle to fill their frame (4 Dec; before that,
+   D-004 showed the whole frame with bars around it). */
 
 .card__clip,
-.clip { object-fit: contain; }
+.clip { object-fit: cover; }
 
 
 /* Sprint 4: reminders. */
@@ -593,7 +593,7 @@ body.full .app { max-width: none; padding: 0; gap: 0; }
 .spotlight__slide:not(.spotlight__slide--front) .spotlight__card { filter: brightness(0.6); }
 .spotlight__card:hover { color: var(--color-text); }
 .spotlight__slide--front .spotlight__card { border-color: var(--color-accent); box-shadow: 0 30px 70px -18px rgb(34 197 94 / 0.45); }
-.spotlight__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.spotlight__art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
 .spotlight__art--sample {
   display: flex;
   align-items: center;
@@ -768,10 +768,10 @@ body.full .app { max-width: none; padding: 0; gap: 0; }
 /* Disputes (Sprint 8). */
 .dispute { gap: 8px; margin-top: 4px; }
 
-/* The track player shows its video as the feed does: whole (never cut) over a
-   blurred copy, in a tall frame. On phones it fills the width of the screen. */
+/* The track player shows its video as the feed does: filling a tall frame.
+   On phones it fills the width of the screen. */
 .player { aspect-ratio: 9 / 16; max-width: 420px; max-height: 82vh; max-height: 82dvh; }
-.player__video { object-fit: contain; background: transparent; }
+.player__video { object-fit: cover; background: transparent; }
 .player__shade { background: linear-gradient(transparent 55%, rgb(0 0 0 / 0.85)); }
 @media (max-width: 480px) {
   .player { max-width: none; width: auto; margin: 0 -16px; border-radius: 0; border-left: 0; border-right: 0; }
@@ -1075,7 +1075,7 @@ body:has(.tabbar:not([hidden])) .app { padding-bottom: calc(88px + env(safe-area
 .np-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 0; background: transparent; color: var(--color-text); }
 .np-icon:hover { background: rgb(255 255 255 / 0.08); }
 .np-picture { --video-ratio: 0.5625; align-self: center; aspect-ratio: var(--video-ratio); width: min(100%, calc(52vh * var(--video-ratio))); width: min(100%, calc(52dvh * var(--video-ratio))); border-radius: var(--radius-card); overflow: hidden; background: #000; box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
-.np-picture video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.np-picture video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .np-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .np-title { margin: 0; font-family: var(--font-heading); font-size: 26px; line-height: 1.2; }
 .np-by { margin: 0; color: var(--color-text-muted); }
@@ -1175,7 +1175,7 @@ button.queue__play { background: transparent; cursor: pointer; }
   .np-panel .np-from { text-align: left; }
   /* The frame takes the video's own shape, at most 300px tall and the panel's width. */
   .np-panel__picture { --video-ratio: 0.5625; align-self: center; aspect-ratio: var(--video-ratio); width: min(100%, calc(300px * var(--video-ratio))); border-radius: 16px; overflow: hidden; background: #000; display: grid; place-items: center; }
-  .np-panel__picture video { width: 100%; height: 100%; object-fit: contain; }
+  .np-panel__picture video { width: 100%; height: 100%; object-fit: cover; }
   .np-panel__title { margin: 0; font-family: var(--font-heading); font-size: 20px; font-weight: 700; }
   .np-panel__heading { margin: 8px 0 0; font-size: 14px; }
   .np-panel .queue__art { width: 40px; height: 40px; }
@@ -1317,7 +1317,7 @@ button.text-link { border: 0; background: none; color: var(--color-accent); font
 .gallery__track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .gallery__track::-webkit-scrollbar { display: none; }
 .gallery__slide { flex: 0 0 100%; scroll-snap-align: center; display: grid; place-items: center; height: min(62vh, 560px); background: #000; }
-.gallery__media { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gallery__media { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gallery__dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
 .gallery__dot { width: 7px; height: 7px; border-radius: 50%; background: rgb(255 255 255 / 0.45); }
 .gallery__dot--on { background: #fff; width: 18px; border-radius: 4px; }
@@ -2058,8 +2058,8 @@ body.full .tabbar { background: #0a0a0a; border-top-color: rgb(255 255 255 / 0.1
 .fx-slide { position: relative; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; background: #000; }
 .fx-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(28px) brightness(0.55); transform: scale(1.15); }
 .fx-stage { position: absolute; inset: 0; display: flex; align-items: flex-end; }
-/* The clip is shown whole, never cut, so words a host put in the video stay readable. */
-.fx-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+/* Every video and photo in the app is cropped from its middle to fill its frame (4 Dec): no bars, no empty space. */
+.fx-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .fx-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / 0.45) 0%, transparent 18%, transparent 42%, rgb(0 0 0 / 0.88) 100%); pointer-events: none; }
 .fx-open { position: absolute; inset: 0; }
 @supports (background: color-mix(in srgb, red 50%, transparent)) {

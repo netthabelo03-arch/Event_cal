@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { themeOf, otherTheme, switchLabel, DEFAULT_THEME, THEME_COLOURS } from '../src/theme.js';
-import { HEADLINES, HEADLINE_STYLES, headlineOrder, headlineSize } from '../src/screens/headlines.js';
+import { HEADLINES, HEADLINE_STYLES, REPEATED_HEADLINE, headlineOrder, headlineSize } from '../src/screens/headlines.js';
 import { ON_TABS, eventsOn, firstTab, emptyTab } from '../src/events/bits.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -44,7 +44,12 @@ test('headline: 70 different lines, the first fixed, the two asked-for lines in 
   assert.ok(!HEADLINES.includes('Find your next favourite song'));
   const order = headlineOrder(HEADLINES, () => 0.5);
   assert.equal(order[0], 'Find your next event');
-  assert.deepEqual([...order].sort(), [...HEADLINES].sort(), 'every line is shown once per round');
+  // "A chieftown to the world Masigwena" comes back after every five other lines.
+  assert.equal(order.length, 69 + 13);
+  order.forEach((line, index) => {
+    assert.equal(line === REPEATED_HEADLINE, index % 6 === 5, `position ${index + 1}`);
+  });
+  assert.deepEqual(order.filter((line) => line !== REPEATED_HEADLINE).sort(), HEADLINES.filter((line) => line !== REPEATED_HEADLINE).sort(), 'every other line is shown once per round');
   assert.equal(HEADLINE_STYLES.length, 5);
 });
 
