@@ -1,6 +1,7 @@
 // A picture that takes turns showing an event's video and photos (038): the
 // video plays for PREVIEW_SECONDS, each photo shows for PHOTO_SECONDS, then
-// the next, round and round while the picture is on screen.
+// the next, round and round while the picture is on screen. Asked for a still
+// picture, it shows the photos only.
 
 import { eventMedia, photoUrl } from './photos.js';
 import { PREVIEW_SECONDS } from '../rules/clip.js';
@@ -16,13 +17,26 @@ export function nextTurn(items, index) {
 }
 
 /**
+ * What a still picture shows (4 Dec): the photos taking turns, no video. An
+ * event with only a video shows that video's first moment, without playing it
+ * (the browser fetches a small part of the file, not the whole clip). Pure, for tests.
+ */
+export function stillMedia(items) {
+  const photos = items.filter((item) => item.kind === 'photo');
+  if (photos.length > 0) return photos;
+  return items.filter((item) => item.kind === 'video').slice(0, 1).map((item) => ({ ...item, still: true }));
+}
+
+/**
  * @param {object} event with clip_path and photo_paths
  * @param {(path: string) => Promise<string>} clipUrl
  * @param {string} className for the frame
+ * @param {{ still?: boolean }} options  still: photos only, never a playing video
+ *   (Discover's tiles: several videos starting together made the screen heavy)
  * @returns {{ node: HTMLElement, stop: () => void }}
  */
-export function rotatingPicture(event, clipUrl, className) {
-  const items = eventMedia(event);
+export function rotatingPicture(event, clipUrl, className, { still = false } = {}) {
+  const items = still ? stillMedia(eventMedia(event)) : eventMedia(event);
   const frame = el('div', { class: `rotator ${className}`.trim(), 'aria-hidden': 'true' });
   const slides = items.map((item) => {
     const node = item.kind === 'video'
@@ -43,7 +57,8 @@ export function rotatingPicture(event, clipUrl, className) {
     const node = slides[i];
     if (node.src) return;
     try {
-      node.src = item.kind === 'video' ? await clipUrl(item.path) : await photoUrl(item.path);
+      // "#t=0.1" asks for the picture a moment into the clip, so a still video is not a black frame.
+      node.src = item.kind === 'video' ? `${await clipUrl(item.path)}${item.still ? '#t=0.1' : ''}` : await photoUrl(item.path);
     } catch {
       // Leaves a dark frame for this slide.
     }
@@ -52,7 +67,7 @@ export function rotatingPicture(event, clipUrl, className) {
     index = i;
     slides.forEach((node, k) => {
       node.classList.toggle('is-on', k === i);
-      if (node.tagName === 'VIDEO') {
+      if (node.tagName === 'VIDEO' && !items[k].still) {
         if (k === i) node.play().catch(() => {});
         else node.pause();
       }

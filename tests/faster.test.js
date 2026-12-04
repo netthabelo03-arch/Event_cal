@@ -46,3 +46,20 @@ test('service worker: versioned files come from the saved copy without asking th
   assert.match(sw, /fetch\(request, \{ cache: 'no-cache' \}\)/, 'index.html still goes to the network first');
   assert.match(sw, /\.catch\(\(\) => caches\.match\(request\)\.then\(\(saved\) => saved \?\? Response\.error\(\)\)\)/, 'offline falls back to what is saved');
 });
+
+test('lighter pictures: Discover shows stills, and photos already seen come from the device', async () => {
+  const { stillMedia } = await import('../src/events/rotator.js');
+  const video = { kind: 'video', path: 'a.mp4' };
+  const photos = [{ kind: 'photo', path: '1.jpg' }, { kind: 'photo', path: '2.jpg' }];
+  assert.deepEqual(stillMedia([video, ...photos]), photos, 'photos only when there are photos');
+  assert.deepEqual(stillMedia([video]), [{ ...video, still: true }], 'a video-only event shows its first moment, not playing');
+  assert.deepEqual(stillMedia([]), []);
+  assert.match(read('../src/events/tiles.js'), /rotatingPicture\(event, clipUrl, 'mz__picture', \{ still: true \}\)/);
+  assert.match(read('../src/events/rotator.js'), /if \(node\.tagName === 'VIDEO' && !items\[k\]\.still\) \{/, 'a still video is never played');
+  const sw = read('../sw.js');
+  assert.match(sw, /const PICTURE = \/\\\/storage\\\/v1\\\/object\\\/public\\\/photos\\\/\.\+\\\.\(jpe\?g\|png\|webp\)\$\/i;/, 'photos only, never videos');
+  assert.match(sw, /if \(!PICTURE\.test\(url\.pathname\) \|\| request\.headers\.has\('range'\)\) return;/);
+  assert.match(sw, /names\.filter\(\(name\) => name !== CACHE && name !== PICTURES\)/, 'an app update does not throw the saved photos away');
+  assert.match(sw, /keys\.slice\(0, Math\.max\(0, keys\.length - MOST_PICTURES\)\)/, 'the oldest go when there are too many');
+  assert.match(read('../src/events/photos.js'), /const LONG_SIDE = 1600;/, 'photos are shrunk before upload (038)');
+});
