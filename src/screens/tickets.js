@@ -8,7 +8,7 @@ import { qrSvg } from '../tickets/qr.js';
 import { formatRand, moneyErrorMessage } from '../tickets/rules.js';
 import { formatWhen } from '../events/rules.js';
 import { clipUrl } from '../events/api.js';
-import { eventPicture } from '../events/photos.js';
+import { photoUrl } from '../events/photos.js';
 import { dateTileNode } from '../events/tiles.js';
 import { dayVenue } from '../events/bits.js';
 import { countdownLabel, calendarFile } from '../reminders/grid.js';
@@ -191,15 +191,32 @@ async function qrPanel(tickets) {
   return panel;
 }
 
-/** The next event, big: its picture, what was bought, the QR code and what can be done. */
+/**
+ * The event's uploaded picture for the round spot: its first photo, never a
+ * playing video. An event with only a video shows that video's first moment,
+ * still; one with neither shows its date.
+ */
+async function circlePicture(event) {
+  const first = event.photo_paths?.[0];
+  if (first) {
+    const img = el('img', { class: 'tk-hero__circle-picture', alt: '', decoding: 'async' });
+    photoUrl(first).then((url) => { img.src = url; }).catch(() => {});
+    return img;
+  }
+  if (event.clip_path) {
+    const video = el('video', { class: 'tk-hero__circle-picture', muted: '', playsinline: '', preload: 'metadata', 'aria-hidden': 'true' });
+    video.muted = true;
+    // "#t=0.1": the picture a moment in, so it is not a black frame. It never plays.
+    clipUrl(event.clip_path).then((url) => { video.src = `${url}#t=0.1`; }).catch(() => {});
+    return video;
+  }
+  return dateTileNode(event.starts_at);
+}
+
+/** The next event, big: a small round picture, what was bought, the QR code and what can be done. */
 async function heroNode({ event, tickets }, past) {
-  const picture = await eventPicture(event, 'tk-hero__picture', clipUrl);
-  if (picture.video) { picture.video.loop = true; setTimeout(() => picture.video.play().catch(() => {}), 0); }
-  const art = el('a', { class: 'tk-hero__art', href: `#/event/${event.id}`, 'aria-label': `Open ${event.title}` }, [
-    picture.node,
-    dateTileNode(event.starts_at),
-    ...(past ? [] : [el('span', { class: 'tk-hero__when', text: countdownLabel(event.starts_at) })]),
-  ]);
+  // A small round picture beside the name (5 Dec: the large video took the space the ticket needs).
+  const circle = el('a', { class: 'tk-hero__circle', href: `#/event/${event.id}`, 'aria-label': `Open ${event.title}` }, [await circlePicture(event)]);
   const paid = paidLabel(tickets);
   const codes = el('ul', { class: 'tk-codes' }, tickets.map((ticket, index) => el('li', { class: `tk-code${ticket.checked_in_at ? ' tk-code--used' : ''}`, 'data-order': ticket.order_id ?? '' }, [
     el('span', { class: 'tk-code__n', text: `Ticket ${index + 1} of ${tickets.length}` }),
@@ -209,10 +226,16 @@ async function heroNode({ event, tickets }, past) {
   const details = linkTo(`#/event/${event.id}`, 'Event details');
   details.className = 'button button--quiet button--small';
   const actions = el('div', { class: 'tk-hero__actions' }, [details, ...(past ? [] : [calendarButton(event)])]);
+  // Its own block, so that on a phone the name comes first, then the QR code, then the rest.
+  const head = el('div', { class: 'tk-hero__head' }, [
+    circle,
+    el('div', { class: 'tk-hero__headtext' }, [
+      el('span', { class: 'caption', text: past ? 'Past event' : `Next up · ${countdownLabel(event.starts_at).toLowerCase()}` }),
+      el('a', { class: 'tk-hero__title', href: `#/event/${event.id}`, text: event.title }),
+      el('span', { class: 'tk-hero__time', text: `${formatWhen(event.starts_at)} · ${event.venue}, ${event.city}` }),
+    ]),
+  ]);
   const body = el('div', { class: 'tk-hero__body' }, [
-    el('span', { class: 'caption', text: past ? 'Past event' : `Next up · ${countdownLabel(event.starts_at).toLowerCase()}` }),
-    el('a', { class: 'tk-hero__title', href: `#/event/${event.id}`, text: event.title }),
-    el('span', { class: 'tk-hero__time', text: `${formatWhen(event.starts_at)} · ${event.venue}, ${event.city}` }),
     el('div', { class: 'tk-hero__chips' }, [
       el('span', { class: 'chip chip--good', text: typeCounts(tickets) }),
       ...(paid ? [el('span', { class: 'chip', text: paid })] : []),
@@ -221,7 +244,7 @@ async function heroNode({ event, tickets }, past) {
     codes,
     actions,
   ]);
-  const hero = el('section', { class: `tk-hero${past ? ' tk-hero--past' : ''}`, 'aria-label': past ? event.title : 'Next up', id: `folder-${event.id}` }, [el('div', { class: 'tk-hero__left' }, [art, body])]);
+  const hero = el('section', { class: `tk-hero${past ? ' tk-hero--past' : ''}`, 'aria-label': past ? event.title : 'Next up', id: `folder-${event.id}` }, [el('div', { class: 'tk-hero__left' }, [head, body])]);
   if (!past) {
     const qr = await qrPanel(tickets);
     hero.append(qr);

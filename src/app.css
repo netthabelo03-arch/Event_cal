@@ -1899,14 +1899,10 @@ body:has(.tabbar[hidden]) .pay-bar { bottom: calc(12px + env(safe-area-inset-bot
 .tk-panel[hidden] { display: none; }
 .tk-hero { display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--color-surface); border: 1px solid rgb(34 197 94 / 0.35); }
 .tk-hero--past { border-color: var(--color-line); opacity: 0.85; }
-/* On a phone the QR code comes right after the picture: it is what the door wants. */
+/* On a phone: the event's name, then the QR code (it is what the door wants), then the rest. */
 .tk-hero__left { display: contents; }
-.tk-hero__art { order: 1; }
 .tk-qr { order: 2; }
 .tk-hero__body { order: 3; }
-.tk-hero__art { position: relative; display: block; aspect-ratio: 16 / 9; background: #111; overflow: hidden; }
-.tk-hero__picture { display: block; width: 100%; height: 100%; object-fit: cover; }
-.tk-hero__when { position: absolute; top: 12px; right: 12px; padding: 4px 9px; border-radius: 999px; background: rgb(10 10 10 / 0.9); color: #e5e5e5; font-size: 11px; font-weight: 700; }
 .tk-hero__body { display: flex; flex-direction: column; gap: 10px; padding: 16px; min-width: 0; }
 .tk-hero__title { font-family: var(--font-heading); font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: inherit; text-decoration: none; }
 .tk-hero__time { color: var(--color-text-soft); font-size: 14px; }
@@ -1938,8 +1934,7 @@ body:has(.tabbar[hidden]) .pay-bar { bottom: calc(12px + env(safe-area-inset-bot
 .tk-qr__arrow[hidden] { display: none; }
 @media (min-width: 900px) {
   .tk-hero { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
-  .tk-hero__left { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-width: 0; }
-  .tk-hero__art { aspect-ratio: auto; min-height: 320px; }
+  .tk-hero__left { display: block; min-width: 0; }
   .tk-qr { border-top: 0; border-left: 1px solid var(--color-line); justify-content: center; }
 }
 .tk-rows { display: grid; grid-template-columns: 1fr; gap: 10px; }
@@ -2337,3 +2332,11 @@ img.is-whole, video.is-whole { object-fit: contain; }
 .switch[aria-checked="true"] { background: var(--color-accent); }
 .switch[aria-checked="true"] .switch__knob { transform: translateX(18px); }
 @media (prefers-reduced-motion: reduce) { .switch, .switch__knob { transition: none; } }
+
+/* My tickets: a small round picture beside the event's name (5 Dec; a large video used to sit here). */
+.tk-hero__head { order: 1; display: flex; align-items: center; gap: 14px; padding: 16px 16px 14px; }
+.tk-hero__headtext { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tk-hero__circle { position: relative; flex: none; width: 72px; height: 72px; border-radius: 50%; overflow: hidden; background: var(--well); border: 2px solid var(--color-surface); box-shadow: 0 0 0 1px var(--color-line-strong); display: grid; place-items: center; }
+.tk-hero__circle-picture { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tk-hero__circle .date-tile { position: static; }
+@media (min-width: 900px) { .tk-hero__circle { width: 88px; height: 88px; } .tk-hero__head { padding-bottom: 0; } }
