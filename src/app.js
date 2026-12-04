@@ -16,6 +16,7 @@ import { renderMyEvents } from './screens/myevents.js';
 import { renderPayouts } from './screens/payouts.js';
 import { renderNewEvent } from './screens/newevent.js';
 import { renderReview } from './screens/review.js';
+import { renderAdmin } from './screens/admin.js';
 import { renderFeed } from './screens/feed.js';
 import { renderSearch } from './screens/search.js';
 import { renderReminders } from './screens/reminders.js';
@@ -46,6 +47,7 @@ const SCREENS = {
   payouts: renderPayouts,
   'new-event': renderNewEvent,
   review: renderReview,
+  admin: renderAdmin,
   feed: renderFeed,
   search: renderSearch,
   reminders: renderReminders,

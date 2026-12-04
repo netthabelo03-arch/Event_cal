@@ -1,15 +1,13 @@
-// Review queue: an admin watches each submitted clip and approves or rejects
-// the event. Approved events go live in Discover.
+// Review inbox: an admin looks at each waiting item (new events and songs,
+// disputes, reports, end time requests) and decides. Approved events go live in Discover.
 
-import { mostLiked } from '../music/social.js';
-import { likesLabel, playsLabel } from '../music/rules.js';
-import { adminTodo } from '../admin/tasks.js';
-import { listReviewQueue, reviewEvent, clipUrl, listEndRequests, decideEndRequest } from '../events/api.js';
+import { loadQueue, inboxEntries, KINDS } from '../admin/queue.js';
+import { reviewEvent, clipUrl, decideEndRequest } from '../events/api.js';
 import { eventGallery } from '../events/photos.js';
-import { listTrackQueue, reviewTrack, audioUrl } from '../music/api.js';
+import { reviewTrack, audioUrl } from '../music/api.js';
 import { genreName, formatTime, MAX_AUDIO_SECONDS } from '../music/rules.js';
-import { listOpenDisputes, resolveDispute, isOverdue, disputeErrorMessage } from '../music/disputes.js';
-import { listOpenReports, resolveReport } from '../reports/reports.js';
+import { resolveDispute, isOverdue, disputeErrorMessage } from '../music/disputes.js';
+import { resolveReport } from '../reports/reports.js';
 import { CATEGORIES, formatWhen, formatWhenRange, extensionMessage } from '../events/rules.js';
 import { MAX_CLIP_SECONDS } from '../rules/clip.js';
 import { friendlyAuthError } from '../auth/errors.js';
@@ -271,106 +269,108 @@ function extensionCard(request, onDone) {
   return card;
 }
 
-/** Admins only: the most liked live songs, with likes and plays. */
-async function mostLikedSection() {
-  let songs;
-  try {
-    songs = await mostLiked(20);
-  } catch (error) {
-    return el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) });
-  }
-  return el('section', { class: 'section' }, [
-    el('h2', { class: 'section__title', text: 'Most liked songs' }),
-    songs.length === 0
-      ? el('p', { class: 'event-row__meta', text: 'No likes yet.' })
-      : el('ol', { class: 'event-list' }, songs.map((song) => el('li', { class: 'event-row' }, [
-        linkTo(`#/track/${song.track_id}`, song.title),
-        el('span', { class: 'event-row__meta', text: `${song.artist_name || 'An artist'} · ${likesLabel(song.likes)} · ${playsLabel(song.plays)}` }),
-      ]))),
-  ]);
+/** The card for one waiting item, by its kind. */
+function cardFor(entry, queue, onDone) {
+  if (entry.kind === 'dispute') return disputeCard(queue.disputes[entry.index], onDone);
+  if (entry.kind === 'report') return reportCard(queue.reports[entry.index], onDone);
+  if (entry.kind === 'time') return extensionCard(queue.extensions[entry.index], onDone);
+  if (entry.kind === 'event') return reviewCard(eventAsItem(queue.events[entry.index]), onDone);
+  return reviewCard(trackAsItem(queue.tracks[entry.index]), onDone);
 }
 
+/**
+ * The Review inbox. On a laptop: the waiting items in a list on the left, the
+ * open one on the right; after a decision the next one opens. On a phone: the
+ * cards one under the other. Filters by kind on top.
+ */
 export async function renderReview({ session }) {
   const { profile, admin } = await loadViewer(session);
-  const back = linkTo('#/', 'Back to Discover');
+  const back = linkTo('#/admin', 'Back to Admin overview');
   back.className = 'text-link';
-  const head = [topBar({ profile, session, admin }), back, el('h1', { class: 'title', text: 'Review queue' })];
+  const title = el('h1', { class: 'title', text: 'Review inbox' });
+  const head = [topBar({ profile, session, admin }), back];
 
-  if (!admin) return [...head, el('p', { class: 'notice', text: 'This page is for admins only.' })];
+  if (!admin) return [...head, title, el('p', { class: 'notice', text: 'This page is for admins only.' })];
 
-  const count = el('p', { class: 'lead', role: 'status' });
-  const body = el('div', { class: 'stack' });
-  let waiting = 0;
-  const update = () => {
-    count.textContent = waiting === 0 ? 'Nothing is waiting for review.' : `${waiting} ${waiting === 1 ? 'item is' : 'items are'} waiting.`;
-  };
+  const count = el('p', { class: 'lead inbox__count', role: 'status' });
+  const tabs = el('div', { class: 'inbox__tabs', role: 'group', 'aria-label': 'Show' });
+  const list = el('ul', { class: 'inbox__list', 'aria-label': 'Waiting' });
+  const cards = el('ul', { class: 'event-list inbox__cards' });
+  const empty = el('p', { class: 'notice inbox__empty', text: 'Nothing is waiting for review.' });
+  const inbox = el('div', { class: 'inbox' }, [list, cards]);
+  let rows = [];
+  let filter = 'all';
+  let current = null;
+
+  const visible = () => rows.filter((row) => filter === 'all' || row.entry.kind === filter);
+  function show() {
+    const shown = visible();
+    for (const row of rows) {
+      const on = shown.includes(row);
+      row.item.hidden = !on;
+      row.card.classList.toggle('is-filtered', !on);
+    }
+    if (!shown.includes(current)) current = shown[0] ?? null;
+    for (const row of rows) {
+      const isCurrent = row === current;
+      row.card.classList.toggle('is-current', isCurrent);
+      row.button.setAttribute('aria-current', isCurrent ? 'true' : 'false');
+    }
+    count.textContent = rows.length === 0 ? 'Nothing is waiting for review.' : `${rows.length} waiting · most urgent first`;
+    empty.hidden = rows.length > 0;
+    inbox.hidden = rows.length === 0;
+    tabs.replaceChildren(...[{ id: 'all', name: 'All' }, ...KINDS].map((kind) => {
+      const n = kind.id === 'all' ? rows.length : rows.filter((row) => row.entry.kind === kind.id).length;
+      if (kind.id !== 'all' && n === 0) return null;
+      const button = el('button', { type: 'button', class: 'pill', 'aria-pressed': String(filter === kind.id), text: `${kind.name} ${n}` });
+      button.addEventListener('click', () => { filter = kind.id; show(); });
+      return button;
+    }).filter(Boolean));
+  }
 
   /**
-   * Read what is waiting from the database and draw it. Run again after a
-   * dispute is actioned, so the dispute and everything about that track leave
-   * the screen at once (a track taken down while it was still in review also
-   * had a card under Music).
+   * Read what is waiting and draw it. Run again after a dispute or report is
+   * actioned, so everything about that item leaves the screen at once.
    */
   async function fill() {
-    const events = await listReviewQueue();
-    // Before the Sprint 8 database scripts are run these tables are not there yet.
-    const tracks = await listTrackQueue().catch(() => []);
-    const disputes = await listOpenDisputes().catch(() => []);
-    const reports = await listOpenReports().catch(() => []);
-    const extensions = await listEndRequests().catch(() => []);
-    waiting = events.length + tracks.length + disputes.length + reports.length + extensions.length;
-    update();
-
-    const parts = [];
-    // A section is its heading and its list; the heading goes when the last card does.
-    const section = async (title, items, makeCard) => {
-      if (items.length === 0) return;
-      const heading = el('h2', { class: 'section__title', text: title });
-      const list = el('ul', { class: 'event-list' });
-      let left = items.length;
+    const queue = await loadQueue();
+    const entries = inboxEntries(queue);
+    rows = await Promise.all(entries.map(async (entry) => {
+      const row = { entry };
       const done = () => {
-        waiting = Math.max(0, waiting - 1);
-        update();
-        left -= 1;
-        if (left <= 0) {
-          heading.remove();
-          list.remove();
-        }
+        const order = visible();
+        const next = order[order.indexOf(row) + 1] ?? order[order.indexOf(row) - 1] ?? null;
+        rows = rows.filter((other) => other !== row);
+        row.item.remove();
+        row.card.remove();
+        if (current === row) current = next;
+        show();
+        if (entry.kind === 'dispute' || entry.kind === 'report') fill().catch(() => {});
       };
-      const cards = await Promise.all(items.map((item) => makeCard(item, done)));
-      list.append(...cards);
-      parts.push(heading, list);
-    };
-    // Disputes come first: each has a time by which the artist was promised an answer.
-    await section('Disputes', disputes, (dispute, done) => disputeCard(dispute, () => {
-      done();
-      // The database is now the truth: draw the queue again without this dispute.
-      fill().catch(() => {});
+      row.card = await cardFor(entry, queue, done);
+      row.button = el('button', { type: 'button', class: `inbox__item inbox__item--${entry.kind}${entry.urgent ? ' inbox__item--urgent' : ''}` }, [
+        el('span', { class: 'inbox__label', text: entry.label }),
+        el('span', { class: 'inbox__title', text: entry.title }),
+        el('span', { class: 'inbox__sub', text: entry.sub }),
+      ]);
+      row.button.addEventListener('click', () => {
+        current = row;
+        show();
+        if (!window.matchMedia('(min-width: 1024px)').matches) row.card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      row.item = el('li', {}, [row.button]);
+      return row;
     }));
-    // A reported item may also be waiting below, so draw the queue again once it is actioned.
-    await section('Reports', reports, (report, done) => reportCard(report, () => {
-      done();
-      fill().catch(() => {});
-    }));
-    // Hosts asking for more time: the event may be on soon, so these come before new posts.
-    await section('End time requests', extensions, (request, done) => extensionCard(request, done));
-    await section('Events', events, (event, done) => reviewCard(eventAsItem(event), done));
-    await section('Music', tracks, (track, done) => reviewCard(trackAsItem(track), done));
-    body.replaceChildren(...parts);
+    if (current) current = rows.find((row) => row.entry.key === current.entry.key) ?? null;
+    list.replaceChildren(...rows.map((row) => row.item));
+    cards.replaceChildren(...rows.map((row) => row.card));
+    show();
   }
 
   try {
     await fill();
   } catch (error) {
-    return [...head, el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) })];
+    return [...head, title, el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) })];
   }
-  // On a laptop: the queue on the left; most liked and the to-do list in a column on the right.
-  const [liked, todo] = await Promise.all([mostLikedSection(), adminTodo(session.user.id)]);
-  return [
-    ...head,
-    el('div', { class: 'review-layout' }, [
-      el('div', { class: 'review-layout__main' }, [count, body]),
-      el('aside', { class: 'review-layout__side', 'aria-label': 'Admin notes' }, [liked, todo]),
-    ]),
-  ];
+  return [...head, el('div', { class: 'inbox__head' }, [el('div', {}, [title, count]), tabs]), empty, inbox];
 }
