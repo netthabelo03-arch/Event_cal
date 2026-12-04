@@ -97,13 +97,68 @@ export function showLabel(event, artistName) {
   return event.hosting ? `${artistName} hosts` : `See ${artistName} live`;
 }
 
-/** "Next event: Mon 14 Dec · Amapiano Sundays · Get tickets" — one line, opening the event at its tickets. */
-export function nextEventLine(event) {
-  return ticketsLink(event, 'next-event', `Next event: ${event.title}, ${formatWhen(event.starts_at)}. Get tickets`, [
-    el('span', { class: 'live-banner__dot', 'aria-hidden': 'true' }),
-    el('span', { class: 'next-event__text', text: `Next event: ${formatWhen(event.starts_at).split(' · ')[0]} · ${event.title}` }),
-    el('span', { class: 'next-event__cta', text: 'Get tickets ›' }),
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+function dayAndMonth(iso) {
+  const when = new Date(iso);
+  const day = new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', day: 'numeric' }).format(when);
+  const month = MONTHS[Number(new Intl.DateTimeFormat('en-ZA', { timeZone: 'Africa/Johannesburg', month: 'numeric' }).format(when)) - 1];
+  return { day, month };
+}
+
+/**
+ * "Next event: Mon 14 Dec · Amapiano Sundays": one line under the artist's
+ * info. With one coming event it opens that event at its tickets. With more,
+ * it opens a list of all of them (the ones the artist hosts and the ones they
+ * accepted an invite to play at); each opens its own event at its tickets.
+ * @param {object[]} shows the artist's coming events, soonest first (artistShows)
+ * @param {string} artistName
+ */
+export function nextEventLine(shows, artistName = 'the artist') {
+  const [first] = shows;
+  const text = el('span', { class: 'next-event__text', text: `Next event: ${formatWhen(first.starts_at).split(' · ')[0]} · ${first.title}` });
+  const dot = el('span', { class: 'live-banner__dot', 'aria-hidden': 'true' });
+  if (shows.length === 1) {
+    return ticketsLink(first, 'next-event', `Next event: ${first.title}, ${formatWhen(first.starts_at)}. Get tickets`, [
+      dot, text, el('span', { class: 'next-event__cta', text: 'Get tickets ›' }),
+    ]);
+  }
+  const panelId = `artist-events-${Math.random().toString(36).slice(2, 8)}`;
+  const button = el('button', { type: 'button', class: 'next-event', 'aria-expanded': 'false', 'aria-controls': panelId, 'aria-label': `${artistName}'s ${shows.length} coming events` }, [
+    dot, text, el('span', { class: 'next-event__cta', text: `All ${shows.length} events ›` }),
   ]);
+  const panel = el('div', { class: 'artist-events', id: panelId, role: 'region', 'aria-label': `${artistName}'s coming events` }, [
+    el('p', { class: 'artist-events__head', text: `${shows.length} coming events` }),
+    el('ul', { class: 'artist-events__list' }, shows.map((event) => {
+      const { day, month } = dayAndMonth(event.starts_at);
+      return el('li', {}, [ticketsLink(event, 'artist-events__row', `${event.title}, ${formatWhen(event.starts_at)}, ${event.venue}. Get tickets`, [
+        el('span', { class: 'artist-events__date', 'aria-hidden': 'true' }, [el('span', { class: 'artist-events__month', text: month }), el('span', { class: 'artist-events__day', text: day })]),
+        el('span', { class: 'artist-events__text' }, [
+          el('span', { class: 'artist-events__label', text: event.hosting ? `${artistName} hosts` : `${artistName} plays` }),
+          el('span', { class: 'artist-events__title', text: event.title }),
+          el('span', { class: 'artist-events__meta', text: `${formatWhen(event.starts_at)} · ${event.venue}` }),
+        ]),
+        el('span', { class: 'artist-events__go', 'aria-hidden': 'true', text: '›' }),
+      ])]);
+    })),
+  ]);
+  panel.hidden = true;
+  const wrap = el('div', { class: 'next-events' }, [button, panel]);
+  const setOpen = (open) => {
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+  };
+  button.addEventListener('click', () => setOpen(panel.hidden));
+  wrap.addEventListener('keydown', (keyEvent) => {
+    if (keyEvent.key === 'Escape' && !panel.hidden) {
+      setOpen(false);
+      button.focus();
+    }
+  });
+  document.addEventListener('click', (click) => {
+    if (!panel.hidden && !wrap.contains(click.target)) setOpen(false);
+  });
+  return wrap;
 }
 
 /** A link that opens the event straight at its ticket box. */
