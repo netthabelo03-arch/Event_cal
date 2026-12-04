@@ -2365,11 +2365,7 @@ img.is-whole, video.is-whole { object-fit: contain; }
 .about-box__buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .about-box__buttons .button--small { width: auto; padding: 0 16px; }
 .about-box__buttons .button--quiet { border: 1px solid var(--color-line-strong); }
-/* plusespot's own numbers for the artist, with their About. */
-.about-artist__stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.about-artist__stats:empty { display: none; }
-.about-artist__stat { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--color-surface); border: 1px solid var(--color-line); }
-.about-artist__value { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
-.about-artist__label { font-size: 12px; color: var(--color-text-muted); }
+/* plusespot's own numbers for the artist, written as a sentence under their About. */
+.about-artist__numbers { margin: 0; max-width: 68ch; color: var(--color-text-soft); }
+.about-artist__numbers:empty { display: none; }
 .text-link.about-artist__remove { align-self: flex-start; background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--color-danger, #b91c1c); cursor: pointer; }
-@media (min-width: 720px) { .about-artist__stats { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 860px; } }

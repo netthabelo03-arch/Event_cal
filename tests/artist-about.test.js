@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { draftAbout, checkArtistAbout, ABOUT_MAX, aboutStats } from '../src/music/about.js';
+import { draftAbout, checkArtistAbout, ABOUT_MAX, aboutStats, aboutSentence } from '../src/music/about.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -55,4 +55,12 @@ test('the numbers beside the About are plusespot\'s own public counts; likes and
   const page = read('../src/screens/detail.js');
   assert.doesNotMatch(page.slice(page.indexOf('const numbers = {'), page.indexOf('const words = el(')), /like/i);
   assert.match(page, /if \(!sure\) \{ sure = true;/, 'an Admin presses twice to remove an About');
+});
+
+test('the numbers are written out as a sentence', () => {
+  assert.equal(aboutSentence('Tich', { songs: 3, plays: 2431, followers: 12, listeners: 1250, events: 2 }),
+    'Tich has 1,250 monthly listeners and 2,431 plays on plusespot, with 3 songs, 12 followers and 2 coming events.');
+  assert.equal(aboutSentence('New Voice', { songs: 1, plays: 8, followers: null, listeners: null, events: 0 }), 'New Voice has 8 plays on plusespot, with 1 song.');
+  assert.equal(aboutSentence('', {}), '');
+  assert.match(read('../src/screens/detail.js'), /statsNode\.textContent = aboutSentence\(name, numbers\);/);
 });

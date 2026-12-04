@@ -29,7 +29,7 @@ import { askToSignIn } from '../gate.js';
 import { nowPlayingPage, playNow } from '../music/nowplaying.js';
 import { followerCount, artistShows, eventLineup, eventGuestNames } from '../music/social.js';
 import { followButton, followersLabel, nextEventLine } from '../music/socialui.js';
-import { artistAbout, aboutStats, adminClearAbout } from '../music/about.js';
+import { artistAbout, aboutSentence, adminClearAbout } from '../music/about.js';
 import { takeGoToTickets } from '../gotickets.js';
 import { artistBadges, tickBadge, listenersLabel, GOLD_LISTENERS } from '../music/ticks.js';
 import { reportPanel } from '../reports/panel.js';
@@ -576,11 +576,9 @@ async function realArtist(artistId, viewerId, admin = false) {
   ]);
   // About (048), under their songs: plusespot's own numbers for this artist, then the artist's approved words.
   const numbers = { songs: tracks.length, plays: tracks.reduce((sum, track) => sum + Number(track.play_count || 0), 0), followers: null, listeners: null, events: shows.length };
-  const statsNode = el('div', { class: 'about-artist__stats' });
-  const drawStats = () => statsNode.replaceChildren(...aboutStats(numbers).map((row) => el('div', { class: 'about-artist__stat' }, [
-    el('span', { class: 'about-artist__value', text: row.value }),
-    el('span', { class: 'about-artist__label', text: row.label }),
-  ])));
+  // Written out as a sentence, not as tiles (asked for 5 Dec).
+  const statsNode = el('p', { class: 'detail__text about-artist__numbers' });
+  const drawStats = () => { statsNode.textContent = aboutSentence(name, numbers); };
   drawStats();
   followerCount(artistId).then((count) => { numbers.followers = count; drawStats(); }).catch(() => {});
   // Monthly listeners only once everyone may see them (from 1,000; the artist always).
@@ -588,8 +586,8 @@ async function realArtist(artistId, viewerId, admin = false) {
   const words = el('div', { class: 'stack' });
   const aboutSection = el('section', { class: 'about-artist', 'aria-label': `About ${name}` }, [
     el('h2', { class: 'section__title', text: 'About' }),
-    statsNode,
     words,
+    statsNode,
   ]);
   artistAbout(artistId).then((text) => {
     if (!text) return;
@@ -603,11 +601,13 @@ async function realArtist(artistId, viewerId, admin = false) {
         try {
           await adminClearAbout(artistId);
           words.replaceChildren(el('p', { class: 'event-row__meta', text: 'About removed.' }));
+          remove.remove();
         } catch (error) {
           remove.textContent = friendlyAuthError(error);
         }
       });
-      words.append(remove);
+      // Last, under the numbers.
+      aboutSection.append(remove);
     }
   }).catch(() => {});
   return [

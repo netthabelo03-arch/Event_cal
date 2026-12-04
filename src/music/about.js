@@ -83,3 +83,20 @@ export async function adminClearAbout(artistId) {
   const { error } = await client.rpc('admin_clear_about', { p_artist_id: artistId });
   if (error) throw error;
 }
+
+/**
+ * The same numbers as one written sentence, for the About:
+ * "Tich has 1,250 monthly listeners and 3,074 plays on plusespot, with 2 songs,
+ * 12 followers and 2 coming events." Pure, for tests.
+ */
+export function aboutSentence(name, numbers) {
+  const who = String(name ?? '').trim() || 'This artist';
+  const parts = aboutStats(numbers).map((row) => `${row.value} ${row.label.toLowerCase()}`);
+  if (parts.length === 0) return '';
+  const join = (list) => (list.length <= 1 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
+  // The listening numbers first, then what the artist has posted and who follows.
+  const heard = parts.filter((part) => /monthly listener|play/.test(part));
+  const rest = parts.filter((part) => !heard.includes(part));
+  if (heard.length === 0) return `${who} has ${join(rest)} on plusespot.`;
+  return `${who} has ${join(heard)} on plusespot${rest.length ? `, with ${join(rest)}` : ''}.`;
+}
