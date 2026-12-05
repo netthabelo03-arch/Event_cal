@@ -32,7 +32,7 @@ export async function renderPayouts({ session }) {
   try {
     banks = (await payoutBanks()).banks ?? [];
   } catch (error) {
-    return [...head, intro, ...(now ? [now] : []), el('p', { class: 'message message--error', role: 'alert', text: moneyErrorMessage(error?.code ?? 'banks_failed') })];
+    return [...head, intro, ...(now ? [now] : []), el('p', { class: 'message message--error', role: 'alert', text: moneyErrorMessage(error?.code || 'banks_failed') })];
   }
 
   const bank = el('select', { id: 'bank', class: 'input' }, [
