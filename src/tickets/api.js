@@ -36,6 +36,8 @@ export async function checkout(body) {
     }
     throw { code };
   }
+  // An empty answer is a failure too: the caller shows its general message instead of stopping dead.
+  if (!data || typeof data !== 'object') throw { code: '' };
   return data;
 }
 
