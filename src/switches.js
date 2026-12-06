@@ -39,7 +39,7 @@ export function shownSides(sides, on = NOW) {
   return sides.filter((side) => (side.side ?? side.id) !== 'music' || on.music);
 }
 
-const MUSIC_WORDS = /music|artist|song|track|sound|listen|hear |press play|stream|playlist|get booked/i;
+const MUSIC_WORDS = /music|artist|song|\btracks?\b|sound|listen|hear it|press play|play it|stream|playlist|get heard/i;
 
 /** Discover's headlines without the ones about a part that is off. */
 export function shownHeadlines(lines, on = NOW) {

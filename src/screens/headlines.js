@@ -53,19 +53,19 @@ export const HEADLINES = [
   'A nudge before the doors open',
   'Save the date in one tap',
   'Your events, on time',
-  // Music
-  'Hear it before you go',
-  'New music, every day',
-  'Discover local artists',
-  'Press play on something new',
-  'The sound of right now',
-  'From the stream to the stage',
-  'Follow artists you love',
+  // More to go to (these replaced the lines about music and the feed, 6 Dec)
+  'See the clip before you go',
+  'New events, every week',
+  'Discover local events',
+  'Tap in to something new',
+  'The city, right now',
+  'From the couch to the crowd',
+  'Follow hosts you love',
   'Every event, one place',
-  'Listen, then see them live',
-  'Fresh tracks from home',
-  'Music from your city',
-  'Watch the feed',
+  'Like it, then be there',
+  'Fresh plans, close to home',
+  'Events from your city',
+  'Install plusespot in one tap',
   // For hosts
   'Hosting? Sell out your show.',
   'Put your event on the map',
@@ -77,13 +77,13 @@ export const HEADLINES = [
   'Your event, in front of the right people',
   'From first ticket to full house',
   'List your event in minutes',
-  // For artists
-  'Artists: share your sound',
-  'Post your music here',
-  'Get heard. Get booked.',
-  'Grow your listeners',
-  'Your music, their playlists',
-  'Play it for the people',
+  // For sellers
+  'Sellers: book your stall',
+  'Sell at the next market',
+  'Apply for a stall in a tap',
+  'Grow your customers',
+  'Your stall, their crowd',
+  'Set up where the people are',
 ];
 
 /** Each line stays this long. */

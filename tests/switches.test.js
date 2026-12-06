@@ -44,11 +44,14 @@ test('off: Discover has one side and no headline about music or the feed', () =>
   const sides = [{ id: 'events' }, { id: 'music' }];
   assert.deepEqual(shownSides(sides, OFF).map((side) => side.id), ['events']);
   assert.deepEqual(shownSides([{ side: 'events' }, { side: 'music' }], OFF).map((side) => side.side), ['events']);
-  const lines = shownHeadlines(HEADLINES, OFF);
-  assert.equal(lines[0], 'Find your next event');
-  for (const gone of ['Watch the feed', 'Discover local artists', 'Post your music here', 'Hear it before you go', 'Fresh tracks from home', 'Get heard. Get booked.']) assert.ok(!lines.includes(gone), gone);
-  for (const kept of ['Every event, one place', 'Sell tickets today', "We'll remind you", 'Follow your team']) assert.ok(lines.includes(kept), kept);
-  assert.equal(shownHeadlines(HEADLINES, ON).length, HEADLINES.length);
+  // A line about a part that is off is never shown.
+  const mixed = ['Find your next event', 'Watch the feed', 'Discover local artists', 'Post your music here', 'Hear it before you go', 'Fresh tracks from home', 'Get heard. Get booked.', "Don't hear about it on Monday", 'Sell tickets today'];
+  assert.deepEqual(shownHeadlines(mixed, OFF), ['Find your next event', "Don't hear about it on Monday", 'Sell tickets today']);
+  assert.deepEqual(shownHeadlines(mixed, ON), mixed);
+  // The 70 lines no longer mention music or the feed (replaced 6 Dec), so all 70 show.
+  assert.equal(HEADLINES.length, 70);
+  assert.deepEqual(shownHeadlines(HEADLINES, OFF), HEADLINES);
+  for (const line of ['Discover local events', 'Follow hosts you love', 'Sellers: book your stall', 'Install plusespot in one tap']) assert.ok(HEADLINES.includes(line), line);
 });
 
 test('the screens ask the switches, and the to-do list says how to switch back on', () => {
