@@ -12,8 +12,8 @@ Everything here must be done, or decided, before real users are invited. Tick ea
 | 4 | Decide the refund policy and how Hosts are paid out; build payouts and refunds | Built in Sprint 10 (Host picks the refund window; Paystack split pays Hosts; buyer pays the booking fee). Test with `docs/sprint-10-test-cases.md` | You, then Claude | ☑ |
 | 4a | Decide who covers refunds when a Host has already been paid: Paystack takes refunds from plusespot's balance, not the Host's | A cancelled event after payout means plusespot pays buyers back out of its own money | You | ☐ |
 | 4b | Update the Terms with the refund rules, the 5% commission and the booking fee | Buyers and Hosts must be told | Claude (done 2 Dec: also free songs, line-ups, follows and likes, device storage) | ☑ |
-| 5 | Confirm the boost prices (now R50, R120, R250) | They are placeholders | You | ☐ |
-| 5a | Tell Hosts that sales stop at 90% of the tickets they offer | They may want to offer more tickets to sell the number they need | You | ☐ |
+| 5 | Confirm the boost prices (now R50, R120, R250) | They are placeholders | You | ☑ (confirmed 6 Dec) |
+| 5a | Tickets sell until the last one; the shown "% sold" stops at 90, then "Sold out" (owner's decision, 6 Dec; script 052) | Replaces "sales stop at 90%" | Claude | ☐ |
 | 6 | Make one real R5 purchase and one boost end to end, then refund them | Proves the live keys and the webhook | You | ☐ |
 
 ## Must do: reminders
@@ -38,7 +38,7 @@ Everything here must be done, or decided, before real users are invited. Tick ea
 | # | Item | Owner | Done |
 |---|------|-------|------|
 | 14 | Run every case in `docs/sprint-4-test-cases.md` to `docs/sprint-9-test-cases.md` on a real phone (Android and iPhone) | You | ☐ |
-| 15 | Close every defect in `docs/defect-log.md` (open now: D-006; to retest: D-007, D-008) | You, Claude | ☐ |
+| 15 | Close every defect in `docs/defect-log.md` (open now: D-006; to retest: D-007, D-008) | You, Claude | ☑ (6 Dec: all ten closed) |
 | 16 | Test door scanning with a real camera at a real door, on weak signal | You | ☐ |
 
 ## Must do: accounts and safety
@@ -47,7 +47,7 @@ Everything here must be done, or decided, before real users are invited. Tick ea
 |---|------|-----|-------|------|
 | 17 | Decide who the admins are and add them to the `admins` table | They approve content and answer disputes within 24 hours | You | ☐ |
 | 18 | Agree who watches the Review queue each day (reports, disputes, new content) | A dispute promises an answer within 24 hours | You | ☐ |
-| 19 | Switch on leaked-password protection and review sign-up limits in Supabase, Authentication | Protects accounts | You | ☐ |
+| 19 | Switch on leaked-password protection and review sign-up limits in Supabase, Authentication | Protects accounts | You | ☑ (6 Dec: leaked-password protection on; sign-up limit left at 30 per 5 minutes per address) |
 | 20 | Replace or remove the sample events and sample music on Discover once there are enough real ones | They are placeholders | Claude | ☐ |
 
 ## Should do
@@ -59,6 +59,6 @@ Everything here must be done, or decided, before real users are invited. Tick ea
 | 23 | Trending grid ranked by views and tickets sold (backlog B-001) | Claude | ☑ Sprint 11 |
 | 24 | Let Hosts edit a rejected event and send it back, as Artists can | Claude | ☑ Sprint 11 |
 | 25 | Tell the Artist by notification when a dispute is answered | Claude | ☑ Sprint 11 |
-| 26 | Update the demo deck: new name, logo and the features added since | Claude | ☐ |
+| 26 | Update the demo deck: new name, logo and the features added since | Claude | ☑ (6 Dec) |
 | 27 | Feed text and highlights take the colours of the clip behind them | Claude | ☑ Sprint 11 |
 | 28 | Run `docs/sprint-11-test-cases.md` on real phones | You | ☐ |
