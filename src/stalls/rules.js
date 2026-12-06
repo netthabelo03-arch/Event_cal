@@ -99,7 +99,8 @@ export function payByWords(iso) {
   const date = new Date(iso);
   const day = new Intl.DateTimeFormat('en-ZA', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Africa/Johannesburg' }).format(date);
   const time = new Intl.DateTimeFormat('en-ZA', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Johannesburg' }).format(date);
-  return `${day.replace(',', '')}, ${time}`;
+  // "Tue 08 Dec" reads better as "Tue 8 Dec".
+  return `${day.replace(',', '').replace(/\b0(\d)\b/, '$1')}, ${time}`;
 }
 
 /**

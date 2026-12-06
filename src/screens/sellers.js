@@ -99,9 +99,9 @@ export async function renderSellers({ session, id }) {
 
     const sums = hostTotals(applications);
     totals.replaceChildren(...(offer ? [
-      [`${sums.taken} of ${offer.quantity}`, 'stalls taken'],
+      [`${offer.taken} of ${offer.quantity}`, 'stalls taken'],
       [String(sums.toAnswer), 'to answer'],
-      [formatRand(sums.paidCents), 'paid so far'],
+      [sums.paidCents === 0 ? 'R0' : formatRand(sums.paidCents), 'paid so far'],
     ] : []).map(([number, words]) => el('div', { class: 'seller-total' }, [el('span', { class: 'seller-total__number', text: number }), el('span', { class: 'seller-total__words', text: words })])));
 
     const group = (title, states, empty) => {
