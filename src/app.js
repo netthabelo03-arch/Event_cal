@@ -86,6 +86,13 @@ function loadingScreen() {
   return [brand(), el('p', { class: 'lead', role: 'status', text: 'Loading…' })];
 }
 
+/** The page frame a screen uses: narrow, wide, full, or beside the moving panel. */
+function frameFor(screen) {
+  document.body.classList.toggle('with-showcase', SHOWCASE_SCREENS.includes(screen));
+  document.body.classList.toggle('wide', WIDE_SCREENS.includes(screen));
+  document.body.classList.toggle('full', FULL_SCREENS.includes(screen));
+}
+
 async function show() {
   // A song whose video makes its sound must not stop when its page goes away.
   reclaim();
@@ -108,9 +115,7 @@ async function show() {
     return;
   }
 
-  document.body.classList.toggle('with-showcase', SHOWCASE_SCREENS.includes(route.screen));
-  document.body.classList.toggle('wide', WIDE_SCREENS.includes(route.screen));
-  document.body.classList.toggle('full', FULL_SCREENS.includes(route.screen));
+  frameFor(route.screen);
   updateTabBar(route);
   updatePlayerBar(route);
 
@@ -150,6 +155,8 @@ async function show() {
   root.focus({ preventScroll: true });
   window.scrollTo(0, 0);
   warmUp();
+  // The first screen is in place, with its own side menu: see start().
+  document.body.classList.remove('starting');
 }
 
 /**
@@ -175,6 +182,13 @@ function arriveFromPayment() {
 
 async function start() {
   arriveFromPayment();
+  // The frame of the screen asked for, before "Loading…" is drawn, so the page
+  // does not jump sideways when the screen arrives (performance review, Dec 2026).
+  const first = parseRoute(window.location.hash).screen;
+  frameFor(first);
+  // On laptops these screens have the menu down the left side: keep its room
+  // while "Loading…" shows, until the first screen is in place.
+  document.body.classList.toggle('starting', WIDE_SCREENS.includes(first) || FULL_SCREENS.includes(first));
   root.replaceChildren(...loadingScreen());
   try {
     session = await currentSession();

@@ -999,6 +999,8 @@ body.full .app { max-width: none; padding: 0; gap: 0; }
   .side-menu__item--danger, .side-menu__item--danger:hover { margin-top: 8px; color: var(--color-danger); }
   /* The page moves over to make room; the dropdown button is not needed. */
   body:has(.side-menu) { padding-left: 232px; }
+  /* The same room while the first screen loads, so the page does not jump when the menu arrives. */
+  body.starting { padding-left: 232px; }
   .topbar .user-menu { display: none; }
 }
 

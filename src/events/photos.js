@@ -7,6 +7,7 @@ import { cropOf } from '../media/croprules.js';
 import { getClient } from '../auth/client.js';
 import { el } from '../dom.js';
 import { frameClip } from '../media/frame.js';
+import { KEEP_SECONDS } from '../media/keep.js';
 
 export const MAX_PHOTOS = 4;
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -64,7 +65,7 @@ export async function uploadPhotos(userId, files, onEach = () => {}) {
     const body = await shrinkPhoto(file);
     const type = body.type && PHOTO_TYPES.includes(body.type) ? body.type : 'image/jpeg';
     const path = `${userId}/${crypto.randomUUID()}.${type === 'image/png' ? 'png' : type === 'image/webp' ? 'webp' : 'jpg'}`;
-    const { error } = await client.storage.from(BUCKET).upload(path, body, { contentType: type, upsert: false });
+    const { error } = await client.storage.from(BUCKET).upload(path, body, { contentType: type, upsert: false, cacheControl: KEEP_SECONDS });
     if (error) throw error;
     paths.push(path);
     onEach(index + 1, files.length);
