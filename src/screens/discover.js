@@ -82,7 +82,6 @@ function eventsSide(liveEvents, { profile, session, eventsFailed }) {
 
   // Promoted events take turns in one big tile at the top (events/featured.js).
   const featured = featuredStrip(featuredEvents(liveEvents), { categoryName, onTickets: goToTickets });
-  const featuredIds = new Set(featured ? featuredEvents(liveEvents).map((event) => event.id) : []);
 
   function tile(event, big) {
     const made = mosaicTile(event, { big, categoryName: categoryName(event.category), onTickets: goToTickets });
@@ -109,8 +108,8 @@ function eventsSide(liveEvents, { profile, session, eventsFailed }) {
       later.hidden = true;
       return;
     }
-    // A featured event is not shown a second time below, unless a category was asked for.
-    const wanted = liveEvents.filter((event) => (category ? event.category === category : !featuredIds.has(event.id)));
+    // Promoted events show in Featured and also here, in their place by date (asked for 6 Dec).
+    const wanted = liveEvents.filter((event) => !category || event.category === category);
     const on = eventsOn(wanted, tab);
     onGrid.replaceChildren(...on.slice(0, MOST_ON).map((event, index) => tile(event, index === 0)));
     onGrid.classList.toggle('mz-grid--few', on.length <= 3);

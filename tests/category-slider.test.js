@@ -9,8 +9,7 @@ test('Discover (4 Dec): Browse by category is a row of cards with counts; a chos
   assert.match(page, /\.map\(\(item\) => categoryCard\(item, item\.count\)\);/);
   assert.doesNotMatch(page, /scrollIntoView\(/, 'choosing a category does not scroll the page');
   assert.match(page, /category = category === card\.dataset\.category \? null : card\.dataset\.category; draw\(\);/, 'pressing the card again shows every category');
-  // 5 Dec: with no category chosen, the featured events are left to the Featured strip.
-  assert.match(page, /const wanted = liveEvents\.filter\(\(event\) => \(category \? event\.category === category : !featuredIds\.has\(event\.id\)\)\);/);
+  assert.match(page, /const wanted = liveEvents\.filter\(\(event\) => !category \|\| event\.category === category\);/);
 });
 
 test('Search: the category pills are one row that slides left, not several lines', () => {
