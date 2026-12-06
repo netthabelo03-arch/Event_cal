@@ -32,12 +32,13 @@ test('whose turn it is to go first moves on by one each visit', () => {
   assert.deepEqual(featuredOrder([], 3), []);
 });
 
-test('the strip: 5 seconds each, paused when touched, one event does not move, not repeated below', () => {
+test('the strip: 5 seconds each, paused when touched, one event does not move, and promoted events also show in What\'s on', () => {
   assert.match(source, /export const FEATURED_SECONDS = 5;/);
   assert.match(source, /const list = featuredOrder\(events, events\.length > 1 \? nextStart\(\) : 0\);/);
   assert.match(source, /stage\.addEventListener\('pointerenter', pause\);/);
   assert.match(source, /if \(!many \|\| calm \|\| paused\) return;/);
   const discover = read('../src/screens/discover.js');
-  assert.match(discover, /category \? event\.category === category : !featuredIds\.has\(event\.id\)/);
+  // 6 Dec: promoted events also show in What's on.
+  assert.doesNotMatch(discover, /featuredIds/);
   assert.match(read('../src/app.css'), /\.ft\.is-running \.ft__bar\.is-on \.ft__fill \{ animation: ft-fill 5s linear both; \}/);
 });
