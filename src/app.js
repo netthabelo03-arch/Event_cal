@@ -37,6 +37,8 @@ const SCREENS = {
   tickets: () => import('./screens/tickets.js').then((m) => m.renderTickets),
   order: () => import('./screens/order.js').then((m) => m.renderOrder),
   scan: () => import('./screens/scan.js').then((m) => m.renderScan),
+  stalls: () => import('./screens/stalls.js').then((m) => m.renderStalls),
+  sellers: () => import('./screens/sellers.js').then((m) => m.renderSellers),
   door: () => import('./screens/door.js').then((m) => m.renderDoor),
   play: () => import('./screens/playinvite.js').then((m) => m.renderPlayInvite),
   'my-music': () => import('./screens/mymusic.js').then((m) => m.renderMyMusic),

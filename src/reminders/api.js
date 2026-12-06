@@ -1,9 +1,10 @@
 // Reminders and phone notification sign-ups, in one place.
 // Each function throws on failure; screens show friendlyAuthError(error).
 
+import { ticketsOnly } from '../events/api.js';
 import { getClient } from '../auth/client.js';
 
-const EVENT_COLUMNS = 'id, title, starts_at, ends_at, venue, city, host_name, status, clip_path, photo_paths, teams, ticket_types(quantity, sold, price_cents)';
+const EVENT_COLUMNS = 'id, title, starts_at, ends_at, venue, city, host_name, status, clip_path, photo_paths, teams, ticket_types(quantity, sold, price_cents, kind)';
 
 /** @returns {Promise<boolean>} whether this person has a reminder for this event */
 export async function hasReminder(userId, eventId) {
@@ -47,7 +48,7 @@ export async function listMyReminders(userId) {
     .eq('user_id', userId);
   if (error) throw error;
   return data
-    .map((row) => ({ ...row.events, emailSent: row.email_sent_at !== null, pushSent: row.push_sent_at !== null }))
+    .map((row) => ({ ...ticketsOnly(row.events), emailSent: row.email_sent_at !== null, pushSent: row.push_sent_at !== null }))
     .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
 }
 

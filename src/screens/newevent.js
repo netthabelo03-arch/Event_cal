@@ -12,6 +12,8 @@ import { MAX_PHOTOS, checkPhoto, uploadPhotos } from '../events/photos.js';
 import { openCropper, cutPhoto } from '../media/cropper.js';
 import { addTicketTypes, listTicketTypes } from '../tickets/api.js';
 import { ticketEditor } from '../tickets/editor.js';
+import { stallFields } from '../stalls/hostfields.js';
+import { saveEventStalls } from '../stalls/api.js';
 import { REFUND_CHOICES, refundRuleWarning } from '../rules/fees.js';
 import { friendlyAuthError } from '../auth/errors.js';
 import { loadViewer } from '../viewer.js';
@@ -272,6 +274,8 @@ export async function renderNewEvent({ session, id = null }) {
   const descriptionError = errorLine();
 
   const tickets = ticketEditor(editing ? { initial: editorRows(editingTypes) } : {});
+  // Stalls for sellers (050): off unless the Host switches them on.
+  const stalls = stallFields(null, 'stall');
 
   // Refunds: the Host decides, per event, until when buyers can cancel.
   let refundDays = null;
@@ -327,8 +331,9 @@ export async function renderNewEvent({ session, id = null }) {
     showRefundWarning();
   }
 
-  const form = el('form', { class: 'form', novalidate: '' }, [
+  const form = el('form', { class: 'form ne-form', novalidate: '' }, [
     ...(editing ? [el('p', { class: 'message message--error', text: editing.reject_reason ? `Not approved: ${editing.reject_reason}` : 'This event was not approved.' })] : []),
+    el('section', { class: 'ne-part ne-part--media', 'aria-label': 'Photos and video' }, [
     el('p', { class: 'field__label media-title', text: 'Photos and video' }),
     el('p', { class: 'field__hint', text: `Add up to ${MAX_PHOTOS} photos and/or a video. At least 1 photo or a video is needed.` }),
     el('div', { class: 'field' }, [
@@ -339,6 +344,9 @@ export async function renderNewEvent({ session, id = null }) {
       el('label', { for: 'clip', class: 'field__label', text: editing ? `New promo video (optional, at most ${MAX_CLIP_SECONDS} seconds)` : `Promo video (optional with photos, at most ${MAX_CLIP_SECONDS} seconds)` }),
       shapeHint, clipInput, clipStatus, clipError.node, uploadBox,
     ]),
+    ]),
+    el('section', { class: 'ne-part ne-part--about', 'aria-label': 'About the event' }, [
+    el('h2', { class: 'ne-part__title', text: 'About the event' }),
     title.node,
     el('div', { class: 'field-pair' }, [date.node, time.node]),
     startError.node,
@@ -356,10 +364,15 @@ export async function renderNewEvent({ session, id = null }) {
       el('label', { for: 'description', class: 'field__label', text: 'Description (optional)' }),
       description, descriptionError.node,
     ]),
+    ]),
+    el('section', { class: 'ne-part ne-part--sell', 'aria-label': 'Tickets and sellers' }, [
+    el('h2', { class: 'ne-part__title', text: 'Tickets and sellers' }),
     tickets.node,
+    stalls.node,
     refunds,
+    ]),
     message.node,
-    el('div', { class: 'push-down' }, [submit]),
+    el('div', { class: 'push-down ne-submit' }, [submit]),
   ]);
 
   form.addEventListener('submit', async (event) => {
@@ -392,7 +405,8 @@ export async function renderNewEvent({ session, id = null }) {
     categoryError.set(errors.category ?? null);
     descriptionError.set(errors.description ?? null);
     const ticketCheck = tickets.check();
-    if (!ok || !ticketCheck.ok || teamCheck.error) {
+    const stallCheck = stalls.check();
+    if (!ok || !ticketCheck.ok || !stallCheck.ok || teamCheck.error) {
       message.show('Fix the highlighted fields and try again.');
       return;
     }
@@ -424,6 +438,8 @@ export async function renderNewEvent({ session, id = null }) {
       if (editing) {
         try {
           await resubmitEvent(session.user.id, editing.id, values, ticketCheck.types);
+          // Sending an event back starts its tickets afresh, and its stalls with them.
+          if (stallCheck.on) await saveEventStalls(editing.id, { on: true, ...stallCheck.values }).catch(() => {});
           heading.textContent = 'Your event is sent back for review';
           form.replaceWith(
             el('div', { class: 'stack' }, [
@@ -443,6 +459,13 @@ export async function renderNewEvent({ session, id = null }) {
           await addTicketTypes(saved.id, ticketCheck.types);
         } catch {
           ticketNote = ' Your ticket types could not be saved; ask an admin for help before the event goes live.';
+        }
+        if (stallCheck.on) {
+          try {
+            await saveEventStalls(saved.id, { on: true, ...stallCheck.values });
+          } catch {
+            ticketNote += ' The stalls for sellers could not be saved; set them under Sellers in My events.';
+          }
         }
         heading.textContent = 'Your event is submitted';
         form.replaceWith(

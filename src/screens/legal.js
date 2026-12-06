@@ -70,6 +70,13 @@ export const TERMS = [
   ['No cooling-off period for tickets', [
     'A ticket is for an event on a set date. For that reason the 7-day cooling-off right that the law gives for some online purchases does not apply to tickets, and the refund rules above apply instead. [Lawyer to confirm the exception in the Electronic Communications and Transactions Act.]',
   ]],
+  ['Stalls for sellers', [
+    'A Host may offer stalls at an event to people registered as sellers. The Host sets the price and decides who gets a stall; plusespot does not choose or check sellers.',
+    'A seller applies, the Host answers, and an approved seller has 48 hours to pay, after which the stall goes back. A paid stall is a ticket, and the Tickets and Refunds sections apply to it. The seller pays the Host\'s price with no booking fee; plusespot keeps its usual share from the Host.',
+    'Sellers are responsible for what they sell and for every permit, licence and certificate the law asks of them, including for food and for alcohol, and for their own tax. The Host is responsible for the venue\'s rules and for checking that sellers meet them.',
+    'plusespot is not a party to what a seller sells at an event and is not responsible for those goods, for takings, or for loss or injury at a stall, as far as the law allows.',
+    'A seller\'s contact number is shown only to Hosts the seller applies to.',
+  ]],
   ['Boosts', ['A Host can pay to show an event first, marked Promoted, for 1, 3 or 7 days. A boost that has started is not refunded.']],
   ['Money: fees, payouts and what Hosts owe', [
     'plusespot\'s 5% of each ticket, the booking fee and the price of a boost are earned when the payment is made. They are not returned when a buyer cancels, when a Host removes an event, or when an account is closed, except where the Host cancels the event (see Refunds) or the law says otherwise.',
@@ -126,6 +133,7 @@ export const PRIVACY = [
     'What you post: events, tracks, video clips and audio.',
     'What you do: reminders you set, tickets you buy, refunds you ask for, artists and teams you follow, events and songs you like, the alerts you switched on, disputes and reports you send.',
     'If you are a Host: the names you give your door scanners, and which scanner checked in each ticket.',
+    'If you register as a seller: your business or stall name, what you sell, a contact number, and the stalls you apply for.',
     'If you switch on phone notifications, an address for your browser so we can send them.',
     'Plays and page views are counted without recording who watched or listened.',
     'When you play a song while logged in, we note that you listened to that artist that day (not which song), to count each artist\'s monthly listeners. Only the count is ever shown, and these notes are deleted after 35 days.',
@@ -168,6 +176,7 @@ export const PRIVACY = [
     'Who you follow and which songs you like are private. An Artist sees how many followers they have, never who they are.',
     'A Host sees how many tickets were taken and each ticket\'s code and whether it was used, not who bought it.',
     'An artist\'s name shows on an event only after they accept the Host\'s invite.',
+    'If you register as a seller and apply for a stall, the Host of that event sees your business name, what you sell and your contact number. Nobody else does, and Goers are not shown who is selling at an event.',
     'Admins can see content and reports in order to review them.',
   ]],
   ['How long we keep it', [

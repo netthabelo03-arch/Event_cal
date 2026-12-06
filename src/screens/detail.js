@@ -12,6 +12,7 @@ import { teamCards } from '../reminders/teamui.js';
 import { myTeams, followedTeams } from '../reminders/teams.js';
 import { phonePanel } from '../reminders/panel.js';
 import { ticketsBox } from '../tickets/box.js';
+import { stallBox } from '../stalls/box.js';
 import { autoplayFull } from '../events/preview.js';
 import { MAX_CLIP_SECONDS } from '../rules/clip.js';
 import { CATEGORIES, formatWhenRange, ticketsOnSale, isEventId, statusOf } from '../events/rules.js';
@@ -322,7 +323,7 @@ function payBar(tickets) {
   return bar;
 }
 
-async function realEvent(id, viewerId, navigate) {
+async function realEvent(id, viewerId, navigate, profile = null) {
   let event;
   try {
     event = await getEvent(id);
@@ -401,6 +402,7 @@ async function realEvent(id, viewerId, navigate) {
       el('h2', { class: 'own-event__title', text: 'Tickets' }),
       el('p', { class: 'own-event__text', text: 'This is your own event, so you cannot buy tickets to it. Your sales are in My events.' }),
       linkTo('#/my-events', 'Open My events'),
+      linkTo(`#/sellers/${event.id}`, 'Sellers at this event'),
     ]));
   } else if (live && ticketsOnSale(event, Date.now())) {
     let tickets = null;
@@ -418,6 +420,11 @@ async function realEvent(id, viewerId, navigate) {
         setTimeout(() => tickets.scrollIntoView({ behavior: 'smooth', block: window.innerWidth >= 1024 ? 'start' : 'end' }), 300);
       }
     }
+  }
+  // Stalls (050): a registered seller, and nobody else, gets the stall box under the tickets.
+  if (live && ticketsOnSale(event, Date.now())) {
+    const stall = await stallBox(event, viewerId, profile);
+    if (stall) info.push(stall);
   }
   if (live && coming && reminder) {
     // A sport match: the two teams, each with Follow team (041).
@@ -643,7 +650,7 @@ export async function renderDetail({ session, kind, id, navigate }) {
   const bar = topBar({ profile, session, admin });
 
   if (kind === 'event' && isEventId(id)) {
-    return [bar, back, ...(await realEvent(id, viewerId, navigate))];
+    return [bar, back, ...(await realEvent(id, viewerId, navigate, profile))];
   }
   if (kind === 'host' && isEventId(id)) {
     return [bar, back, ...(await realHost(id))];

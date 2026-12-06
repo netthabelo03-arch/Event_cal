@@ -4,10 +4,10 @@ import { getClient } from '../auth/client.js';
 
 const TYPE_COLUMNS = 'id, event_id, name, price_cents, quantity, sold, position';
 
-/** An event's ticket types, in the host's order. */
+/** An event's ticket types, in the host's order. Its stall for sellers (050) is not one of them. */
 export async function listTicketTypes(eventId) {
   const client = await getClient();
-  const { data, error } = await client.from('ticket_types').select(TYPE_COLUMNS).eq('event_id', eventId).order('position', { ascending: true });
+  const { data, error } = await client.from('ticket_types').select(TYPE_COLUMNS).eq('event_id', eventId).eq('kind', 'ticket').order('position', { ascending: true });
   if (error) throw error;
   // How many of each are held by other people's unfinished checkouts (D-009).
   const { data: holds } = await client.rpc('ticket_holds', { p_event_id: eventId });

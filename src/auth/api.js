@@ -83,7 +83,7 @@ export async function getProfile(userId) {
   const client = await getClient();
   const { data, error } = await client
     .from('profiles')
-    .select('id, full_name, role, also_artist')
+    .select('id, full_name, role, also_artist, also_seller')
     .eq('id', userId)
     .maybeSingle();
   if (error) throw error;
@@ -96,7 +96,7 @@ export async function updateProfile(userId, { fullName, role, alsoArtist = false
     .from('profiles')
     .update({ full_name: String(fullName).trim(), role, also_artist: role === 'host' && alsoArtist === true })
     .eq('id', userId)
-    .select('id, full_name, role, also_artist')
+    .select('id, full_name, role, also_artist, also_seller')
     .single();
   if (error) throw error;
   return data;

@@ -9,6 +9,7 @@ import { friendlyAuthError } from '../auth/errors.js';
 import { topBar } from '../usermenu.js';
 import { el, field, messageBox, linkTo, whileBusy } from '../dom.js';
 import { CELL_NUMBERS } from '../config.js';
+import { sellerSection } from '../stalls/sellerbox.js';
 import { myCell, setMyCell, changeMyCell, sendCellCode, confirmCellCode, checkCell, cleanCell, cleanCode, maskCell, maskEmail, cellErrorMessage, CODE_LENGTH, CODE_MINUTES } from '../account/cell.js';
 
 /**
@@ -231,5 +232,15 @@ export async function renderProfile({ session }) {
   // Cell number (043), only once it is switched on.
   const cellBox = CELL_NUMBERS ? await cellSection(session) : null;
 
-  return [bar, back, heading, form, ...(cellBox ? [cellBox] : [])];
+  // Selling at events (050): any account can also be a seller.
+  let shown = profile;
+  const sellerBox = await sellerSection(session, (isSeller) => {
+    shown = { ...shown, also_seller: isSeller };
+    forgetViewer();
+    const freshBar = topBar({ profile: shown, session, admin });
+    bar.replaceWith(freshBar);
+    bar = freshBar;
+  });
+
+  return [bar, back, heading, form, ...(cellBox ? [cellBox] : []), ...(sellerBox ? [sellerBox] : [])];
 }
