@@ -89,7 +89,7 @@ test("What's on: today, this weekend, the next 30 days; promoted first", () => {
 test('Discover is in order: hello and search, categories, what is on, the feed, more coming up', () => {
   const page = read('../src/screens/discover.js');
   const side = page.slice(page.indexOf('function eventsSide('), page.indexOf('/** The search box at the top'));
-  const order = ["class: 'dsc-hello'", "'Browse by category'", "text: \"What's on\"", '...(real ? [feed] : []),', '    later,\n'].map((part) => side.lastIndexOf(part));
+  const order = ["class: 'dsc-hello'", "'Browse by category'", "text: \"What's on\"", '...(real && NOW.feed ? [feed] : []),', '    later,\n'].map((part) => side.lastIndexOf(part));
   assert.ok(order.every((at) => at > 0), 'every part is there');
   assert.deepEqual([...order].sort((a, b) => a - b), order, 'in that order, nothing mixed');
   assert.match(side, /laterGrid\.replaceChildren\(\.\.\.rest\.map\(\(event\) => tile\(event, false\)\)\);/, 'events not shown above are still within reach');

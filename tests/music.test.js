@@ -47,7 +47,7 @@ test('music screens have addresses and need a signed-in person', () => {
   assert.deepEqual(parseRoute('#/new-track'), { screen: 'new-track' });
   assert.deepEqual(parseRoute(`#/track/${ID}`), { screen: 'detail', kind: 'track', id: ID });
   assert.equal(hashFor({ screen: 'detail', kind: 'track', id: ID }), `#/track/${ID}`);
-  assert.deepEqual(resolveRoute({ screen: 'new-track' }, false), { screen: 'signin' });
+  assert.deepEqual(resolveRoute({ screen: 'new-track' }, false, { feed: true, music: true }), { screen: 'signin' });
   assert.equal(safeNext('#/my-music'), '#/my-music');
 });
 
@@ -73,7 +73,7 @@ test('the edit screen has its own address and needs a signed-in person', () => {
   assert.deepEqual(parseRoute(`#/edit-track/${ID}`), { screen: 'edit-track', id: ID });
   assert.equal(hashFor({ screen: 'edit-track', id: ID }), `#/edit-track/${ID}`);
   assert.deepEqual(parseRoute('#/edit-track/nope'), { screen: 'discover' });
-  assert.deepEqual(resolveRoute({ screen: 'edit-track', id: ID }, false), { screen: 'signin' });
+  assert.deepEqual(resolveRoute({ screen: 'edit-track', id: ID }, false, { feed: true, music: true }), { screen: 'signin' });
 });
 
 test('sending a track back is locked down in the database script', () => {

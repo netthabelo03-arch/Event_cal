@@ -5,6 +5,8 @@
 // or the profile, needs an account: a signed-out person is sent to sign in
 // and brought back to what they asked for afterwards.
 
+import { switchedOff, NOW } from './switches.js';
+
 const DISCOVER = { screen: 'discover' };
 
 /** Screens whose address is just their name, like "#/signin". */
@@ -103,7 +105,9 @@ export function parseRoute(hash) {
  * A signed-out person asking for a protected screen is sent to sign in;
  * a signed-in person asking for a sign-in screen is sent to Discover.
  */
-export function resolveRoute(route, signedIn) {
+export function resolveRoute(route, signedIn, on = NOW) {
+  // A part that is switched off for now (the Feed, Music) opens Discover.
+  if (switchedOff(route, on)) return { screen: 'discover', id: 'events' };
   if (!signedIn && PROTECTED_SCREENS.includes(route.screen)) return { screen: 'signin' };
   if (signedIn && GUEST_SCREENS.includes(route.screen)) return DISCOVER;
   return route;

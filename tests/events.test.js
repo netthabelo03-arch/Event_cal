@@ -94,7 +94,7 @@ test('real event ids are told apart from sample ids', () => {
 });
 
 test('the menu shows My reminders to everyone, My events to hosts and the review queue to admins', () => {
-  const texts = (profile, admin) => menuLinks(profile, admin).map((link) => link.text);
+  const texts = (profile, admin) => menuLinks(profile, admin, { feed: true, music: true }).map((link) => link.text);
   assert.deepEqual(texts({ role: 'goer' }, false), ['Profile', 'My tickets', 'My reminders']);
   assert.deepEqual(texts({ role: 'host' }, false), ['Profile', 'My tickets', 'My reminders', 'My events']);
   assert.deepEqual(texts({ role: 'artist' }, false), ['Profile', 'My tickets', 'My reminders', 'My music']);

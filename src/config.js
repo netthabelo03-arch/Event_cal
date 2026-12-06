@@ -24,3 +24,9 @@ export const GUEST_ARTIST_LINKS = false;
 // An email address and a cell number each belong to one account only, so
 // nobody signs up twice with either. Needs script 043 in the database.
 export const CELL_NUMBERS = true;
+
+// The Feed and Music are switched off for now (owner's decision, 6 Dec 2026):
+// no tabs, no menu links, and their addresses open Discover. Nothing is
+// deleted. To switch one back on, set it to true (Admin to-do item F4).
+export const FEED_ON = false;
+export const MUSIC_ON = false;

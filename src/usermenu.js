@@ -8,6 +8,7 @@ import { signOut } from './auth/api.js';
 import { friendlyAuthError } from './auth/errors.js';
 import { el, icon, brand, whileBusy } from './dom.js';
 import { themeButton } from './theme.js';
+import { shownSides, NOW } from './switches.js';
 
 const CHEVRON = '<path d="M6 9l6 6 6-6"></path>';
 
@@ -37,10 +38,10 @@ export function displayName(profile, session) {
  * The links shown in the account menu, above Log out.
  * @returns {{ href: string, text: string }[]}
  */
-export function menuLinks(profile, admin) {
+export function menuLinks(profile, admin, on = NOW) {
   const links = [{ href: '#/profile', text: 'Profile' }, { href: '#/tickets', text: 'My tickets' }, { href: '#/reminders', text: 'My reminders' }];
   if (isHost(profile)) links.push({ href: '#/my-events', text: 'My events' });
-  if (isArtist(profile)) links.push({ href: '#/my-music', text: 'My music' });
+  if (on.music && isArtist(profile)) links.push({ href: '#/my-music', text: 'My music' });
   // Sellers (050): their applications and the events that want sellers.
   if (profile?.also_seller === true) links.push({ href: '#/stalls', text: 'My stalls' });
   if (admin === true) links.push({ href: '#/admin', text: 'Admin overview' }, { href: '#/review', text: 'Review inbox' }, { href: '#/finance', text: 'Finance' });
@@ -125,7 +126,7 @@ export function topBar({ profile, session, admin = false }) {
  */
 /** Discover's two sides as side-menu links, each in its own colour. */
 function sideLinks(here) {
-  return DISCOVER_LINKS.map(({ side, text, svg }) => el('a', {
+  return shownSides(DISCOVER_LINKS).map(({ side, text, svg }) => el('a', {
     href: `#/${side}`,
     class: `side-menu__item side-menu__item--${side}`,
     'data-side': side,
@@ -146,7 +147,7 @@ function guestSideMenu() {
       el('span', { class: 'side-menu__blob side-menu__blob--two' }),
       el('span', { class: 'side-menu__blob side-menu__blob--three' }),
     ]),
-    el('p', { class: 'side-menu__hello', text: 'Events and music near you' }),
+    el('p', { class: 'side-menu__hello', text: NOW.music ? 'Events and music near you' : 'Events near you' }),
     el('div', { class: 'side-menu__list side-menu__list--discover', role: 'group', 'aria-label': 'Discover' }, sideLinks(here)),
     el('div', { class: 'side-menu__account' }, [
       el('a', { href: '#/signin', class: 'button button--primary side-menu__button', text: 'Log in' }),

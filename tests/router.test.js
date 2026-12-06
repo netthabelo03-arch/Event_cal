@@ -32,28 +32,28 @@ test('an unknown or malformed address falls back to Discover', () => {
 
 test('anyone may browse Discover, the feed and search, signed in or not', () => {
   for (const screen of ['discover', 'feed', 'search']) {
-    assert.deepEqual(resolveRoute({ screen }, false), { screen });
-    assert.deepEqual(resolveRoute({ screen }, true), { screen });
+    assert.deepEqual(resolveRoute({ screen }, false, { feed: true, music: true }), { screen });
+    assert.deepEqual(resolveRoute({ screen }, true, { feed: true, music: true }), { screen });
   }
 });
 
 test('pages of events, songs, artists and hosts are open to everyone', () => {
   const route = parseRoute('#/host/3f2c1a9e-8b7d-4c6a-9e5f-0a1b2c3d4e5f');
   assert.deepEqual(route, { screen: 'detail', kind: 'host', id: '3f2c1a9e-8b7d-4c6a-9e5f-0a1b2c3d4e5f' });
-  assert.deepEqual(resolveRoute(route, false), route);
+  assert.deepEqual(resolveRoute(route, false, { feed: true, music: true }), route);
   assert.equal(safeNext('#/track/3f2c1a9e-8b7d-4c6a-9e5f-0a1b2c3d4e5f'), '#/track/3f2c1a9e-8b7d-4c6a-9e5f-0a1b2c3d4e5f', 'back to the song after logging in');
 });
 
 test('a signed-out person who opens an account screen is asked to log in', () => {
   assert.equal(PROTECTED_SCREENS.includes('detail'), false);
   for (const screen of PROTECTED_SCREENS) {
-    assert.deepEqual(resolveRoute({ screen }, false), { screen: 'signin' });
+    assert.deepEqual(resolveRoute({ screen }, false, { feed: true, music: true }), { screen: 'signin' });
   }
 });
 
 test('a signed-in person opens items directly', () => {
   const route = { screen: 'detail', kind: 'event', id: 'x' };
-  assert.deepEqual(resolveRoute(route, true), route);
+  assert.deepEqual(resolveRoute(route, true, { feed: true, music: true }), route);
   assert.deepEqual(resolveRoute({ screen: 'profile' }, true), { screen: 'profile' });
 });
 

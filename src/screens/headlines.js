@@ -5,6 +5,8 @@
 
 import { pageMoving, onScreen } from '../steady.js';
 
+import { shownHeadlines } from '../switches.js';
+
 export const HEADLINES = [
   // Finding events
   'Find your next event',
@@ -156,7 +158,7 @@ export function headlineSize(text, style, room, wide = false) {
  * @param {typeof document.createElement} make  el() from dom.js
  */
 export function headline(make) {
-  const lines = headlineOrder();
+  const lines = headlineOrder(shownHeadlines(HEADLINES));
   const line = make('span', { class: 'dsc-headline__line', 'aria-hidden': 'true' });
   const node = make('h1', { class: 'dsc-headline', 'aria-label': HEADLINES[0] }, [line]);
   let index = 0;
