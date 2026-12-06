@@ -21,7 +21,7 @@ export const TERMS = [
     'You are responsible for what happens under your account. Tell us if you think someone else is using it.',
   ]],
   ['Who may use plusespot', [
-    'You must be 18 or older to buy tickets, sell tickets, pay for a boost or post content. Someone under 18 may use plusespot only with a parent or guardian, who then takes on these terms for them. [Confirm the age rule before launch.]',
+    'You must be 18 or older to buy tickets, sell tickets, pay for a boost or post content. Someone under 18 may use plusespot only with a parent or guardian, who then takes on these terms for them.',
     'By creating an account, buying a ticket or posting anything, you agree to these terms and to the Privacy page. If you do not agree, do not use plusespot.',
   ]],
   ['Goers, Hosts and Artists', [
@@ -188,7 +188,7 @@ export const PRIVACY = [
     'You can ask for a copy of your information, ask us to correct it, or ask us to delete your account, by writing to [contact email].',
     'If you are unhappy with how we handle your information, you can complain to the Information Regulator of South Africa.',
   ]],
-  ['Children', ['plusespot is not meant for children under 18 without a parent\'s or guardian\'s consent. [Confirm the age rule before launch.]']],
+  ['Children', ['plusespot is not meant for children under 18 without a parent\'s or guardian\'s consent.']],
 ];
 
 function page(title, sections, other) {
