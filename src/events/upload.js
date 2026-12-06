@@ -3,6 +3,7 @@
 // saves the event, which takes a moment, instead of waiting for the whole
 // video at the end.
 
+import { KEEP_SECONDS } from '../media/keep.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../config.js';
 import { getClient } from '../auth/client.js';
 import { clipPath } from './rules.js';
@@ -22,7 +23,8 @@ export function uploadRequest(path, contentType, accessToken, base = SUPABASE_UR
       apikey: key,
       'Content-Type': contentType,
       'x-upsert': 'false',
-      'cache-control': 'max-age=3600',
+      // A year: a clip never changes once uploaded (see src/media/keep.js).
+      'cache-control': `max-age=${KEEP_SECONDS}`,
     },
   };
 }

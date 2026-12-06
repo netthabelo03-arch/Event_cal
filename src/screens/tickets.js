@@ -2,6 +2,7 @@
 // the door, the other coming events as rows, then past events and refunds
 // under their own tabs. Tickets for different events never get mixed up.
 
+import { lazyVideo } from '../media/lazy.js';
 import { listMyTickets, listMyRefunds, requestRefund } from '../tickets/api.js';
 import { canAskRefund, refundCents, refundPercent, nextRefundDrop, refundStatusLabel } from '../rules/fees.js';
 import { qrSvg } from '../tickets/qr.js';
@@ -235,7 +236,7 @@ async function circlePicture(event) {
     video.muted = true;
     // "#t=0.1": the picture a moment in, so it is not a black frame. It never plays.
     video.addEventListener('loadedmetadata', () => sweep(video, video.videoWidth, video.videoHeight), { once: true });
-    clipUrl(event.clip_path).then((url) => { video.src = `${url}#t=0.1`; }).catch(() => {});
+    clipUrl(event.clip_path).then((url) => { lazyVideo(video, `${url}#t=0.1`); }).catch(() => {});
     return video;
   }
   return dateTileNode(event.starts_at);

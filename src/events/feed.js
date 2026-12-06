@@ -3,6 +3,7 @@
 // by hand works too: whichever clip is on screen plays. The feed has more
 // than one section (Events, Music); only the section on screen plays.
 
+import { loadNow } from '../media/lazy.js';
 import { FEED_SECONDS } from '../rules/clip.js';
 import { nextIndex, mayAutoplay } from './preview.js';
 import { clipColours, colourStyles, coloursChanged } from './palette.js';
@@ -44,6 +45,7 @@ export function startFeed(container, slides, { active = true, onPlay = () => {},
       if (i !== index) slide.video.pause();
     });
     const video = slides[index].video;
+    loadNow(video);
     video.currentTime = 0;
     video.play().catch(() => {});
     onPlay(index);

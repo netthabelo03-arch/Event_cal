@@ -2,6 +2,7 @@
 // needs at least one photo or a video. Photos are shrunk on the phone before
 // upload (at most 1600 px on the long side, JPEG), so they upload fast.
 
+import { lazyVideo } from '../media/lazy.js';
 import { fitPhoto, fitVideo, frameHeight } from '../media/fit.js';
 import { cropOf } from '../media/croprules.js';
 import { getClient } from '../auth/client.js';
@@ -87,7 +88,7 @@ export async function eventPicture(event, className, clipUrl) {
     frameClip(video, event.clip_path);
     fitVideo(video, event.clip_path);
     try {
-      video.src = await clipUrl(event.clip_path);
+      lazyVideo(video, await clipUrl(event.clip_path));
     } catch {
       // No clip: the dark frame stays.
     }

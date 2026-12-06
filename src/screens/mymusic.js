@@ -1,6 +1,7 @@
 // My music: an artist's own tracks with their review status, and the way in
 // to posting a new one.
 
+import { lazyVideo } from '../media/lazy.js';
 import { aboutBox } from '../music/aboutbox.js';
 import { isArtist } from '../roles.js';
 import { invitesCard } from '../music/socialui.js';
@@ -100,7 +101,7 @@ function songCard(track, disputes, likes = null) {
   const art = el('a', { href: `#/track/${track.id}`, class: 'mm-card__art', 'aria-label': `Open ${track.title}` });
   const video = el('video', { class: 'mm-card__video', muted: '', playsinline: '', preload: 'metadata', 'aria-hidden': 'true' });
   video.muted = true;
-  clipUrl(track.clip_path).then((url) => { video.src = url; }).catch(() => {});
+  clipUrl(track.clip_path).then((url) => { lazyVideo(video, url); }).catch(() => {});
   frameClip(video, track.clip_path);
   art.append(
     video,

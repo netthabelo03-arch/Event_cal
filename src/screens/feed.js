@@ -12,6 +12,7 @@
 // Open to everyone; liking, reminders and following ask a signed-out person
 // to log in first.
 
+import { lazyVideo, loadNow } from '../media/lazy.js';
 import { guestTryPlay, askToSignIn } from '../gate.js';
 import { listLiveEvents, clipUrl } from '../events/api.js';
 import { listLiveTracks, audioUrl } from '../music/api.js';
@@ -103,7 +104,8 @@ function clipSlide({ open, label, videoSrc, clipPath, info, rail, buttons, panel
   video.muted = true;
   // Lets the page read the clip's colours (the storage server allows it).
   video.crossOrigin = 'anonymous';
-  video.src = videoSrc;
+  // Fetched only as its slide nears the screen, not all at once when the feed opens.
+  lazyVideo(video, videoSrc);
   // Shown the way its Host or Artist cropped it.
   frameClip(video, clipPath);
   // A tiny copy of the clip, read for its colours (see attachBackdrop); it is not shown.
@@ -415,6 +417,7 @@ export async function renderFeed({ session = null, id = null } = {}) {
     eventSlides.forEach((slide, i) => { if (i !== index) slide.video.muted = true; });
     const video = eventSlides[index]?.video;
     if (!video) return;
+    loadNow(video);
     video.muted = !soundOn;
     if (soundOn) video.play().catch(() => { video.muted = true; video.play().catch(() => {}); });
   };

@@ -2,6 +2,7 @@
 // muted, then the next clip in the row takes over, round and round.
 // The rules are kept apart from the browser code so they can be tested.
 
+import { loadNow } from '../media/lazy.js';
 import { PREVIEW_SECONDS } from '../rules/clip.js';
 
 /** Which clip plays after the one at `index`, in a row of `count` clips. */
@@ -52,6 +53,7 @@ export function startPreviews(row, videos) {
       if (i !== index) video.pause();
     });
     const video = videos[index];
+    loadNow(video);
     video.currentTime = 0;
     // Muted clips may play without a tap; a refusal just skips to the next one.
     video.play().catch(() => {});
