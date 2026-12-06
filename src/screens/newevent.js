@@ -12,6 +12,8 @@ import { MAX_PHOTOS, checkPhoto, uploadPhotos } from '../events/photos.js';
 import { openCropper, cutPhoto } from '../media/cropper.js';
 import { addTicketTypes, listTicketTypes } from '../tickets/api.js';
 import { ticketEditor } from '../tickets/editor.js';
+import { stallFields } from '../stalls/hostfields.js';
+import { saveEventStalls } from '../stalls/api.js';
 import { REFUND_CHOICES, refundRuleWarning } from '../rules/fees.js';
 import { friendlyAuthError } from '../auth/errors.js';
 import { loadViewer } from '../viewer.js';
@@ -272,6 +274,8 @@ export async function renderNewEvent({ session, id = null }) {
   const descriptionError = errorLine();
 
   const tickets = ticketEditor(editing ? { initial: editorRows(editingTypes) } : {});
+  // Stalls for sellers (050): off unless the Host switches them on.
+  const stalls = stallFields(null, 'stall');
 
   // Refunds: the Host decides, per event, until when buyers can cancel.
   let refundDays = null;
@@ -357,6 +361,7 @@ export async function renderNewEvent({ session, id = null }) {
       description, descriptionError.node,
     ]),
     tickets.node,
+    stalls.node,
     refunds,
     message.node,
     el('div', { class: 'push-down' }, [submit]),
@@ -392,7 +397,8 @@ export async function renderNewEvent({ session, id = null }) {
     categoryError.set(errors.category ?? null);
     descriptionError.set(errors.description ?? null);
     const ticketCheck = tickets.check();
-    if (!ok || !ticketCheck.ok || teamCheck.error) {
+    const stallCheck = stalls.check();
+    if (!ok || !ticketCheck.ok || !stallCheck.ok || teamCheck.error) {
       message.show('Fix the highlighted fields and try again.');
       return;
     }
@@ -424,6 +430,8 @@ export async function renderNewEvent({ session, id = null }) {
       if (editing) {
         try {
           await resubmitEvent(session.user.id, editing.id, values, ticketCheck.types);
+          // Sending an event back starts its tickets afresh, and its stalls with them.
+          if (stallCheck.on) await saveEventStalls(editing.id, { on: true, ...stallCheck.values }).catch(() => {});
           heading.textContent = 'Your event is sent back for review';
           form.replaceWith(
             el('div', { class: 'stack' }, [
@@ -443,6 +451,13 @@ export async function renderNewEvent({ session, id = null }) {
           await addTicketTypes(saved.id, ticketCheck.types);
         } catch {
           ticketNote = ' Your ticket types could not be saved; ask an admin for help before the event goes live.';
+        }
+        if (stallCheck.on) {
+          try {
+            await saveEventStalls(saved.id, { on: true, ...stallCheck.values });
+          } catch {
+            ticketNote += ' The stalls for sellers could not be saved; set them under Sellers in My events.';
+          }
         }
         heading.textContent = 'Your event is submitted';
         form.replaceWith(

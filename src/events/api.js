@@ -97,12 +97,21 @@ export async function resubmitEvent(userId, eventId, form, ticketTypes) {
   if (error) throw error;
 }
 
+/**
+ * An event's tickets without its stall (050). A Host and an admin are given
+ * the stall with the ticket types; prices and "82% sold" are about tickets only.
+ */
+export function ticketsOnly(event) {
+  if (!event || !Array.isArray(event.ticket_types)) return event;
+  return { ...event, ticket_types: event.ticket_types.filter((type) => type.kind !== 'stall') };
+}
+
 /** The signed-in host's own events, newest first. */
 export async function listMyEvents(userId) {
   const client = await getClient();
-  const { data, error } = await client.from('events').select(`${COLUMNS}, ticket_types(quantity, sold), boosts(status, ends_at)`).eq('host_id', userId).order('created_at', { ascending: false });
+  const { data, error } = await client.from('events').select(`${COLUMNS}, ticket_types(quantity, sold, kind), boosts(status, ends_at)`).eq('host_id', userId).order('created_at', { ascending: false });
   if (error) throw error;
-  return data;
+  return data.map(ticketsOnly);
 }
 
 /** Live events that have not ended yet (upcoming or on now), soonest first. Works signed out. */
@@ -113,7 +122,7 @@ export async function listLiveEvents(limit = 50) {
   const [{ data, error }, promoted] = await Promise.all([
     client
       .from('events')
-      .select(`${COLUMNS}, ticket_types(name, quantity, sold, price_cents, position)`)
+      .select(`${COLUMNS}, ticket_types(name, quantity, sold, price_cents, position, kind)`)
       .eq('status', 'live')
       .gt('ends_at', new Date().toISOString())
       .order('starts_at', { ascending: true })
@@ -122,7 +131,7 @@ export async function listLiveEvents(limit = 50) {
   ]);
   if (error) throw error;
   // Boosted events come first and carry promoted: true.
-  return withPromoted(data, promoted);
+  return withPromoted(data.map(ticketsOnly), promoted);
 }
 
 /**
@@ -196,13 +205,13 @@ export async function listHostEvents(hostId) {
   const client = await getClient();
   const { data, error } = await client
     .from('events')
-    .select(`${COLUMNS}, ticket_types(quantity, sold, price_cents)`)
+    .select(`${COLUMNS}, ticket_types(quantity, sold, price_cents, kind)`)
     .eq('host_id', hostId)
     .eq('status', 'live')
     .gt('ends_at', new Date().toISOString())
     .order('starts_at', { ascending: true });
   if (error) throw error;
-  return data;
+  return data.map(ticketsOnly);
 }
 
 /** Add one view to a live event. */

@@ -2401,3 +2401,63 @@ img.is-whole, video.is-whole { object-fit: contain; }
 @media (min-width: 1024px) {
   .ft--many .mz--big .mz__foot { padding-left: 28px; padding-right: 28px; }
 }
+
+/* ---------------------------------------------------------------------------
+   Stalls for sellers (050): the switch rows, the stall box on an event page,
+   My stalls, and the Host's Sellers list.
+   --------------------------------------------------------------------------- */
+.switch-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: var(--touch-target); cursor: pointer; }
+.switch-row__words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.switch-row__title { font-weight: 700; font-size: 17px; }
+.switch-row__text { font-size: 13px; color: var(--color-text-muted); }
+.switch__input { position: absolute; opacity: 0; width: 46px; height: 28px; right: 0; margin: 0; cursor: pointer; }
+.switch-track { flex: none; position: relative; width: 46px; height: 28px; border-radius: 999px; background: var(--color-line-strong); transition: background 0.15s; }
+.switch-track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.switch__input:checked + .switch-track { background: var(--color-accent); }
+.switch__input:checked + .switch-track::after { transform: translateX(18px); }
+.switch__input:focus-visible + .switch-track { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .switch-track, .switch-track::after { transition: none; } }
+
+.stall-setup, .seller-box { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: var(--radius-card); background: var(--color-surface); border: 1px solid var(--color-line); }
+.stall-setup__fields, .seller-box__fields { display: flex; flex-direction: column; gap: 12px; }
+.stall-setup__fields[hidden], .seller-box__fields[hidden] { display: none; }
+.stall-setup .field__hint, .seller-box .field__hint { margin: -6px 0 0; }
+.stall-setup-holder { display: flex; flex-direction: column; gap: 12px; }
+
+.stall-box { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radius-card); background: var(--color-surface); border: 1px solid var(--color-accent); }
+.stall-box__tag { align-self: flex-start; padding: 4px 10px; border-radius: 999px; background: var(--color-success-bg); color: var(--color-accent); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.stall-box__top, .stall-box__row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stall-box__title { margin: 0; font-family: var(--font-body); font-size: 18px; font-weight: 700; }
+.stall-box__price, .stall-box__sum { font-weight: 700; font-size: 18px; }
+.stall-box__facts, .stall-box__note { margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-text-muted); }
+.stall-box__form, .stall-box__done { display: flex; flex-direction: column; gap: 10px; }
+.stall-box__label { font-weight: 600; }
+.stall-box__row--total { padding-top: 10px; border-top: 1px solid var(--color-line); }
+
+.stall-list { display: flex; flex-direction: column; gap: 12px; }
+.stall-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radius-card); background: var(--color-surface); border: 1px solid var(--color-line); color: inherit; text-decoration: none; }
+.stall-card--link:hover { border-color: var(--color-line-strong); }
+.stall-card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.stall-card__names { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.stall-card__title { font-weight: 700; color: var(--color-text); text-decoration: none; overflow-wrap: anywhere; }
+.stall-card__meta { font-size: 13px; color: var(--color-text-muted); overflow-wrap: anywhere; }
+.stall-card__price { flex: none; font-weight: 700; }
+.stall-card__text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--color-text-soft); }
+.stall-card .button { align-self: flex-start; }
+.stall-card .button--primary { align-self: stretch; }
+
+.stall-state { flex: none; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; background: var(--color-surface-raised); color: var(--color-text-muted); }
+.stall-state--approved, .stall-state--paid { background: var(--color-success-bg); color: var(--color-accent); }
+.stall-state--waiting { background: color-mix(in srgb, var(--color-warning) 22%, transparent); color: var(--color-text); }
+
+.seller-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.seller-totals:empty { display: none; }
+.seller-total { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 14px; background: var(--color-surface); border: 1px solid var(--color-line); min-width: 0; }
+.seller-total__number { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.seller-total__words { font-size: 12px; color: var(--color-text-muted); }
+.seller-group { display: flex; flex-direction: column; padding: 16px; border-radius: var(--radius-card); background: var(--color-surface); border: 1px solid var(--color-line); }
+.seller-group__title { margin: 0 0 4px; font-family: var(--font-body); font-size: 16px; font-weight: 700; }
+.seller-row { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-top: 1px solid var(--color-line); }
+.seller-row:last-child { padding-bottom: 0; }
+.seller-row__phone { color: var(--color-accent); }
+.seller-row__answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

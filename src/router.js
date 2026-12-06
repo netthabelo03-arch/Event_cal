@@ -8,7 +8,7 @@
 const DISCOVER = { screen: 'discover' };
 
 /** Screens whose address is just their name, like "#/signin". */
-const NAMED_SCREENS = ['signup', 'signin', 'forgot', 'new-password', 'profile', 'my-events', 'new-event', 'review', 'feed', 'search', 'reminders', 'tickets', 'my-music', 'new-track', 'terms', 'privacy', 'payouts', 'admin', 'finance'];
+const NAMED_SCREENS = ['signup', 'signin', 'forgot', 'new-password', 'profile', 'my-events', 'new-event', 'review', 'feed', 'search', 'reminders', 'tickets', 'stalls', 'my-music', 'new-track', 'terms', 'privacy', 'payouts', 'admin', 'finance'];
 
 /** The kinds of item that have a details screen. */
 export const ITEM_KINDS = ['event', 'host', 'artist', 'track'];
@@ -19,7 +19,7 @@ const ITEM_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Screens that only a signed-in person may open. */
-export const PROTECTED_SCREENS = ['profile', 'new-password', 'my-events', 'new-event', 'review', 'reminders', 'tickets', 'order', 'scan', 'my-music', 'new-track', 'edit-track', 'edit-event', 'payouts', 'admin', 'finance'];
+export const PROTECTED_SCREENS = ['profile', 'new-password', 'my-events', 'new-event', 'review', 'reminders', 'tickets', 'order', 'scan', 'stalls', 'sellers', 'my-music', 'new-track', 'edit-track', 'edit-event', 'payouts', 'admin', 'finance'];
 
 /**
  * Where a person may be sent back to after logging in: the screens that need
@@ -87,6 +87,10 @@ export function parseRoute(hash) {
   if (parts.length === 2 && parts[0] === 'scan' && ORDER_ID.test(parts[1])) {
     return { screen: 'scan', id: parts[1] };
   }
+  // A Host's sellers for one event (050).
+  if (parts.length === 2 && parts[0] === 'sellers' && ORDER_ID.test(parts[1])) {
+    return { screen: 'sellers', id: parts[1] };
+  }
   if (parts.length === 2 && ITEM_KINDS.includes(parts[0]) && ITEM_ID.test(parts[1])) {
     return { screen: 'detail', kind: parts[0], id: parts[1] };
   }
@@ -111,6 +115,7 @@ export function hashFor(route) {
   if (route.screen === 'detail') return `#/${route.kind}/${route.id}`;
   if (route.screen === 'order') return `#/order/${route.id}`;
   if (route.screen === 'scan') return `#/scan/${route.id}`;
+  if (route.screen === 'sellers') return `#/sellers/${route.id}`;
   if (route.screen === 'door') return `#/door/${route.id}`;
   if (route.screen === 'play') return `#/play/${route.id}`;
   if (route.screen === 'tickets' && route.id) return `#/tickets/${route.id}`;

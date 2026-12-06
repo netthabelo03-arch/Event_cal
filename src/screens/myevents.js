@@ -426,6 +426,10 @@ function eventCard(event) {
   if (event.status === 'live' && hasTickets) {
     actions.append(el('a', { href: `#/scan/${event.id}`, class: 'button button--primary button--small', text: 'Scan tickets' }));
   }
+  // Stalls for sellers (050): set them up and answer applications.
+  if ((event.status === 'live' || event.status === 'in_review') && upcoming && !event.cancelled_at) {
+    actions.append(el('a', { href: `#/sellers/${event.id}`, class: 'button button--quiet button--small', text: 'Sellers' }));
+  }
   if (event.status === 'live' && upcoming) addPill(boostedUntil(event.boosts) ? 'Boost again' : 'Boost', boostPanel(event));
   if (running) addPill('Line-up', lineupPanel(event), { auto: false });
   if ((event.status === 'live' || event.status === 'in_review') && upcoming) addPill(`Refunds · ${refundShort(event.refund_days)}`, refundRulePanel(event), { auto: false });

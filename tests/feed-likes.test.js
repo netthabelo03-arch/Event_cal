@@ -65,7 +65,9 @@ test('the event list asks only for ticket columns that exist (006): position, no
   const api = read('../src/events/api.js');
   const asked = [...api.matchAll(/ticket_types\(([^)]*)\)/g)].flatMap((m) => m[1].split(',').map((name) => name.trim()));
   assert.ok(asked.length > 0);
-  for (const name of asked) assert.match(columns, new RegExp(`\\n\\s+${name} `), `ticket_types has a column "${name}"`);
+  // "kind" (ticket or stall) was added by 050.
+  const added = [...read('../supabase/050_stalls.sql').matchAll(/alter table public\.ticket_types add column if not exists (\w+) /g)].map((m) => m[1]);
+  for (const name of asked) assert.ok(added.includes(name) || new RegExp(`\\n\\s+${name} `).test(columns), `ticket_types has a column "${name}"`);
 });
 
 test('on a PC nothing shows behind or around the feed video: one video, cropped to its frame', () => {
