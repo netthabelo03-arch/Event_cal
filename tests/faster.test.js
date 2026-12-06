@@ -35,7 +35,7 @@ test('Discover: saved events first, the fresh list after; events and boosts aske
 test('start-up: every screen is loaded on first use, and the rest is fetched in the background', () => {
   const app = read('../src/app.js');
   assert.doesNotMatch(app, /^import .* from '\.\/screens\//m, 'no screen is loaded before it is needed');
-  assert.equal(app.match(/\(\) => import\('\.\/screens\/[a-z]+\.js'\)\.then\(\(m\) => m\.render[A-Za-z]+\),/g).length, 29);
+  assert.equal(app.match(/\(\) => import\('\.\/screens\/[a-z]+\.js'\)\.then\(\(m\) => m\.render[A-Za-z]+\),/g).length, 30);
   assert.match(app, /const render = await SCREENS\[route\.screen\]\(\);/);
   assert.match(app, /root\.replaceChildren\(\.\.\.content\);\n\s+root\.focus\(\{ preventScroll: true \}\);\n\s+window\.scrollTo\(0, 0\);\n\s+warmUp\(\);/);
 });

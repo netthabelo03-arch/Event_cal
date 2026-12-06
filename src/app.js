@@ -42,6 +42,7 @@ const SCREENS = {
   sellers: () => import('./screens/sellers.js').then((m) => m.renderSellers),
   door: () => import('./screens/door.js').then((m) => m.renderDoor),
   play: () => import('./screens/playinvite.js').then((m) => m.renderPlayInvite),
+  take: () => import('./screens/take.js').then((m) => m.renderTake),
   'my-music': () => import('./screens/mymusic.js').then((m) => m.renderMyMusic),
   'new-track': () => import('./screens/newtrack.js').then((m) => m.renderNewTrack),
   'edit-track': () => import('./screens/newtrack.js').then((m) => m.renderNewTrack),

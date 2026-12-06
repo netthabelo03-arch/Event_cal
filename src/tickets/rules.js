@@ -226,6 +226,7 @@ const REFUND_ERRORS = {
   refund_deadline_passed: 'The refund window for this event has closed.',
   no_refunds: 'This event does not offer refunds.',
   ticket_used: 'A ticket in this order has been used at the door, so it cannot be refunded.',
+  ticket_sent: 'You sent a ticket from this order to someone and they took it, so the order cannot be cancelled.',
   already_refunded: 'This order has already been refunded.',
   not_refundable: 'Free tickets have nothing to refund.',
   refund_not_started: 'Paystack could not start the refund, so your tickets are still valid. Please try again later.',

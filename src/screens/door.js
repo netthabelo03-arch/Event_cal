@@ -3,7 +3,7 @@
 // that are open at the door now (12 hours before the start until the end).
 
 import { doorDeviceInfo, doorCheckIn, doorErrorMessage } from '../tickets/doors.js';
-import { codeFromScan, isRepeat, scanMessage } from '../tickets/scan.js';
+import { codeFromScan, scanParts, isRepeat, scanMessage } from '../tickets/scan.js';
 import { startCamera } from '../tickets/camera.js';
 import { formatWhenRange } from '../events/rules.js';
 import { el } from '../dom.js';
@@ -52,18 +52,26 @@ export async function renderDoor({ id: token }) {
 
     let last = null;
     let busy = false;
-    async function handle(text) {
-      const code = codeFromScan(text);
+    // A door device always needs the 6 live digits (054): a scanned code
+    // without them is a picture of a ticket, and a typed one is for the Host.
+    async function handle(text, typed = false) {
+      const parts = scanParts(text);
+      const code = parts?.code ?? null;
       const now = Date.now();
       if (busy || (code !== null && isRepeat(code, last, now))) return;
       if (code === null) {
         show({ result: 'bad_code' });
         return;
       }
+      if (parts.digits === null) {
+        last = { code, at: now };
+        show({ result: typed ? 'needs_live' : 'old_picture' });
+        return;
+      }
       busy = true;
       last = { code, at: now };
       try {
-        const answer = await doorCheckIn(token, event.id, code);
+        const answer = await doorCheckIn(token, event.id, parts.text);
         show(answer);
         if (answer?.result === 'checked_in') {
           event.checkedIn += 1;
@@ -94,7 +102,7 @@ export async function renderDoor({ id: token }) {
       cameraButton.disabled = true;
       video.hidden = false;
       try {
-        stop = await startCamera(video, handle);
+        stop = await startCamera(video, (text) => handle(text, false));
         cameraButton.textContent = 'Stop camera';
       } catch {
         video.hidden = true;
@@ -119,7 +127,7 @@ export async function renderDoor({ id: token }) {
     form.addEventListener('submit', async (submitEvent) => {
       submitEvent.preventDefault();
       last = null;
-      await handle(input.value);
+      await handle(input.value, true);
       if (codeFromScan(input.value)) input.value = '';
     });
 

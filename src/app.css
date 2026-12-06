@@ -1928,6 +1928,21 @@ body:has(.tabbar[hidden]) .pay-bar { bottom: calc(12px + env(safe-area-inset-bot
 .tk-qr__code svg { display: block; width: 100%; height: auto; }
 .tk-qr__text { font-family: ui-monospace, monospace; font-size: 18px; letter-spacing: 0.15em; }
 .tk-qr__label { font-size: 13px; color: var(--color-text-muted); }
+/* Live ticket codes and sending a ticket (054). */
+.tk-qr__text { text-align: center; }
+.tk-qr__digits { font-weight: 700; color: var(--color-accent-strong, var(--color-accent)); white-space: nowrap; }
+.tk-qr__timer { font-size: 13px; color: var(--color-text-muted); text-align: center; font-variant-numeric: tabular-nums; }
+.tk-send { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 4px; }
+.tk-send:empty { display: none; }
+.tk-send__note { font-size: 13px; color: var(--color-text-muted); text-align: center; max-width: 34ch; }
+.tk-send__link { font-size: 13px; }
+.tk-send__link[hidden] { display: none; }
+.tk-send__buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.tk-sent { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tk-sent__row { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--color-surface); }
+.tk-sent__title { font-weight: 600; }
+.tk-sent__meta { font-size: 13px; color: var(--color-text-muted); }
+.take__type { align-self: flex-start; }
 .tk-qr__nav { display: flex; align-items: center; gap: 12px; }
 .tk-qr__count { font-size: 13px; font-weight: 600; min-width: 90px; text-align: center; }
 .tk-qr__arrow { width: var(--touch-target); height: var(--touch-target); border-radius: 50%; border: 1px solid var(--color-line-strong); background: transparent; color: var(--color-text); font-size: 24px; line-height: 1; cursor: pointer; }

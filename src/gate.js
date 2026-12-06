@@ -31,6 +31,10 @@ export const REASONS = {
     title: 'Log in to follow',
     lead: 'Log in or create a free account to follow artists and hear about their shows.',
   },
+  ticket: {
+    title: 'Log in to take your ticket',
+    lead: 'Log in or create a free account and the ticket moves to your My tickets. You will come straight back.',
+  },
   tickets: {
     title: 'Log in to buy tickets',
     lead: 'Log in or create a free account to pay for tickets. You will come straight back to this event.',

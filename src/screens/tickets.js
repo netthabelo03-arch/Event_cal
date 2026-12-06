@@ -6,6 +6,8 @@ import { lazyVideo } from '../media/lazy.js';
 import { listMyTickets, listMyRefunds, requestRefund } from '../tickets/api.js';
 import { canAskRefund, refundCents, refundPercent, nextRefundDrop, refundStatusLabel } from '../rules/fees.js';
 import { qrSvg } from '../tickets/qr.js';
+import { windowAt, secondsLeft, liveDigits, liveText, digitsLabel, loadKeys } from '../tickets/live.js';
+import { canSend, shareLink, shareTicket, cancelShare, myShares, shareErrorMessage } from '../tickets/share.js';
 import { formatRand, moneyErrorMessage } from '../tickets/rules.js';
 import { formatWhen } from '../events/rules.js';
 import { clipUrl } from '../events/api.js';
@@ -146,40 +148,157 @@ function calendarButton(event) {
   return button;
 }
 
+/** Share a link with the phone's own share sheet, or copy it. @returns {Promise<'shared' | 'copied' | 'shown'>} */
+async function passOn(link, event) {
+  const text = `Your ticket for ${event.title} on plusespot. Open the link, log in, and it moves to your My tickets.`;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: `Ticket: ${event.title}`, text, url: link });
+      return 'shared';
+    } catch {
+      // Closed the share sheet, or it is not allowed here: fall back to copying.
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(link);
+    return 'copied';
+  } catch {
+    return 'shown';
+  }
+}
+
+/**
+ * Under a ticket's QR code: send it to someone by link (054). Only the buyer
+ * sees this, and a ticket that was sent to someone cannot be sent on.
+ */
+function sendBox(ticket, event, live) {
+  const box = el('div', { class: 'tk-send' });
+  if (!ticket.orders) {
+    // Only the buyer can read the order, so this ticket was sent to this person.
+    if (!ticket.checked_in_at) box.append(el('span', { class: 'tk-send__note', text: 'Sent to you. It cannot be sent on.' }));
+    return box;
+  }
+  if (!canSend(ticket)) return box;
+  const note = el('span', { class: 'tk-send__note' });
+  const problem = el('span', { class: 'field__error', role: 'alert' });
+  problem.hidden = true;
+  const linkBox = el('input', { class: 'input tk-send__link', type: 'text', readonly: '', 'aria-label': 'Ticket link' });
+  linkBox.hidden = true;
+  const send = el('button', { type: 'button', class: 'button button--quiet button--small' });
+  const takeBack = el('button', { type: 'button', class: 'button button--quiet button--small', text: 'Take the link back' });
+  let waiting = live.shares.some((share) => share.ticket_id === ticket.id && share.status === 'waiting');
+  function draw() {
+    send.textContent = waiting ? 'Send a new link' : 'Send this ticket';
+    takeBack.hidden = !waiting;
+    note.textContent = waiting
+      ? 'Link sent. The ticket is still yours until they take it.'
+      : 'Send it by link. They log in and the ticket moves to their My tickets, and leaves yours.';
+  }
+  send.addEventListener('click', async () => {
+    problem.hidden = true;
+    let said = null;
+    await whileBusy(send, 'Making the link…', async () => {
+      try {
+        const link = shareLink(await shareTicket(ticket.id));
+        waiting = true;
+        const how = await passOn(link, event);
+        linkBox.value = link;
+        linkBox.hidden = how === 'shared';
+        if (how === 'copied') said = 'Link copied. Paste it in a message to the person it is for. The ticket is still yours until they take it.';
+        if (how === 'shown') said = 'Copy this link and send it to the person it is for. The ticket is still yours until they take it.';
+      } catch (error) {
+        problem.textContent = shareErrorMessage(error);
+        problem.hidden = false;
+      }
+    });
+    // After the button has its own words back.
+    draw();
+    if (said) note.textContent = said;
+  });
+  takeBack.addEventListener('click', async () => {
+    problem.hidden = true;
+    await whileBusy(takeBack, 'Taking it back…', async () => {
+      try {
+        await cancelShare(ticket.id);
+        waiting = false;
+        linkBox.hidden = true;
+      } catch (error) {
+        problem.textContent = shareErrorMessage(error);
+        problem.hidden = false;
+      }
+    });
+    draw();
+  });
+  draw();
+  box.append(note, linkBox, problem, el('div', { class: 'tk-send__buttons' }, [send, takeBack]));
+  return box;
+}
+
 /**
  * "Show at the door": one QR code at a time, big and on white, with ‹ and ›
- * to move between the tickets of this event.
+ * to move between the tickets of this event. Each code holds the ticket's
+ * code and 6 digits that change every 45 seconds (054), so a picture of a
+ * ticket stops working within moments.
+ * @param {{ keys: Record<string, string>, offset: number, shares: object[] }} live
  */
-async function qrPanel(tickets) {
-  const slides = await Promise.all(tickets.map(async (ticket, index) => {
-    const svg = await qrSvg(ticket.code);
+async function qrPanel(tickets, event, live) {
+  const slides = tickets.map((ticket, index) => {
     const qr = el('div', { class: 'tk-qr__code', role: 'img', 'aria-label': `QR code for ticket ${ticket.code}` });
-    // The SVG is drawn by the QR library from the ticket code, which is only letters and numbers.
-    if (svg) qr.innerHTML = svg;
-    return el('div', { class: `tk-qr__slide${ticket.checked_in_at ? ' tk-qr__slide--used' : ''}`, 'data-order': ticket.order_id ?? '', 'data-index': String(index) }, [
+    const digits = el('span', { class: 'tk-qr__digits', 'aria-live': 'off' });
+    const timer = el('span', { class: 'tk-qr__timer' });
+    const slide = el('div', { class: `tk-qr__slide${ticket.checked_in_at ? ' tk-qr__slide--used' : ''}`, 'data-order': ticket.order_id ?? '', 'data-index': String(index) }, [
       qr,
-      el('span', { class: 'tk-qr__text', text: ticket.code }),
+      el('span', { class: 'tk-qr__text' }, [ticket.code, ' ', digits]),
+      timer,
       el('span', { class: 'tk-qr__label', text: `${ticket.ticket_types?.name ?? 'Ticket'}${ticket.checked_in_at ? ' · used at the door' : ''}` }),
+      sendBox(ticket, event, live),
     ]);
-  }));
+    slide.ticket = ticket;
+    slide.parts = { qr, digits, timer, window: null };
+    return slide;
+  });
   const wrap = el('div', { class: 'tk-qr__slides' }, slides);
   const count = el('span', { class: 'tk-qr__count', 'aria-live': 'polite' });
   const prev = el('button', { type: 'button', class: 'tk-qr__arrow', 'aria-label': 'Previous ticket', text: '‹' });
   const next = el('button', { type: 'button', class: 'tk-qr__arrow', 'aria-label': 'Next ticket', text: '›' });
   let current = 0;
+
+  /** Draw the ticket on show for this moment; a new picture only when the 45 seconds are up. */
+  async function tick() {
+    const slide = [...wrap.querySelectorAll('.tk-qr__slide')][current];
+    if (!slide) return;
+    const { ticket, parts } = slide;
+    const secret = live.keys[ticket.id];
+    if (!secret) {
+      parts.timer.textContent = 'Connect to the internet once to load this ticket\'s code.';
+      return;
+    }
+    const now = Date.now() + live.offset;
+    const window = windowAt(now);
+    parts.timer.textContent = ticket.checked_in_at ? '' : `New code in ${secondsLeft(now)}s · a picture of it will not work`;
+    if (parts.window === window) return;
+    parts.window = window;
+    const code = await liveDigits(secret, window);
+    parts.digits.textContent = digitsLabel(code);
+    // The SVG is drawn by the QR library from the ticket code and digits, which are only letters and numbers.
+    const svg = await qrSvg(liveText(ticket.code, code));
+    if (svg && parts.window === window) parts.qr.innerHTML = svg;
+  }
+
   function show(index) {
-    const live = [...wrap.querySelectorAll('.tk-qr__slide')];
-    if (live.length === 0) {
+    const all = [...wrap.querySelectorAll('.tk-qr__slide')];
+    if (all.length === 0) {
       count.textContent = 'No tickets left';
       prev.hidden = next.hidden = true;
       return;
     }
-    current = Math.max(0, Math.min(live.length - 1, index));
-    live.forEach((slide, i) => { slide.hidden = i !== current; });
-    count.textContent = `Ticket ${current + 1} of ${live.length}`;
-    prev.hidden = next.hidden = live.length < 2;
+    current = Math.max(0, Math.min(all.length - 1, index));
+    all.forEach((slide, i) => { slide.hidden = i !== current; });
+    count.textContent = `Ticket ${current + 1} of ${all.length}`;
+    prev.hidden = next.hidden = all.length < 2;
     prev.disabled = current === 0;
-    next.disabled = current === live.length - 1;
+    next.disabled = current === all.length - 1;
+    tick();
   }
   prev.addEventListener('click', () => show(current - 1));
   next.addEventListener('click', () => show(current + 1));
@@ -190,6 +309,13 @@ async function qrPanel(tickets) {
     el('div', { class: 'tk-qr__nav' }, [prev, count, next]),
   ]);
   panel.refresh = () => show(current);
+  // Once a second while the panel is on the page; it stops by itself when the screen is left.
+  let seen = false;
+  const clock = setInterval(() => {
+    if (panel.isConnected) seen = true;
+    else if (seen) { clearInterval(clock); return; }
+    tick();
+  }, 1000);
   return panel;
 }
 
@@ -243,7 +369,7 @@ async function circlePicture(event) {
 }
 
 /** The next event, big: a small round picture, what was bought, the QR code and what can be done. */
-async function heroNode({ event, tickets }, past) {
+async function heroNode({ event, tickets }, past, live) {
   // A small round picture beside the name (5 Dec: the large video took the space the ticket needs).
   // Round it a ring that fills as the day comes closer.
   const circle = el('a', { class: 'tk-hero__ring', href: `#/event/${event.id}`, 'aria-label': `Open ${event.title}`, style: `--ring:${past ? 1 : ringShare(event.starts_at).toFixed(3)}` }, [
@@ -278,7 +404,7 @@ async function heroNode({ event, tickets }, past) {
   ]);
   const hero = el('section', { class: `tk-hero${past ? ' tk-hero--past' : ''}`, 'aria-label': past ? event.title : 'Next up', id: `folder-${event.id}` }, [el('div', { class: 'tk-hero__left' }, [head, body])]);
   if (!past) {
-    const qr = await qrPanel(tickets);
+    const qr = await qrPanel(tickets, event, live);
     hero.append(qr);
     hero.refreshQr = qr.refresh;
     for (const entry of refundableOrders(event, tickets)) actions.append(refundButton(event, entry, hero));
@@ -345,6 +471,10 @@ export async function renderTickets({ session, id }) {
     return [...head, el('p', { class: 'message message--error', role: 'alert', text: friendlyAuthError(error) })];
   }
 
+  // The secrets behind the changing codes, and the links this person has sent (054).
+  const [keys, shares] = await Promise.all([loadKeys(session.user.id), myShares().catch(() => [])]);
+  const live = { keys: keys?.keys ?? {}, offset: keys?.offset ?? 0, shares };
+
   const now = Date.now();
   const folders = ticketFolders(tickets);
   const upcoming = folders.filter((folder) => Date.parse(folder.event.starts_at) > now - STILL_ON_MS);
@@ -355,11 +485,11 @@ export async function renderTickets({ session, id }) {
 
   const lead = el('p', { class: 'lead', text: upcoming.length === 0
     ? (tickets.length === 0 ? 'No tickets yet. Tickets you buy or get for free show here.' : 'Nothing coming up. Your past tickets are below.')
-    : `${upcoming.length} ${upcoming.length === 1 ? 'event' : 'events'} coming up · show the QR code at the door; the code under it works too` });
+    : `${upcoming.length} ${upcoming.length === 1 ? 'event' : 'events'} coming up · show the QR code at the door. It changes every 45 seconds, so a picture of it will not work` });
 
   const comingPanel = el('div', { class: 'tk-panel', role: 'tabpanel', 'aria-labelledby': 'tk-tab-coming' });
   if (first) {
-    comingPanel.append(await heroNode(first, false));
+    comingPanel.append(await heroNode(first, false, live));
     const others = upcoming.filter((folder) => folder !== first);
     if (others.length > 0) {
       comingPanel.append(el('section', { class: 'dsc-section', 'aria-label': 'Also coming up' }, [
@@ -371,10 +501,22 @@ export async function renderTickets({ session, id }) {
     comingPanel.append(el('p', { class: 'event-row__meta', text: 'Nothing coming up.' }), ((link) => { link.className = 'button button--primary button--small'; return link; })(linkTo('#/events', 'Find an event')));
   }
 
+  // Tickets this person bought and someone else has taken.
+  const sent = shares.filter((share) => share.status === 'taken' && Date.parse(share.starts_at) > now - STILL_ON_MS);
+  if (sent.length > 0) {
+    comingPanel.append(el('section', { class: 'dsc-section', 'aria-label': 'Tickets you sent' }, [
+      el('h2', { class: 'dsc-section__title', text: 'Tickets you sent' }),
+      el('ul', { class: 'tk-sent' }, sent.map((share) => el('li', { class: 'tk-sent__row' }, [
+        el('span', { class: 'tk-sent__title', text: share.event_title }),
+        el('span', { class: 'tk-sent__meta', text: `${share.ticket_type ?? 'Ticket'} · now with ${share.to_name ?? 'someone'}` }),
+      ]))),
+    ]));
+  }
+
   const pastPanel = el('div', { class: 'tk-panel', role: 'tabpanel', 'aria-labelledby': 'tk-tab-past' });
   if (past.length > 0) {
     // A past event opened from a row (or after buying) shows big, without a QR code.
-    if (wanted && past.includes(wanted)) pastPanel.append(await heroNode(wanted, true));
+    if (wanted && past.includes(wanted)) pastPanel.append(await heroNode(wanted, true, live));
     pastPanel.append(el('div', { class: 'tk-past-grid' }, past.map(pastRow)));
   } else {
     pastPanel.append(el('p', { class: 'event-row__meta', text: 'No past events yet.' }));
