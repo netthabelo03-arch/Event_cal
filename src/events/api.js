@@ -5,6 +5,7 @@ import { withPromoted } from '../boosts/rules.js';
 import { getClient } from '../auth/client.js';
 import { clipPath, startsAtIso } from './rules.js';
 import { cleanSearch } from './discovery.js';
+import { KEEP_SECONDS } from '../media/keep.js';
 
 const BUCKET = 'clips';
 const COLUMNS = 'id, host_id, host_name, title, description, starts_at, ends_at, venue, city, category, clip_path, clip_seconds, photo_paths, teams, status, reject_reason, created_at, view_count, refund_days';
@@ -26,7 +27,7 @@ export async function clipUrl(path) {
 /** Upload a clip in one go (used when no background upload was started). */
 async function uploadClip(client, userId, file, crop = null) {
   const path = clipPath(userId, file.type, crypto.randomUUID(), crop);
-  const upload = await client.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+  const upload = await client.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false, cacheControl: KEEP_SECONDS });
   if (upload.error) throw upload.error;
   return path;
 }

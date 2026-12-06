@@ -17,12 +17,22 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <script>
+    // plusespot never runs inside another site's page: a hidden frame could
+    // trick someone into pressing buttons they cannot see.
+    if (window.top !== window.self) {
+      document.documentElement.style.display = 'none';
+      try { window.top.location = window.self.location.href; } catch (e) {}
+    }
+  </script>
+  <link rel="preconnect" href="https://tylodszndhehbiedlqjp.supabase.co" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
   <!-- version:start (written by tools/stamp.mjs) -->
   <link rel="stylesheet" href="src/theme/tokens.css?v=0eaaf9d3aa">
-  <link rel="stylesheet" href="src/app.css?v=44f59f2c28">
+  <link rel="stylesheet" href="src/app.css?v=3f19a9f6e1">
   <script type="importmap">
   {
     "imports": {
@@ -35,9 +45,9 @@
       "./src/alerts/api.js": "./src/alerts/api.js?v=dfa1e2beba",
       "./src/alerts/ask.js": "./src/alerts/ask.js?v=cd1e414c26",
       "./src/alerts/box.js": "./src/alerts/box.js?v=3c09221444",
-      "./src/app.js": "./src/app.js?v=e556f814ca",
+      "./src/app.js": "./src/app.js?v=b8ec18e0e5",
       "./src/auth/api.js": "./src/auth/api.js?v=4ff8daf58d",
-      "./src/auth/client.js": "./src/auth/client.js?v=7eac56a056",
+      "./src/auth/client.js": "./src/auth/client.js?v=3231ce8da8",
       "./src/auth/errors.js": "./src/auth/errors.js?v=052150c53c",
       "./src/auth/validate.js": "./src/auth/validate.js?v=00a9da6bf6",
       "./src/boosts/api.js": "./src/boosts/api.js?v=a2c27d7fad",
@@ -45,7 +55,7 @@
       "./src/config.js": "./src/config.js?v=4807f201df",
       "./src/discoverside.js": "./src/discoverside.js?v=88394efb5d",
       "./src/dom.js": "./src/dom.js?v=53cd9d1629",
-      "./src/events/api.js": "./src/events/api.js?v=5935a2998e",
+      "./src/events/api.js": "./src/events/api.js?v=16e07b775c",
       "./src/events/bits.js": "./src/events/bits.js?v=ac172c4bbb",
       "./src/events/cards.js": "./src/events/cards.js?v=84207ac1a6",
       "./src/events/discovery.js": "./src/events/discovery.js?v=d404b573bc",
@@ -53,7 +63,7 @@
       "./src/events/feed.js": "./src/events/feed.js?v=0f7736324a",
       "./src/events/likes.js": "./src/events/likes.js?v=90e134131c",
       "./src/events/palette.js": "./src/events/palette.js?v=9e5bb2577f",
-      "./src/events/photos.js": "./src/events/photos.js?v=6ac6916144",
+      "./src/events/photos.js": "./src/events/photos.js?v=b59c854f9c",
       "./src/events/preview.js": "./src/events/preview.js?v=6facda5633",
       "./src/events/rotator.js": "./src/events/rotator.js?v=688a964fa9",
       "./src/events/rules.js": "./src/events/rules.js?v=c9fac7590b",
@@ -69,9 +79,10 @@
       "./src/media/croprules.js": "./src/media/croprules.js?v=5b59b6872e",
       "./src/media/fit.js": "./src/media/fit.js?v=93855a7370",
       "./src/media/frame.js": "./src/media/frame.js?v=ad4ea842d6",
+      "./src/media/keep.js": "./src/media/keep.js?v=2651b9b429",
       "./src/music/about.js": "./src/music/about.js?v=abf0655e6e",
       "./src/music/aboutbox.js": "./src/music/aboutbox.js?v=40d5d09441",
-      "./src/music/api.js": "./src/music/api.js?v=d16b539a30",
+      "./src/music/api.js": "./src/music/api.js?v=5b994cd908",
       "./src/music/cards.js": "./src/music/cards.js?v=0e1b04c7a6",
       "./src/music/deck.js": "./src/music/deck.js?v=a030b602cc",
       "./src/music/disputes.js": "./src/music/disputes.js?v=2128d2c598",
@@ -137,6 +148,59 @@
     }
   }
   </script>
+  <link rel="modulepreload" href="./src/alerts/api.js?v=dfa1e2beba">
+  <link rel="modulepreload" href="./src/alerts/ask.js?v=cd1e414c26">
+  <link rel="modulepreload" href="./src/app.js?v=b8ec18e0e5">
+  <link rel="modulepreload" href="./src/auth/api.js?v=4ff8daf58d">
+  <link rel="modulepreload" href="./src/auth/client.js?v=3231ce8da8">
+  <link rel="modulepreload" href="./src/auth/errors.js?v=052150c53c">
+  <link rel="modulepreload" href="./src/auth/validate.js?v=00a9da6bf6">
+  <link rel="modulepreload" href="./src/boosts/rules.js?v=ec20850114">
+  <link rel="modulepreload" href="./src/config.js?v=4807f201df">
+  <link rel="modulepreload" href="./src/discoverside.js?v=88394efb5d">
+  <link rel="modulepreload" href="./src/dom.js?v=53cd9d1629">
+  <link rel="modulepreload" href="./src/events/api.js?v=16e07b775c">
+  <link rel="modulepreload" href="./src/events/bits.js?v=ac172c4bbb">
+  <link rel="modulepreload" href="./src/events/discovery.js?v=d404b573bc">
+  <link rel="modulepreload" href="./src/events/featured.js?v=3673cdbec7">
+  <link rel="modulepreload" href="./src/events/feed.js?v=0f7736324a">
+  <link rel="modulepreload" href="./src/events/palette.js?v=9e5bb2577f">
+  <link rel="modulepreload" href="./src/events/photos.js?v=b59c854f9c">
+  <link rel="modulepreload" href="./src/events/preview.js?v=6facda5633">
+  <link rel="modulepreload" href="./src/events/rotator.js?v=688a964fa9">
+  <link rel="modulepreload" href="./src/events/rules.js?v=c9fac7590b">
+  <link rel="modulepreload" href="./src/events/saved.js?v=b423841d9b">
+  <link rel="modulepreload" href="./src/events/tiles.js?v=5f4025d01b">
+  <link rel="modulepreload" href="./src/fresh.js?v=2f5ea75ad6">
+  <link rel="modulepreload" href="./src/gate.js?v=8fbfedb92e">
+  <link rel="modulepreload" href="./src/gotickets.js?v=af9e8001b7">
+  <link rel="modulepreload" href="./src/media/croprules.js?v=5b59b6872e">
+  <link rel="modulepreload" href="./src/media/fit.js?v=93855a7370">
+  <link rel="modulepreload" href="./src/media/frame.js?v=ad4ea842d6">
+  <link rel="modulepreload" href="./src/media/keep.js?v=2651b9b429">
+  <link rel="modulepreload" href="./src/music/api.js?v=5b994cd908">
+  <link rel="modulepreload" href="./src/music/cards.js?v=0e1b04c7a6">
+  <link rel="modulepreload" href="./src/music/deck.js?v=a030b602cc">
+  <link rel="modulepreload" href="./src/music/nowplaying.js?v=2577d6d8fa">
+  <link rel="modulepreload" href="./src/music/rules.js?v=97ce4c21b0">
+  <link rel="modulepreload" href="./src/music/shareclip.js?v=3b3b3ebfd7">
+  <link rel="modulepreload" href="./src/music/social.js?v=7433e93ad3">
+  <link rel="modulepreload" href="./src/music/socialui.js?v=bda21b4a36">
+  <link rel="modulepreload" href="./src/music/ticks.js?v=c1bd1cae0e">
+  <link rel="modulepreload" href="./src/next.js?v=1ac248dee7">
+  <link rel="modulepreload" href="./src/reminders/grid.js?v=3670584643">
+  <link rel="modulepreload" href="./src/roles.js?v=89af311d11">
+  <link rel="modulepreload" href="./src/router.js?v=6ab02341ef">
+  <link rel="modulepreload" href="./src/rules/clip.js?v=6b51ef52a7">
+  <link rel="modulepreload" href="./src/sample.js?v=c2dbc12960">
+  <link rel="modulepreload" href="./src/screens/discover.js?v=31d3c4a49b">
+  <link rel="modulepreload" href="./src/screens/headlines.js?v=46fbcc7096">
+  <link rel="modulepreload" href="./src/screens/legal.js?v=fe3919af65">
+  <link rel="modulepreload" href="./src/tabbar.js?v=8e5ab603d2">
+  <link rel="modulepreload" href="./src/theme.js?v=88aab55892">
+  <link rel="modulepreload" href="./src/tickets/rules.js?v=0224559394">
+  <link rel="modulepreload" href="./src/usermenu.js?v=4c8dd9ee82">
+  <link rel="modulepreload" href="./src/viewer.js?v=cd3643e020">
   <!-- version:end -->
   <script>
     // If a phone mixed old and new files during an update and the app could
@@ -155,6 +219,10 @@
   </script>
 </head>
 <body>
+  <script>
+    // Screens with the laptop side menu keep its room from the first paint (see start() in src/app.js).
+    if (!/^#\/(signin|signup|forgot|new-password|door|play|terms|privacy)/.test(location.hash)) document.body.classList.add('starting');
+  </script>
   <div class="shell">
     <!-- Decorative moving panel beside the sign-in screens on big screens. -->
     <aside class="showcase" aria-hidden="true">

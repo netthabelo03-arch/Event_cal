@@ -3,7 +3,10 @@
 
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../config.js';
 
-const LIBRARY_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+// An exact version, never "@2": a floating address would run whatever was
+// published last, unseen and untested, on every phone (security review, Dec 2026).
+// To move up: change the number, run the app's journeys, then deploy.
+export const LIBRARY_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
 
 let clientPromise = null;
 

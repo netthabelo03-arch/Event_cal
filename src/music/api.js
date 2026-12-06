@@ -4,6 +4,7 @@
 import { getClient } from '../auth/client.js';
 import { clipPath } from '../events/rules.js';
 import { audioPath } from './rules.js';
+import { KEEP_SECONDS } from '../media/keep.js';
 
 const BUCKET = 'clips';
 const AUDIO_BUCKET = 'audio';
@@ -19,7 +20,7 @@ export async function audioUrl(path) {
 async function uploadAudio(client, userId, form) {
   if (!form.audioFile) return { path: null, seconds: null };
   const path = audioPath(userId, form.audioFile.type, crypto.randomUUID());
-  const upload = await client.storage.from(AUDIO_BUCKET).upload(path, form.audioFile, { contentType: form.audioFile.type, upsert: false });
+  const upload = await client.storage.from(AUDIO_BUCKET).upload(path, form.audioFile, { contentType: form.audioFile.type, upsert: false, cacheControl: KEEP_SECONDS });
   if (upload.error) throw upload.error;
   return { path, seconds: Math.round(form.audioSeconds * 10) / 10 };
 }
@@ -28,7 +29,7 @@ async function uploadAudio(client, userId, form) {
 export async function createTrack(userId, artistName, form) {
   const client = await getClient();
   const path = clipPath(userId, form.clipFile.type, crypto.randomUUID(), form.clipCrop ?? null);
-  const upload = await client.storage.from(BUCKET).upload(path, form.clipFile, { contentType: form.clipFile.type, upsert: false });
+  const upload = await client.storage.from(BUCKET).upload(path, form.clipFile, { contentType: form.clipFile.type, upsert: false, cacheControl: KEEP_SECONDS });
   if (upload.error) throw upload.error;
   const audio = await uploadAudio(client, userId, form);
   const { data, error } = await client
@@ -123,7 +124,7 @@ export async function resubmitTrack(userId, trackId, form) {
   let seconds = null;
   if (form.clipFile) {
     path = clipPath(userId, form.clipFile.type, crypto.randomUUID(), form.clipCrop ?? null);
-    const upload = await client.storage.from(BUCKET).upload(path, form.clipFile, { contentType: form.clipFile.type, upsert: false });
+    const upload = await client.storage.from(BUCKET).upload(path, form.clipFile, { contentType: form.clipFile.type, upsert: false, cacheControl: KEEP_SECONDS });
     if (upload.error) throw upload.error;
     seconds = Math.round(form.clipSeconds * 10) / 10;
   }
