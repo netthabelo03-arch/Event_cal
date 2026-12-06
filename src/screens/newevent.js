@@ -3,6 +3,7 @@
 // The same form, opened with an event's id (#/edit-event/<id>), edits an event
 // that was not approved and sends it back for review.
 
+import { smallerClip, sizeWords } from '../media/shrink.js';
 import { isHost } from '../roles.js';
 import { MAX_CLIP_SECONDS, FEED_SECONDS } from '../rules/clip.js';
 import { CATEGORIES, CLIP_TYPES, checkClip, checkEvent, johannesburgParts, MAX_EVENT_DAYS, startsAtIso } from '../events/rules.js';
@@ -143,6 +144,8 @@ export async function renderNewEvent({ session, id = null }) {
   };
 
   let clipCrop = null;
+  // Settles when a chosen clip has been made smaller; sending the form waits for it.
+  let shrinking = Promise.resolve();
   clipInput.addEventListener('change', async () => {
     stopUpload();
     clipFile = clipInput.files[0] ?? null;
@@ -167,7 +170,18 @@ export async function renderNewEvent({ session, id = null }) {
     clipCrop = await openCropper({ kind: 'video', file: picked });
     if (picked !== clipFile) return;
     if (clipCrop) clipStatus.textContent += ' · cropped';
-    upload = startClipUpload(session.user.id, picked, showUpload, clipCrop);
+    // Make it smaller first (and .mov into .mp4), then the upload starts. See src/media/shrink.js.
+    const words = clipStatus.textContent;
+    let finished = () => {};
+    shrinking = new Promise((resolve) => { finished = resolve; });
+    const small = await smallerClip(picked, (share) => {
+      if (picked === clipFile) clipStatus.textContent = `${words} · making it smaller for mobile data, ${Math.round(share * 100)}%`;
+    });
+    finished();
+    if (picked !== clipFile) return;
+    clipFile = small.file;
+    clipStatus.textContent = small.shrunk ? `${words} · made smaller: ${sizeWords(picked.size)} to ${sizeWords(small.file.size)}` : words;
+    upload = startClipUpload(session.user.id, small.file, showUpload, clipCrop);
   });
 
   // Photos (038): up to 4, with or without the video; at least 1 photo or a video.
@@ -377,6 +391,7 @@ export async function renderNewEvent({ session, id = null }) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    await shrinking;
     message.clear();
     const values = {
       title: title.input.value,

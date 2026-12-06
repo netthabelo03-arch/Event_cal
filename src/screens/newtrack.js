@@ -3,6 +3,7 @@
 // The same form, opened with a track's id, edits a track that was not
 // approved and sends it back for review.
 
+import { smallerClip, sizeWords } from '../media/shrink.js';
 import { isArtist } from '../roles.js';
 import { MAX_CLIP_SECONDS } from '../rules/clip.js';
 import { CLIP_TYPES, checkClip } from '../events/rules.js';
@@ -78,6 +79,8 @@ export async function renderNewTrack({ session, id }) {
   let clipFile = null;
   let clipSeconds = null;
   let clipCrop = null;
+  // Settles when a chosen clip has been made smaller; sending the form waits for it.
+  let shrinking = Promise.resolve();
   const clipInput = el('input', { id: 'clip', type: 'file', accept: Object.keys(CLIP_TYPES).join(','), class: 'file-input' });
   const clipStatus = el('p', { class: 'field__hint', text: editing ? 'Your current clip is kept unless you choose a new one.' : 'A short video of you performing, or a visual for the track. It previews on Discover and loops behind your track while it plays.' });
   const clipError = errorLine();
@@ -104,6 +107,17 @@ export async function renderNewTrack({ session, id }) {
     if (picked !== clipFile) return;
     clipCrop = crop;
     if (clipCrop) clipStatus.textContent += ' · cropped';
+    // Make it smaller (and .mov into .mp4) before it is uploaded. See src/media/shrink.js.
+    const words = clipStatus.textContent;
+    let finished = () => {};
+    shrinking = new Promise((resolve) => { finished = resolve; });
+    const small = await smallerClip(picked, (share) => {
+      if (picked === clipFile) clipStatus.textContent = `${words} · making it smaller for mobile data, ${Math.round(share * 100)}%`;
+    });
+    finished();
+    if (picked !== clipFile) return;
+    clipFile = small.file;
+    clipStatus.textContent = small.shrunk ? `${words} · made smaller: ${sizeWords(picked.size)} to ${sizeWords(small.file.size)}` : words;
   });
 
   // The track itself (audio). Optional: without it the clip plays with its own sound.
@@ -184,6 +198,7 @@ export async function renderNewTrack({ session, id }) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    await shrinking;
     message.clear();
     const values = { title: title.input.value, genre, about: about.value, clipFile, clipSeconds, clipCrop, audioFile, audioSeconds };
     const { ok, errors } = checkTrack(values, { clipOptional: editing !== null });

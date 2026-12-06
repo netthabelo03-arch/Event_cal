@@ -48,8 +48,8 @@ test('043: one number per account, private, changed only after an emailed code',
   assert.match(sql, /returns boolean[\s\S]{0,200}select exists \(select 1 from public\.profiles p where p\.cell = p_cell/, 'cell_taken answers yes or no, never whose');
 });
 
-test('switched off until launch: the forms are unchanged, and the to-do list says how to switch it on', () => {
-  assert.equal(CELL_NUMBERS, false);
+test('switched on: sign-up and Profile ask for the number, and the to-do list said how', () => {
+  assert.equal(CELL_NUMBERS, true);
   assert.match(read('../src/screens/signup.js'), /const cell = CELL_NUMBERS \? field\(/);
   assert.match(read('../src/screens/profile.js'), /const cellBox = CELL_NUMBERS \? await cellSection\(session\) : null;/);
   assert.match(read('../src/screens/profile.js'), /await confirmCellCode\(email, code\.value\);\n\s+askForNumber\(\);/, 'the new number is asked for only after the code');

@@ -1,5 +1,6 @@
 // Cards for real tracks and artists, shared by Discover and artist pages.
 
+import { lazyVideo } from '../media/lazy.js';
 import { clipUrl } from '../events/api.js';
 import { genreName, genreTone } from './rules.js';
 import { initials } from '../sample.js';
@@ -13,7 +14,7 @@ import { frameClip } from '../media/frame.js';
 export async function trackCard(track) {
   const video = el('video', { class: 'card__art card__clip', muted: '', playsinline: '', preload: 'metadata', 'aria-hidden': 'true' });
   video.muted = true;
-  video.src = await clipUrl(track.clip_path);
+  lazyVideo(video, await clipUrl(track.clip_path));
   frameClip(video, track.clip_path);
   const node = el('a', { class: 'card card--event', href: `#/track/${track.id}` }, [
     video,

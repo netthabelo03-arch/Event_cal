@@ -74,7 +74,7 @@ test('a cut photo keeps its crop’s shape and is at most 1600 px on the long si
 
 test('the crop screen opens when a photo or a video is picked, and cropped clips are framed wherever they play', () => {
   const event = read('../src/screens/newevent.js');
-  assert.match(event, /clipCrop = await openCropper\(\{ kind: 'video', file: picked \}\);\n\s+if \(picked !== clipFile\) return;[\s\S]{0,120}upload = startClipUpload\(session\.user\.id, picked, showUpload, clipCrop\);/, 'crop first, then the upload starts under the cropped name');
+  assert.match(event, /clipCrop = await openCropper\(\{ kind: 'video', file: picked \}\);\n\s+if \(picked !== clipFile\) return;[\s\S]{0,900}upload = startClipUpload\(session\.user\.id, small\.file, showUpload, clipCrop\);/, 'crop first, then the upload starts under the cropped name');
   assert.match(event, /if \(photos\.length < MAX_PHOTOS\) photos\.push\(await cutPhoto\(file, crop\)\);/, 'photos are really cut before they upload');
   const track = read('../src/screens/newtrack.js');
   assert.match(track, /const crop = await openCropper\(\{ kind: 'video', file: picked \}\);/);

@@ -65,7 +65,7 @@ test('S11 colours: CSS values, and no flicker on tiny changes', () => {
 });
 
 test('S11 colours: the feed and the music player read the clip, with permission', () => {
-  assert.match(read('../src/screens/feed.js'), /video\.crossOrigin = 'anonymous';\s*video\.src/);
+  assert.match(read('../src/screens/feed.js'), /video\.crossOrigin = 'anonymous';\s*(\/\/[^\n]*\n\s*)?lazyVideo\(video, videoSrc\)/);
   assert.match(read('../src/screens/feed.js'), /attachBackdrop\(video, backdrop, \{ colourTarget: node \}\)/);
   assert.match(read('../src/music/player.js'), /attachBackdrop\(video, backdrop, \{ colourTarget: node \}\)/);
   assert.match(read('../src/app.css'), /@property --clip-accent/);
