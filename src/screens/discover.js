@@ -20,6 +20,7 @@ import { hashFor } from '../router.js';
 import { loadViewer } from '../viewer.js';
 import { topBar, displayName } from '../usermenu.js';
 import { el, icon, linkTo } from '../dom.js';
+import { NOW, shownSides } from '../switches.js';
 
 function sampleCard(kind, item) {
   return el('a', { class: `card card--${kind}`, href: hashFor({ screen: 'detail', kind, id: item.id }) }, [
@@ -150,7 +151,7 @@ function eventsSide(liveEvents, { profile, session, eventsFailed }) {
       onGrid,
       onEmpty,
     ]),
-    ...(real ? [feed] : []),
+    ...(real && NOW.feed ? [feed] : []),
     later,
   ];
 }
@@ -240,12 +241,14 @@ export async function renderDiscover({ session, id = null }) {
   if (isHost(profile)) {
     roleLink = el('p', { class: 'link-row' }, [`You are signed in as ${isArtist(profile) ? 'an Artist & Host' : 'a Host'}. `, linkTo('#/new-event', 'Promote an event')]);
   }
-  if (isArtist(profile)) {
+  if (NOW.music && isArtist(profile)) {
     musicLink = el('p', { class: 'link-row' }, [`You are signed in as ${isHost(profile) ? 'an Artist & Host' : 'an Artist'}. `, linkTo('#/new-track', 'Post your music')]);
   }
   if (profile && !roleLink && !musicLink) {
     // Everyone starts as a Goer; this is the way to become a Host or an Artist.
-    roleLink = el('p', { class: 'link-row' }, ['Hosting an event or making music? ', linkTo('#/profile', 'Switch to Host or Artist')]);
+    roleLink = el('p', { class: 'link-row' }, NOW.music
+      ? ['Hosting an event or making music? ', linkTo('#/profile', 'Switch to Host or Artist')]
+      : ['Hosting an event? ', linkTo('#/profile', 'Switch to Host')]);
   }
 
   // Everyone, signed in or not: Events | Music at the top (the side menu on a
@@ -283,7 +286,7 @@ export async function renderDiscover({ session, id = null }) {
   const bar = topBar({ profile, session, admin });
   // Both sides are on the page already, so the bottom bar and the side menu can
   // change side at once, without loading the screen again (see switchDiscoverSide).
-  setDiscoverOnScreen({ view: eventsView, userId: session?.user?.id ?? null, show, side: () => side, sides: DISCOVER_SIDES.map((option) => option.id) });
+  setDiscoverOnScreen({ view: eventsView, userId: session?.user?.id ?? null, show, side: () => side, sides: shownSides(DISCOVER_SIDES).map((option) => option.id) });
   show(side);
   // The side menu is on the page only once returned, so mark it again then.
   setTimeout(() => show(side), 0);
@@ -297,8 +300,8 @@ export const DISCOVER_SIDES = [
 ];
 
 /** A known side, Events otherwise. */
-export function discoverSide(value) {
-  return DISCOVER_SIDES.some((option) => option.id === value) ? value : 'events';
+export function discoverSide(value, on = NOW) {
+  return shownSides(DISCOVER_SIDES, on).some((option) => option.id === value) ? value : 'events';
 }
 
 const SIDE_KEY = 'plusespot.discover-side';

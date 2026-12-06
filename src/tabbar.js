@@ -4,6 +4,7 @@
 // whole window (the feed) or on the door scanner.
 
 import { el, icon } from './dom.js';
+import { shownTabs } from './switches.js';
 
 // A compass for Discover, headphones for Music, a play button in a frame for
 // the Feed, and a ticket with its tear line for Tickets.
@@ -37,7 +38,7 @@ let bar = null;
 /** Put the bar on the page once, then mark the current tab on every screen. */
 export function updateTabBar(route) {
   if (!bar) {
-    bar = el('nav', { class: 'tabbar', 'aria-label': 'Main' }, TABS.map((tab) => el('a', {
+    bar = el('nav', { class: 'tabbar', 'aria-label': 'Main' }, shownTabs(TABS).map((tab) => el('a', {
       href: tab.href, class: 'tabbar__item', 'data-tab': tab.id,
     }, [el('span', { class: 'tabbar__icon' }, [icon(tab.svg, 22)]), el('span', { class: 'tabbar__text', text: tab.text })])));
     document.body.append(bar);

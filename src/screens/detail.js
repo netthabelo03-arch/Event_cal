@@ -40,6 +40,7 @@ import { genreName, genreTone, playsLabel, popularFirst, mainGenre, artistsFrom 
 import { loadViewer } from '../viewer.js';
 import { topBar } from '../usermenu.js';
 import { el, icon, linkTo, whileBusy } from '../dom.js';
+import { NOW } from '../switches.js';
 
 const PLAY_ICON = '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"></path>';
 const SHARE_ICON = '<path d="M12 3v13M7 8l5-5 5 5M5 14v6h14v-6"></path>';
@@ -266,11 +267,15 @@ function factsBox(event) {
 /** The artists playing, as chips: those with music on plusespot link to it. */
 function lineupChips(artists, guests) {
   const chips = [
-    ...artists.map((artist) => el('a', { class: 'lineup-chip', href: `#/artist/${artist.id}` }, [
+    // While Music is switched off the names show without a link to listen.
+    ...artists.map((artist) => (NOW.music ? el('a', { class: 'lineup-chip', href: `#/artist/${artist.id}` }, [
       el('span', { class: 'lineup-chip__photo', 'aria-hidden': 'true', text: initials(artist.name) || 'A' }),
       el('span', { class: 'lineup-chip__name', text: artist.name }),
       el('span', { class: 'lineup-chip__listen', text: '▶ listen' }),
-    ])),
+    ]) : el('span', { class: 'lineup-chip lineup-chip--plain' }, [
+      el('span', { class: 'lineup-chip__photo', 'aria-hidden': 'true', text: initials(artist.name) || 'A' }),
+      el('span', { class: 'lineup-chip__name', text: artist.name }),
+    ]))),
     ...guests.map((name) => el('span', { class: 'lineup-chip lineup-chip--plain' }, [
       el('span', { class: 'lineup-chip__photo', 'aria-hidden': 'true', text: initials(name) || 'A' }),
       el('span', { class: 'lineup-chip__name', text: name }),

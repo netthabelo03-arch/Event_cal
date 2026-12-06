@@ -13,7 +13,8 @@ test('signed out too: Events | Music at the top, the same as after logging in', 
 test('signed in: Events | Music at the top; each side shows only its own things', async () => {
   const { DISCOVER_SIDES, discoverSide } = await import('../src/screens/discover.js');
   assert.deepEqual(DISCOVER_SIDES.map((side) => side.name), ['Events', 'Music']);
-  assert.equal(discoverSide('music'), 'music');
+  assert.equal(discoverSide('music', { feed: true, music: true }), 'music');
+  assert.equal(discoverSide('music', { feed: false, music: false }), 'events', 'Music switched off: Events');
   assert.equal(discoverSide('events'), 'events');
   assert.equal(discoverSide(null), 'events', 'starts on Events');
   assert.equal(discoverSide('nonsense'), 'events');
