@@ -61,12 +61,18 @@ export function checkTicketTypes(rows) {
 }
 
 /**
- * Sales stop once this share of a ticket type is sold. The database enforces
- * the same limit (sellable_tickets in supabase/015_sales_limit.sql).
+ * The share of a ticket type that can be sold: all of it (since 6 Dec 2026;
+ * it was 90%). The database enforces the same (sellable_tickets, script 052).
  */
-export const SELL_LIMIT = 0.9;
+export const SELL_LIMIT = 1;
 
-/** How many of a ticket type can be sold: 90% of those offered, rounded down, and at least one. */
+/**
+ * The highest "% sold" a buyer is ever shown. Tickets go on selling past it,
+ * and the next thing a buyer sees is "Sold out".
+ */
+export const SHOWN_LIMIT = 0.9;
+
+/** How many of a ticket type can be sold: every one offered. */
 export function sellable(type) {
   return Math.max(1, Math.floor(type.quantity * SELL_LIMIT));
 }
@@ -79,7 +85,7 @@ export function remaining(type) {
 /** The share of a ticket type that is sold, as a whole percentage. It stops at 90. */
 export function percentSold(type) {
   if (!(type.quantity > 0)) return 0;
-  return Math.min(SELL_LIMIT * 100, Math.floor((type.sold / type.quantity) * 100));
+  return Math.min(SHOWN_LIMIT * 100, Math.floor((type.sold / type.quantity) * 100));
 }
 
 /** How many of a ticket type someone can start buying now: what is left, less what other people are paying for. */
@@ -88,13 +94,13 @@ export function buyable(type) {
 }
 
 /**
- * The steps at which buyers are shown how much is sold, highest first. The
- * percentage is of the tickets that can be sold (so 100% is sold out). Below
- * 75% nothing is shown; above 95% nothing new is shown until "Sold out".
+ * The steps at which buyers are shown how much is sold, highest first. Below
+ * 75% nothing is shown; from 90% it stays at "90% sold" while tickets go on
+ * selling, until "Sold out".
  */
-export const SALES_STEPS = [95, 90, 85, 75];
+export const SALES_STEPS = [90, 85, 75];
 
-/** The step to show for a share of the sellable tickets: 75, 85, 90, 95, or null (show nothing). */
+/** The step to show for a share of the tickets: 75, 85, 90, or null (show nothing). */
 export function salesStep(percentOfSellable) {
   return SALES_STEPS.find((step) => percentOfSellable >= step) ?? null;
 }
@@ -150,15 +156,14 @@ export function eventSales(types) {
   const soldOut = list.every((type) => remaining(type) === 0);
   const offered = list.reduce((sum, type) => sum + type.quantity, 0);
   const sold = list.reduce((sum, type) => sum + type.sold, 0);
-  return { percent: soldOut ? SELL_LIMIT * 100 : Math.min(SELL_LIMIT * 100, Math.floor((sold / offered) * 100)), soldOut };
+  return { percent: soldOut ? 100 : Math.min(SHOWN_LIMIT * 100, Math.floor((sold / offered) * 100)), soldOut };
 }
 
 /** "Sold out", a step such as "85% of tickets sold", or before 75% "Tickets available" / "Selling fast", for an event. */
 export function eventSalesLabel(sales) {
   if (!sales) return '';
   if (sales.soldOut) return 'Sold out';
-  // sales.percent is of all tickets; steps are of the tickets that can be sold.
-  const share = Math.floor((sales.percent * 100) / (SELL_LIMIT * 100));
+  const share = sales.percent;
   const step = salesStep(share);
   return step === null ? earlyWords(share) : `${step}% of tickets sold`;
 }

@@ -92,20 +92,23 @@ export function pushPayload(event, appUrl) {
 
 // ---------------------------------------------------------------------------
 // Sales notices: people who set a reminder for an event, or hold a ticket for
-// it, are told as its tickets pass 75%, 85%, 90% and 95% sold, then once more
-// when it is sold out. The percentages are of the tickets that can be sold
-// (90% of each ticket type), the same steps the app shows (src/tickets/rules.js);
-// a test checks they agree.
+// it, are told as its tickets pass 75%, 85% and 90% sold, then once more
+// when it is sold out. Every ticket can be sold; the percentage people are told
+// stops at 90, the same steps the app shows (src/tickets/rules.js); a test
+// checks they agree.
 // ---------------------------------------------------------------------------
 
-/** Share of each ticket type that can be sold. */
-export const SELL_LIMIT = 0.9;
+/** Share of each ticket type that can be sold: all of it. */
+export const SELL_LIMIT = 1;
+
+/** The highest "% sold" anyone is told; after it comes "sold out". */
+export const SHOWN_LIMIT = 0.9;
 
 /** The points at which people are told, as percentages. 100 means sold out. */
-export const SALES_MILESTONES = [75, 85, 90, 95, 100];
+export const SALES_MILESTONES = [75, 85, 90, 100];
 
 /** The same steps the app shows, highest first. */
-const STEPS = [95, 90, 85, 75];
+const STEPS = [90, 85, 75];
 
 function sellable(type) {
   return Math.max(1, Math.floor(type.quantity * SELL_LIMIT));
@@ -121,16 +124,14 @@ export function eventSales(types) {
   const soldOut = list.every((type) => type.sold >= sellable(type));
   const offered = list.reduce((sum, type) => sum + type.quantity, 0);
   const sold = list.reduce((sum, type) => sum + type.sold, 0);
-  return { percent: soldOut ? SELL_LIMIT * 100 : Math.min(SELL_LIMIT * 100, Math.floor((sold / offered) * 100)), soldOut };
+  return { percent: soldOut ? 100 : Math.min(SHOWN_LIMIT * 100, Math.floor((sold / offered) * 100)), soldOut };
 }
 
-/** The highest milestone an event has reached: 0, 75, 85, 90, 95, or 100 (sold out). */
+/** The highest milestone an event has reached: 0, 75, 85, 90, or 100 (sold out). */
 export function salesMilestone(sales) {
   if (!sales) return 0;
   if (sales.soldOut) return 100;
-  // sales.percent is of all tickets; the steps are of the tickets that can be sold.
-  const share = Math.floor((sales.percent * 100) / (SELL_LIMIT * 100));
-  return STEPS.find((step) => share >= step) ?? 0;
+  return STEPS.find((step) => sales.percent >= step) ?? 0;
 }
 
 /**

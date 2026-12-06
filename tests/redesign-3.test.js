@@ -26,7 +26,8 @@ test('dayVenue, priceBadge and salesLine, as cards show them', () => {
   assert.equal(priceBadge([{ price_cents: 15000 }, { price_cents: 35000 }]), 'from R150');
   assert.equal(priceBadge([{ price_cents: 0 }]), 'Free');
   assert.equal(priceBadge([]), '');
-  assert.equal(salesLine([{ quantity: 100, sold: 82, price_cents: 100 }]), '90% sold', 'steps of the sellable 90%, as everywhere else');
+  assert.equal(salesLine([{ quantity: 100, sold: 82, price_cents: 100 }]), '75% sold', 'the same steps as everywhere else');
+  assert.equal(salesLine([{ quantity: 100, sold: 99, price_cents: 100 }]), '90% sold', 'it stays at 90 until the last ticket is gone');
   assert.equal(salesLine([{ quantity: 100, sold: 50, price_cents: 100 }]), 'Selling fast');
   assert.equal(salesLine([{ quantity: 100, sold: 100, price_cents: 100 }]), 'Sold out');
   assert.equal(salesLine([{ quantity: 100, sold: 2, price_cents: 0 }]), 'Open to all');

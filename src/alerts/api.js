@@ -10,7 +10,7 @@ export const NEVER_ASKED = Object.freeze({ asked: false, newEvents: false, ticke
 /** The three switches, in the order My reminders shows them. */
 export const ALERT_KINDS = [
   { id: 'newEvents', name: 'New events', note: 'When an artist or team you follow, or a Host whose event you went to, has a new event approved.' },
-  { id: 'ticketSales', name: 'Tickets selling', note: 'When tickets for those events, or events you set a reminder or hold a ticket for, pass 75%, 85%, 90% and 95% sold, and when they sell out.' },
+  { id: 'ticketSales', name: 'Tickets selling', note: 'When tickets for those events, or events you set a reminder or hold a ticket for, pass 75%, 85% and 90% sold, and when they sell out.' },
   { id: 'reminders', name: 'The day before and 2 hours before', note: 'For events you tapped “Remind me” on. As today.' },
 ];
 
