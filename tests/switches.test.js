@@ -17,9 +17,9 @@ test('the Feed and Music are switched off for now', () => {
 });
 
 test('off: the bottom bar keeps Discover and Tickets only', () => {
-  assert.deepEqual(shownTabs(TABS, OFF).map((tab) => tab.text), ['Discover', 'Tickets']);
-  assert.deepEqual(shownTabs(TABS, ON).map((tab) => tab.text), ['Discover', 'Music', 'Feed', 'Tickets']);
-  assert.deepEqual(shownTabs(TABS, { feed: true, music: false }).map((tab) => tab.text), ['Discover', 'Feed', 'Tickets']);
+  assert.deepEqual(shownTabs(TABS, OFF).map((tab) => tab.text), ['Discover', 'Reminders', 'Tickets']);
+  assert.deepEqual(shownTabs(TABS, ON).map((tab) => tab.text), ['Discover', 'Music', 'Feed', 'Reminders', 'Tickets']);
+  assert.deepEqual(shownTabs(TABS, { feed: true, music: false }).map((tab) => tab.text), ['Discover', 'Feed', 'Reminders', 'Tickets']);
 });
 
 test('off: every Feed and Music address opens Discover', () => {
