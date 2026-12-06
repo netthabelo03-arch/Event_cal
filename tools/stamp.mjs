@@ -81,11 +81,63 @@ export function versionBlock(root = ROOT) {
 const START = '<!-- version:start (written by tools/stamp.mjs) -->';
 const END = '<!-- version:end -->';
 
+const POLICY_START = '<!-- policy:start (written by tools/stamp.mjs) -->';
+const POLICY_END = '<!-- policy:end -->';
+
+/** Where plusespot's data lives. The only outside address the app may talk to, besides the two below. */
+export const DATA_HOST = 'tylodszndhehbiedlqjp.supabase.co';
+
+/**
+ * The page's content security policy: the browser's list of where code,
+ * pictures, video and data may come from. Anything not on the list is refused,
+ * so code slipped into the page from elsewhere cannot run or send data away.
+ *
+ * - Code: plusespot's own files, the three libraries on cdn.jsdelivr.net, and
+ *   the small scripts written into index.html itself, each named by its
+ *   fingerprint (so a changed or added one is refused until stamped again).
+ *   No "eval".
+ * - Data: only plusespot's own database.
+ * - Pictures, video, sound: plusespot's own files and storage.
+ * - Fonts and their styles: Google Fonts.
+ * - No plugins, no frames, forms only to plusespot itself.
+ *
+ * @param {string[]} scriptHashes fingerprints of the inline scripts, as 'sha256-…'
+ */
+export function contentPolicy(scriptHashes) {
+  return [
+    "default-src 'self'",
+    `script-src 'self' https://cdn.jsdelivr.net ${scriptHashes.map((hash) => `'${hash}'`).join(' ')}`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    `img-src 'self' data: blob: https://${DATA_HOST}`,
+    `media-src 'self' blob: https://${DATA_HOST}`,
+    `connect-src 'self' https://${DATA_HOST} wss://${DATA_HOST} https://cdn.jsdelivr.net`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "frame-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
+/** The fingerprint of every script written into the page itself (those with no src), in page order. */
+export function inlineScriptHashes(html) {
+  return [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+    .map((match) => `sha256-${createHash('sha256').update(match[1], 'utf8').digest('base64')}`);
+}
+
 export function stampedIndex(html, block) {
   const from = html.indexOf(START);
   const to = html.indexOf(END);
   if (from < 0 || to < from) throw new Error('index.html has no version markers');
-  return `${html.slice(0, from + START.length)}\n${block}\n  ${html.slice(to)}`;
+  const versioned = `${html.slice(0, from + START.length)}\n${block}\n  ${html.slice(to)}`;
+  // The policy names the page's own scripts by fingerprint, the import map among them, so it is written last.
+  const start = versioned.indexOf(POLICY_START);
+  const end = versioned.indexOf(POLICY_END);
+  if (start < 0 || end < start) throw new Error('index.html has no policy markers');
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${contentPolicy(inlineScriptHashes(versioned))}">`;
+  return `${versioned.slice(0, start + POLICY_START.length)}\n  ${meta}\n  ${versioned.slice(end)}`;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
