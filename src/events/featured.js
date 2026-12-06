@@ -4,6 +4,7 @@
 // can swipe (phone) or use the arrows (laptop); touching or pointing at the
 // tile pauses it. One promoted event simply keeps the tile: nothing moves.
 
+import { pageMoving, onScreen } from '../steady.js';
 import { clipUrl } from './api.js';
 import { rotatingPicture } from './rotator.js';
 import { mosaicTile } from './tiles.js';
@@ -121,7 +122,9 @@ export function featuredStrip(events, { categoryName, onTickets }) {
     node.classList.add('is-running');
     timer = setTimeout(() => {
       if (!node.isConnected) return;
-      if (document.hidden) { restart(); return; }
+      // Wait a turn while the tab is hidden, while the person is scrolling or touching the page,
+      // or while the strip is off the screen: moving it then makes a phone's page judder.
+      if (document.hidden || pageMoving() || !onScreen(stage)) { restart(); return; }
       go(current + 1);
     }, FEATURED_SECONDS * 1000);
   }

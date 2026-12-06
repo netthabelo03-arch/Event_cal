@@ -3,6 +3,8 @@
 // advert. "Find your next event" always comes first; the rest are shuffled,
 // and "chieftown to the world 👶 Masigwena" comes back after every five lines.
 
+import { pageMoving, onScreen } from '../steady.js';
+
 export const HEADLINES = [
   // Finding events
   'Find your next event',
@@ -186,6 +188,8 @@ export function headline(make) {
       return;
     }
     seen = true;
+    // Not in the middle of a scroll, and not while out of sight (see src/steady.js).
+    if (pageMoving() || !onScreen(node)) return;
     line.classList.add('is-leaving');
     setTimeout(() => {
       index += 1;

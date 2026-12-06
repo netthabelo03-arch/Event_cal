@@ -2,6 +2,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html, body { height: 100%; }
+/* The page moves up and down only: nothing can drag it sideways while scrolling (steady scrolling, Dec 2026). */
+html, body { overflow-x: clip; overscroll-behavior-x: none; }
 
 body {
   margin: 0;
@@ -770,7 +772,7 @@ body.full .app { max-width: none; padding: 0; gap: 0; }
 
 /* The track player shows its video as the feed does: filling a tall frame.
    On phones it fills the width of the screen. */
-.player { aspect-ratio: 9 / 16; max-width: 420px; max-height: 82vh; max-height: 82dvh; }
+.player { aspect-ratio: 9 / 16; max-width: 420px; max-height: 82vh; max-height: 82svh; }
 .player__video { object-fit: cover; background: transparent; }
 .player__shade { background: linear-gradient(transparent 55%, rgb(0 0 0 / 0.85)); }
 @media (max-width: 480px) {
@@ -1023,7 +1025,7 @@ body.full .app { max-width: none; padding: 0; gap: 0; }
 /* Song and artist pages: the song in a card shaped like its video, then the list of what plays next.
    --video-ratio is the video's width ÷ height, set once the video loads (9:16 until then).
    The card is never taller than most of the screen, and sits in the middle. */
-.player--card { --video-ratio: 0.5625; aspect-ratio: var(--video-ratio); width: min(100%, calc(72vh * var(--video-ratio))); width: min(100%, calc(72dvh * var(--video-ratio))); max-width: none; max-height: none; margin: 0 auto; border-radius: var(--radius-card); border: 1px solid var(--color-line-strong); }
+.player--card { --video-ratio: 0.5625; aspect-ratio: var(--video-ratio); width: min(100%, calc(72vh * var(--video-ratio))); width: min(100%, calc(72svh * var(--video-ratio))); max-width: none; max-height: none; margin: 0 auto; border-radius: var(--radius-card); border: 1px solid var(--color-line-strong); }
 .player--card .player__video { object-fit: cover; background: transparent; }
 .player--card .player__shade { background: linear-gradient(transparent 40%, rgb(0 0 0 / 0.85)); }
 .player--card .player__controls { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
@@ -1076,7 +1078,7 @@ body:has(.tabbar:not([hidden])) .app { padding-bottom: calc(88px + env(safe-area
 .np-from { margin: 0; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
 .np-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 0; background: transparent; color: var(--color-text); }
 .np-icon:hover { background: rgb(255 255 255 / 0.08); }
-.np-picture { --video-ratio: 0.5625; align-self: center; aspect-ratio: var(--video-ratio); width: min(100%, calc(52vh * var(--video-ratio))); width: min(100%, calc(52dvh * var(--video-ratio))); border-radius: var(--radius-card); overflow: hidden; background: #000; box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
+.np-picture { --video-ratio: 0.5625; align-self: center; aspect-ratio: var(--video-ratio); width: min(100%, calc(52vh * var(--video-ratio))); width: min(100%, calc(52svh * var(--video-ratio))); border-radius: var(--radius-card); overflow: hidden; background: #000; box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
 .np-picture video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .np-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .np-title { margin: 0; font-family: var(--font-heading); font-size: 26px; line-height: 1.2; }
@@ -2236,6 +2238,8 @@ body.is-cropping { overflow: hidden; }
 .fit-box { isolation: isolate; overflow: hidden; }
 img.is-whole, video.is-whole { object-fit: contain; }
 .fit-back { position: absolute; inset: -10%; width: 120%; height: 120%; max-width: none; object-fit: cover; filter: blur(20px) brightness(0.82) saturate(1.1); z-index: -1; pointer-events: none; }
+/* The blurred copy is drawn once on its own layer, not again on every frame of a scroll. */
+.fit-back { transform: translateZ(0); will-change: transform; backface-visibility: hidden; }
 .rotator__slide + .fit-back { opacity: 0; transition: opacity 0.6s ease; }
 .rotator__slide.is-on + .fit-back { opacity: 1; }
 @media (min-width: 900px) {
