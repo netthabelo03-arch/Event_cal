@@ -10,6 +10,7 @@ import { topBar } from '../usermenu.js';
 import { el, field, messageBox, linkTo, whileBusy } from '../dom.js';
 import { CELL_NUMBERS } from '../config.js';
 import { sellerSection } from '../stalls/sellerbox.js';
+import { installSection } from '../install.js';
 import { myCell, setMyCell, changeMyCell, sendCellCode, confirmCellCode, checkCell, cleanCell, cleanCode, maskCell, maskEmail, cellErrorMessage, CODE_LENGTH, CODE_MINUTES } from '../account/cell.js';
 
 /**
@@ -242,5 +243,8 @@ export async function renderProfile({ session }) {
     bar = freshBar;
   });
 
-  return [bar, back, heading, form, ...(cellBox ? [cellBox] : []), ...(sellerBox ? [sellerBox] : [])];
+  // Install the app, where this device can and has not yet.
+  const installBox = installSection();
+
+  return [bar, back, heading, form, ...(cellBox ? [cellBox] : []), ...(sellerBox ? [sellerBox] : []), ...(installBox ? [installBox] : [])];
 }

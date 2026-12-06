@@ -12,6 +12,7 @@ import { reclaim, setSignedIn } from './music/deck.js';
 import { startFresh } from './fresh.js';
 import { clearSignInReason } from './gate.js';
 import { updatePlayerBar } from './music/nowplaying.js';
+import { installOnScreen } from './install.js';
 
 // Each screen's code is fetched the first time that screen is opened, so the
 // app starts with only what the first screen needs (4 Dec: it used to load
@@ -159,6 +160,8 @@ async function show() {
   warmUp();
   // The first screen is in place, with its own side menu: see start().
   document.body.classList.remove('starting');
+  // On Discover, offer to install the app where the device can.
+  installOnScreen(route.screen);
 }
 
 /**

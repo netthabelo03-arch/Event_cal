@@ -25,6 +25,14 @@
       try { window.top.location = window.self.location.href; } catch (e) {}
     }
   </script>
+  <script>
+    // The browser's offer to install plusespot can come before the app has loaded: keep it for src/install.js.
+    window.addEventListener('beforeinstallprompt', function (event) {
+      event.preventDefault();
+      window.__installPrompt = event;
+      window.dispatchEvent(new Event('plusespot-installable'));
+    });
+  </script>
   <link rel="preconnect" href="https://tylodszndhehbiedlqjp.supabase.co" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,7 +40,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
   <!-- version:start (written by tools/stamp.mjs) -->
   <link rel="stylesheet" href="src/theme/tokens.css?v=0eaaf9d3aa">
-  <link rel="stylesheet" href="src/app.css?v=9b6c793785">
+  <link rel="stylesheet" href="src/app.css?v=38926672f4">
   <script type="importmap">
   {
     "imports": {
@@ -45,7 +53,7 @@
       "./src/alerts/api.js": "./src/alerts/api.js?v=dfa1e2beba",
       "./src/alerts/ask.js": "./src/alerts/ask.js?v=cd1e414c26",
       "./src/alerts/box.js": "./src/alerts/box.js?v=3c09221444",
-      "./src/app.js": "./src/app.js?v=b80a5d5441",
+      "./src/app.js": "./src/app.js?v=bece302b63",
       "./src/auth/api.js": "./src/auth/api.js?v=6cfbdfa6e6",
       "./src/auth/client.js": "./src/auth/client.js?v=3231ce8da8",
       "./src/auth/errors.js": "./src/auth/errors.js?v=052150c53c",
@@ -75,6 +83,7 @@
       "./src/fresh.js": "./src/fresh.js?v=2f5ea75ad6",
       "./src/gate.js": "./src/gate.js?v=8fbfedb92e",
       "./src/gotickets.js": "./src/gotickets.js?v=af9e8001b7",
+      "./src/install.js": "./src/install.js?v=b5a30d5b95",
       "./src/media/cropper.js": "./src/media/cropper.js?v=b4b648dbd7",
       "./src/media/croprules.js": "./src/media/croprules.js?v=5b59b6872e",
       "./src/media/fit.js": "./src/media/fit.js?v=93855a7370",
@@ -125,7 +134,7 @@
       "./src/screens/order.js": "./src/screens/order.js?v=ac96967302",
       "./src/screens/payouts.js": "./src/screens/payouts.js?v=427c90d9d2",
       "./src/screens/playinvite.js": "./src/screens/playinvite.js?v=dc36bc3d9b",
-      "./src/screens/profile.js": "./src/screens/profile.js?v=a18c9b2192",
+      "./src/screens/profile.js": "./src/screens/profile.js?v=e6fbef2bdb",
       "./src/screens/reminders.js": "./src/screens/reminders.js?v=0e8b4e158e",
       "./src/screens/review.js": "./src/screens/review.js?v=f56fa95a64",
       "./src/screens/scan.js": "./src/screens/scan.js?v=31ea2cad03",
@@ -157,7 +166,7 @@
   </script>
   <link rel="modulepreload" href="./src/alerts/api.js?v=dfa1e2beba">
   <link rel="modulepreload" href="./src/alerts/ask.js?v=cd1e414c26">
-  <link rel="modulepreload" href="./src/app.js?v=b80a5d5441">
+  <link rel="modulepreload" href="./src/app.js?v=bece302b63">
   <link rel="modulepreload" href="./src/auth/api.js?v=6cfbdfa6e6">
   <link rel="modulepreload" href="./src/auth/client.js?v=3231ce8da8">
   <link rel="modulepreload" href="./src/auth/errors.js?v=052150c53c">
@@ -181,6 +190,7 @@
   <link rel="modulepreload" href="./src/fresh.js?v=2f5ea75ad6">
   <link rel="modulepreload" href="./src/gate.js?v=8fbfedb92e">
   <link rel="modulepreload" href="./src/gotickets.js?v=af9e8001b7">
+  <link rel="modulepreload" href="./src/install.js?v=b5a30d5b95">
   <link rel="modulepreload" href="./src/media/croprules.js?v=5b59b6872e">
   <link rel="modulepreload" href="./src/media/fit.js?v=93855a7370">
   <link rel="modulepreload" href="./src/media/frame.js?v=ad4ea842d6">
