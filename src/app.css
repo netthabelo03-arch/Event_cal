@@ -2461,3 +2461,29 @@ img.is-whole, video.is-whole { object-fit: contain; }
 .seller-row:last-child { padding-bottom: 0; }
 .seller-row__phone { color: var(--color-accent); }
 .seller-row__answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Promote an event, My stalls and Sellers on a laptop: the full width, in columns (phones stack as before). */
+.ne-part { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ne-part__title { display: none; }
+.stalls-page, .sellers-page, .sellers-page__main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (min-width: 1024px) {
+  /* Left: about the event, then photos and video. Right: tickets and sellers. Any note sits above, the button below. */
+  .ne-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; row-gap: 0; align-items: start; }
+  .ne-form > * { grid-column: 1 / -1; grid-row: 1; margin-bottom: 24px; }
+  .ne-form > .ne-part--about { grid-column: 1; grid-row: 2; }
+  .ne-form > .ne-part--media { grid-column: 1; grid-row: 3; }
+  .ne-form > .ne-part--sell { grid-column: 2; grid-row: 2 / span 2; }
+  .ne-form > .message:not(:first-child) { grid-row: 4; }
+  .ne-form > .ne-submit { grid-row: 5; margin-bottom: 0; }
+  .ne-part { padding: 24px; border-radius: var(--radius-card); background: var(--color-surface); border: 1px solid var(--color-line); }
+  .ne-part__title { display: block; margin: 0; font-family: var(--font-heading); font-size: 20px; font-weight: 700; }
+  .ne-part .media-title { font-family: var(--font-heading); font-size: 20px; font-weight: 700; }
+  .ne-part .stall-setup { padding: 0; border: 0; background: none; }
+  .ne-submit { justify-self: end; width: 320px; margin-top: 0; }
+
+  .stalls-page { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .sellers-page { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .sellers-page > .stall-setup-holder { position: sticky; top: 24px; }
+  .seller-row__answers { grid-template-columns: 160px 160px; }
+  .stall-card .button--primary { align-self: flex-start; min-width: 220px; }
+}

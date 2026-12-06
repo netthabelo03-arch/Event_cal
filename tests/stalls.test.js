@@ -143,3 +143,16 @@ test('stalls: the screens are wired in', () => {
   assert.match(terms, /\['Stalls for sellers', \[/);
   assert.match(terms, /the Host of that event sees your business name, what you sell and your contact number/);
 });
+
+test('laptop: Promote an event, My stalls and Sellers use the full width, in columns', async () => {
+  const { WIDE_SCREENS } = await import('../src/router.js');
+  for (const screen of ['new-event', 'edit-event', 'stalls', 'sellers']) assert.ok(WIDE_SCREENS.includes(screen), `${screen} is a wide screen`);
+  const css = read('../src/app.css');
+  const laptop = css.slice(css.lastIndexOf('/* Promote an event, My stalls and Sellers on a laptop'));
+  assert.match(laptop, /@media \(min-width: 1024px\) \{[\s\S]*\.ne-form \{ display: grid; grid-template-columns: minmax\(0, 1fr\) minmax\(0, 1fr\);/);
+  assert.match(laptop, /\.stalls-page \{ display: grid; grid-template-columns:/);
+  assert.match(laptop, /\.sellers-page \{ display: grid; grid-template-columns:/);
+  assert.match(laptop, /\.ne-part__title \{ display: none; \}/, 'phones keep the form as it was, without the extra headings');
+  const form = read('../src/screens/newevent.js');
+  for (const part of ['ne-part--media', 'ne-part--about', 'ne-part--sell']) assert.match(form, new RegExp(part));
+});

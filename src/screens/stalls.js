@@ -143,5 +143,6 @@ export async function renderStalls({ session, navigate }) {
   }
   await draw();
 
-  return [...head, mine, wanting];
+  // Side by side on a laptop: my applications, and the events that want sellers.
+  return [...head, el('div', { class: 'stalls-page' }, [mine, wanting])];
 }

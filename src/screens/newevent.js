@@ -331,8 +331,9 @@ export async function renderNewEvent({ session, id = null }) {
     showRefundWarning();
   }
 
-  const form = el('form', { class: 'form', novalidate: '' }, [
+  const form = el('form', { class: 'form ne-form', novalidate: '' }, [
     ...(editing ? [el('p', { class: 'message message--error', text: editing.reject_reason ? `Not approved: ${editing.reject_reason}` : 'This event was not approved.' })] : []),
+    el('section', { class: 'ne-part ne-part--media', 'aria-label': 'Photos and video' }, [
     el('p', { class: 'field__label media-title', text: 'Photos and video' }),
     el('p', { class: 'field__hint', text: `Add up to ${MAX_PHOTOS} photos and/or a video. At least 1 photo or a video is needed.` }),
     el('div', { class: 'field' }, [
@@ -343,6 +344,9 @@ export async function renderNewEvent({ session, id = null }) {
       el('label', { for: 'clip', class: 'field__label', text: editing ? `New promo video (optional, at most ${MAX_CLIP_SECONDS} seconds)` : `Promo video (optional with photos, at most ${MAX_CLIP_SECONDS} seconds)` }),
       shapeHint, clipInput, clipStatus, clipError.node, uploadBox,
     ]),
+    ]),
+    el('section', { class: 'ne-part ne-part--about', 'aria-label': 'About the event' }, [
+    el('h2', { class: 'ne-part__title', text: 'About the event' }),
     title.node,
     el('div', { class: 'field-pair' }, [date.node, time.node]),
     startError.node,
@@ -360,11 +364,15 @@ export async function renderNewEvent({ session, id = null }) {
       el('label', { for: 'description', class: 'field__label', text: 'Description (optional)' }),
       description, descriptionError.node,
     ]),
+    ]),
+    el('section', { class: 'ne-part ne-part--sell', 'aria-label': 'Tickets and sellers' }, [
+    el('h2', { class: 'ne-part__title', text: 'Tickets and sellers' }),
     tickets.node,
     stalls.node,
     refunds,
+    ]),
     message.node,
-    el('div', { class: 'push-down' }, [submit]),
+    el('div', { class: 'push-down ne-submit' }, [submit]),
   ]);
 
   form.addEventListener('submit', async (event) => {

@@ -122,6 +122,7 @@ export async function renderSellers({ session, id }) {
 
   return [...head,
     el('p', { class: 'lead', text: `${event.title} · ${formatWhen(event.starts_at)} · only you see this list` }),
-    totals, setup, lists,
+    // On a laptop: the numbers and the applications on the left, the settings on the right.
+    el('div', { class: 'sellers-page' }, [el('div', { class: 'sellers-page__main' }, [totals, lists]), setup]),
   ];
 }

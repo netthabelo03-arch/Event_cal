@@ -88,7 +88,7 @@ test('the screens are wired up', () => {
   const search = read('../src/screens/search.js');
   assert.match(search, /let text = takeSearch\(\);/, 'words typed on Discover reach the Search screen');
   const router = read('../src/router.js');
-  assert.match(router, /'my-music', 'tickets'\]/, 'My tickets uses the laptop width');
+  assert.match(router, /'my-music', 'tickets', /, 'My tickets uses the laptop width');
   const css = read('../src/app.css');
   assert.match(css, /@media \(min-width: 1024px\) \{ \.pay-bar \{ display: none; \} \}/, 'the pay bar is for phones');
   assert.match(css, /\.tk-hero \{ display: grid; grid-template-columns: minmax\(0, 1fr\) 340px; \}/, 'the QR panel sits on the right on a laptop');
