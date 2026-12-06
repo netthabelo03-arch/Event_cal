@@ -18,8 +18,8 @@ test('a song\'s Next up list: same artist first, then same genre, then the rest;
   assert.equal(genreTone('nonsense'), genreTone('other'));
 });
 
-test('on a phone, a bar at the bottom: Discover, Music, Feed, Reminders, Tickets', () => {
-  assert.deepEqual(TABS.map((tab) => [tab.text, tab.href]), [['Discover', '#/events'], ['Music', '#/music'], ['Feed', '#/feed'], ['Reminders', '#/reminders'], ['Tickets', '#/tickets']]);
+test('on a phone, a bar at the bottom: Reminders, Discover, Music, Feed, Tickets', () => {
+  assert.deepEqual(TABS.map((tab) => [tab.text, tab.href]), [['Reminders', '#/reminders'], ['Discover', '#/events'], ['Music', '#/music'], ['Feed', '#/feed'], ['Tickets', '#/tickets']]);
   assert.equal(tabFor({ screen: 'reminders' }), 'reminders');
   assert.equal(tabFor({ screen: 'discover' }), 'discover');
   assert.equal(tabFor({ screen: 'discover', id: 'music' }), 'music');
