@@ -2,7 +2,7 @@
 // sees at once whether to let the person in. Each ticket gets in once.
 
 import { getHostedEvent, listEventTickets, checkInTicket } from '../tickets/api.js';
-import { codeFromScan, isRepeat, scanMessage, checkedInLabel } from '../tickets/scan.js';
+import { codeFromScan, scanParts, isRepeat, scanMessage, checkedInLabel } from '../tickets/scan.js';
 import { startCamera } from '../tickets/camera.js';
 import { formatWhen } from '../events/rules.js';
 import { friendlyAuthError } from '../auth/errors.js';
@@ -55,18 +55,27 @@ export async function renderScan({ session, id }) {
 
   let last = null;
   let busy = false;
-  async function handle(text) {
-    const code = codeFromScan(text);
+  // typed: the code was typed, not scanned. Only then may the 6 live digits be
+  // left out, as the Host's by-hand fallback; a scanned code without them is a
+  // picture of a ticket (054).
+  async function handle(text, typed = false) {
+    const parts = scanParts(text);
+    const code = parts?.code ?? null;
     const now = Date.now();
     if (busy || (code !== null && isRepeat(code, last, now))) return;
     if (code === null) {
       showResult({ result: 'bad_code' });
       return;
     }
+    if (!typed && parts.digits === null) {
+      last = { code, at: now };
+      showResult({ result: 'old_picture' });
+      return;
+    }
     busy = true;
     last = { code, at: now };
     try {
-      const answer = await checkInTicket(event.id, code);
+      const answer = await checkInTicket(event.id, parts.text);
       showResult(answer);
       if (answer?.result === 'checked_in') {
         const ticket = tickets.find((item) => item.code === code);
@@ -104,7 +113,7 @@ export async function renderScan({ session, id }) {
     cameraButton.disabled = true;
     video.hidden = false;
     try {
-      stop = await startCamera(video, handle);
+      stop = await startCamera(video, (text) => handle(text, false));
       cameraButton.textContent = 'Stop camera';
     } catch {
       video.hidden = true;
@@ -114,16 +123,16 @@ export async function renderScan({ session, id }) {
     cameraButton.disabled = false;
   });
 
-  const input = el('input', { id: 'ticket-code', class: 'input', type: 'text', inputmode: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '20', placeholder: 'For example 3F9A1C7B2D4E' });
+  const input = el('input', { id: 'ticket-code', class: 'input', type: 'text', inputmode: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', maxlength: '30', placeholder: 'For example 3F9A1C7B2D4E' });
   const form = el('form', { class: 'stack' }, [
-    el('label', { for: 'ticket-code', class: 'field__label', text: 'Or type the ticket code' }),
+    el('label', { for: 'ticket-code', class: 'field__label', text: 'Or type the ticket code, and the 6 digits under it' }),
     input,
     el('button', { type: 'submit', class: 'button button--quiet', text: 'Check in' }),
   ]);
   form.addEventListener('submit', async (submitEvent) => {
     submitEvent.preventDefault();
     last = null; // A typed code is always checked, even straight after a scan.
-    await handle(input.value);
+    await handle(input.value, true);
     if (codeFromScan(input.value)) input.value = '';
   });
 

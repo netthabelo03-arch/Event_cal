@@ -28,7 +28,7 @@ export const PROTECTED_SCREENS = ['profile', 'new-password', 'my-events', 'new-e
  * an account, and the pages of events, songs and artists (open to everyone,
  * but buying tickets or a fourth song asks to log in first; see gate.js).
  */
-export const RETURN_SCREENS = [...PROTECTED_SCREENS, 'detail', 'feed'];
+export const RETURN_SCREENS = [...PROTECTED_SCREENS, 'detail', 'feed', 'take'];
 
 /** Screens that make no sense once signed in. */
 export const GUEST_SCREENS = ['signup', 'signin', 'forgot'];
@@ -68,6 +68,10 @@ export function parseRoute(hash) {
   if (parts.length === 2 && parts[0] === 'play' && /^[0-9a-f]{64}$/.test(parts[1])) {
     // An artist's invite link to confirm they are playing (033): no account needed.
     return { screen: 'play', id: parts[1] };
+  }
+  if (parts.length === 2 && parts[0] === 'ticket' && /^[0-9a-f]{64}$/.test(parts[1])) {
+    // A ticket someone sent by link (054): what it is for is shown to anyone; taking it needs an account.
+    return { screen: 'take', id: parts[1] };
   }
   if (parts.length === 2 && parts[0] === 'door' && /^[0-9a-f]{64}$/.test(parts[1])) {
     // A door scanner's own link (027): no account needed.
@@ -121,6 +125,7 @@ export function hashFor(route) {
   if (route.screen === 'scan') return `#/scan/${route.id}`;
   if (route.screen === 'sellers') return `#/sellers/${route.id}`;
   if (route.screen === 'door') return `#/door/${route.id}`;
+  if (route.screen === 'take') return `#/ticket/${route.id}`;
   if (route.screen === 'play') return `#/play/${route.id}`;
   if (route.screen === 'tickets' && route.id) return `#/tickets/${route.id}`;
   if (route.screen === 'edit-track') return `#/edit-track/${route.id}`;

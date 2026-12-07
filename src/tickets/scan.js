@@ -9,8 +9,18 @@ export const RESCAN_SECONDS = 4;
  * @returns {string | null} the 12-character code, or null if it is not one
  */
 export function codeFromScan(text) {
-  const code = String(text ?? '').replace(/[\s-]/g, '').toUpperCase();
-  return /^[A-Z0-9]{12}$/.test(code) ? code : null;
+  return scanParts(text)?.code ?? null;
+}
+
+/**
+ * What was scanned or typed, apart (054): the ticket's 12-character code and,
+ * when it is a live code, the 6 digits after it.
+ * @returns {{ code: string, digits: string | null, text: string } | null} null if it is not a ticket code
+ */
+export function scanParts(text) {
+  const cleaned = String(text ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (/^[A-Z0-9]{12}[0-9]{6}$/.test(cleaned)) return { code: cleaned.slice(0, 12), digits: cleaned.slice(12), text: cleaned };
+  return /^[A-Z0-9]{12}$/.test(cleaned) ? { code: cleaned, digits: null, text: cleaned } : null;
 }
 
 /** Whether a code was just handled and should be skipped for now. */
@@ -42,8 +52,14 @@ export function scanMessage(answer) {
       return { tone: 'bad', title: 'Wrong event', detail: 'This ticket is for another of your events.' };
     case 'not_found':
       return { tone: 'bad', title: 'Not a ticket for this event', detail: 'No ticket has this code.' };
+    case 'expired':
+      return { tone: 'bad', title: 'Old code', detail: 'The code on a ticket changes every 45 seconds. Ask them to open My tickets and show it again.' };
+    case 'old_picture':
+      return { tone: 'bad', title: 'A picture of a ticket', detail: 'This is not a live ticket. Ask them to open My tickets in plusespot and show the code there.' };
+    case 'needs_live':
+      return { tone: 'bad', title: 'Needs the 6 digits', detail: 'Scan the ticket in My tickets, or type its code and the 6 digits under it. Without them, ask the Host.' };
     case 'bad_code':
-      return { tone: 'waiting', title: 'That is not a ticket code', detail: 'A ticket code is 12 letters and numbers.' };
+      return { tone: 'waiting', title: 'That is not a ticket code', detail: 'A ticket code is 12 letters and numbers, then 6 digits.' };
     default:
       return { tone: 'bad', title: 'Could not check this ticket', detail: 'Check the connection and try again.' };
   }
