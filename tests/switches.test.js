@@ -63,3 +63,18 @@ test('the screens ask the switches, and the to-do list says how to switch back o
   assert.match(todo, /'F4', 'Planned features', 'Switch the Feed and Music back on/);
   assert.match(todo, /Set FEED_ON and MUSIC_ON to true in src\/config\.js/);
 });
+
+test('the five story lines come together, in order, after the tenth line of each round', async () => {
+  const { STORY_HEADLINES, STORY_AFTER, withStory, headlineOrder, REPEATED_HEADLINE } = await import('../src/screens/headlines.js');
+  assert.deepEqual(STORY_HEADLINES, ["For the next event you're looking for", 'Taki bought the ticket', 'Hope also bought the ticket', 'Your friends already bought tickets', 'What are you waiting for?']);
+  assert.equal(STORY_AFTER, 10);
+  const round = withStory(headlineOrder(HEADLINES, () => 0.42));
+  assert.deepEqual(round.slice(10, 15), STORY_HEADLINES);
+  assert.equal(round[0], 'Find your next event');
+  assert.equal(round.length, headlineOrder(HEADLINES, () => 0.42).length + 5);
+  // The 70 lines and the returning line are all still there.
+  for (const line of HEADLINES) assert.ok(round.includes(line), line);
+  assert.ok(round.includes(REPEATED_HEADLINE));
+  assert.equal(HEADLINES.length, 70);
+  assert.match(read('../src/screens/headlines.js'), /const lines = withStory\(headlineOrder\(shownHeadlines\(HEADLINES\)\)\);/);
+});
