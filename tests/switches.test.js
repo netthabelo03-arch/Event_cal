@@ -64,15 +64,25 @@ test('the screens ask the switches, and the to-do list says how to switch back o
   assert.match(todo, /Set FEED_ON and MUSIC_ON to true in src\/config\.js/);
 });
 
-test('the five story lines come together, in order, after the tenth line of each round', async () => {
+test('the five story lines come together, in order, after every ten other lines', async () => {
   const { STORY_HEADLINES, STORY_AFTER, withStory, headlineOrder, REPEATED_HEADLINE } = await import('../src/screens/headlines.js');
   assert.deepEqual(STORY_HEADLINES, ["For the next event you're looking for", 'Taki bought the ticket', 'Hope also bought the ticket', 'Your friends already bought tickets', 'What are you waiting for?']);
   assert.equal(STORY_AFTER, 10);
-  const round = withStory(headlineOrder(HEADLINES, () => 0.42));
-  assert.deepEqual(round.slice(10, 15), STORY_HEADLINES);
+  const plain = headlineOrder(HEADLINES, () => 0.42);
+  const round = withStory(plain);
   assert.equal(round[0], 'Find your next event');
-  assert.equal(round.length, headlineOrder(HEADLINES, () => 0.42).length + 5);
-  // The 70 lines and the returning line are all still there.
+  // Every 10 other lines, then the five; and the round ends with them.
+  const step = 10 + STORY_HEADLINES.length;
+  for (let at = 10; at < round.length; at += step) assert.deepEqual(round.slice(at, at + 5), STORY_HEADLINES, `at ${at}`);
+  assert.deepEqual(round.slice(-5), STORY_HEADLINES);
+  assert.equal(round.length, plain.length + STORY_HEADLINES.length * Math.ceil(plain.length / 10));
+  // Between two groups there are never more than 10 other lines, also from the end of one round to the next.
+  let since = 0;
+  for (const line of [...round, ...round]) {
+    if (STORY_HEADLINES.includes(line)) { since = 0; continue; }
+    since += 1;
+    assert.ok(since <= 10);
+  }
   for (const line of HEADLINES) assert.ok(round.includes(line), line);
   assert.ok(round.includes(REPEATED_HEADLINE));
   assert.equal(HEADLINES.length, 70);

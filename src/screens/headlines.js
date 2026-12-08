@@ -109,8 +109,8 @@ export const REPEATED_HEADLINE = 'chieftown to the world 👶 Masigwena';
 export const REPEAT_AFTER = 5;
 
 /**
- * Five lines that always come together and in this order, after the tenth
- * line of each round (owner's wording, 8 Dec 2026). They are not among the 70.
+ * Five lines that always come together and in this order, after every ten
+ * other lines (owner's wording, 8 Dec 2026). They are not among the 70.
  */
 export const STORY_HEADLINES = [
   "For the next event you're looking for",
@@ -120,7 +120,7 @@ export const STORY_HEADLINES = [
   'What are you waiting for?',
 ];
 
-/** The four lines come after this many lines of the round. */
+/** The five lines come back after every this many other lines. */
 export const STORY_AFTER = 10;
 
 /** Where a headline carries its picture: this mark in the text is swapped for the drawing below. */
@@ -160,10 +160,21 @@ export function headlineOrder(lines = HEADLINES, random = Math.random) {
   return order;
 }
 
-/** A round with the four story lines put in, together and in order, after its tenth line. */
+/**
+ * A round with the five story lines put in, together and in order, after every
+ * tenth line (the returning "chieftown" line counts as a line).
+ */
 export function withStory(order, story = STORY_HEADLINES, after = STORY_AFTER) {
-  if (story.length === 0 || order.length < after) return [...order, ...story];
-  return [...order.slice(0, after), ...story, ...order.slice(after)];
+  if (story.length === 0) return [...order];
+  const out = [];
+  order.forEach((line, index) => {
+    out.push(line);
+    if ((index + 1) % after === 0) out.push(...story);
+  });
+  // A round that does not end on a tenth line still ends with them, so they
+  // also come ten lines after the last time when the round starts again.
+  if (order.length % after !== 0) out.push(...story);
+  return out;
 }
 
 /** The type size, in px, that keeps `text` on one line `room` px wide. */
