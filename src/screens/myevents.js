@@ -20,6 +20,7 @@ import { friendlyAuthError } from '../auth/errors.js';
 import { loadViewer } from '../viewer.js';
 import { topBar } from '../usermenu.js';
 import { el, linkTo, whileBusy } from '../dom.js';
+import { stillOn } from '../events/ended.js';
 
 /**
  * "Add tickets" for an upcoming event that has none yet (for example one posted
@@ -316,7 +317,8 @@ export function refundShort(days) {
 function cardArt(event) {
   const status = statusOf(event.status);
   const { node: picture, stop } = rotatingPicture(event, clipUrl, 'ev-card__picture');
-  const boosted = boostedUntil(event.boosts);
+  // An event that has ended is no longer shown as Promoted, even if boost days are left.
+  const boosted = boostedUntil(event.boosts) && stillOn([event]).length === 1;
   const art = el('a', { href: `#/event/${event.id}`, class: 'ev-card__art', 'aria-label': `Open ${event.title}` }, [
     picture,
     el('span', { class: `ev-badge ev-badge--${status.tone}`, text: event.status === 'rejected' ? 'Sent back' : status.label }),
