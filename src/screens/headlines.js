@@ -108,6 +108,20 @@ export const REPEATED_HEADLINE = 'chieftown to the world 👶 Masigwena';
 /** It shows after every this many other lines. */
 export const REPEAT_AFTER = 5;
 
+/**
+ * Four lines that always come together and in this order, after the tenth
+ * line of each round (owner's wording, 8 Dec 2026). They are not among the 70.
+ */
+export const STORY_HEADLINES = [
+  "For the next event you're looking for",
+  'Taki bought the ticket',
+  'Hope also bought the ticket',
+  'What are you waiting for?',
+];
+
+/** The four lines come after this many lines of the round. */
+export const STORY_AFTER = 10;
+
 /** Where a headline carries its picture: this mark in the text is swapped for the drawing below. */
 export const HEADLINE_PICTURE = '👶';
 
@@ -145,6 +159,12 @@ export function headlineOrder(lines = HEADLINES, random = Math.random) {
   return order;
 }
 
+/** A round with the four story lines put in, together and in order, after its tenth line. */
+export function withStory(order, story = STORY_HEADLINES, after = STORY_AFTER) {
+  if (story.length === 0 || order.length < after) return [...order, ...story];
+  return [...order.slice(0, after), ...story, ...order.slice(after)];
+}
+
 /** The type size, in px, that keeps `text` on one line `room` px wide. */
 export function headlineSize(text, style, room, wide = false) {
   const most = wide ? style.laptop : style.phone;
@@ -158,7 +178,7 @@ export function headlineSize(text, style, room, wide = false) {
  * @param {typeof document.createElement} make  el() from dom.js
  */
 export function headline(make) {
-  const lines = headlineOrder(shownHeadlines(HEADLINES));
+  const lines = withStory(headlineOrder(shownHeadlines(HEADLINES)));
   const line = make('span', { class: 'dsc-headline__line', 'aria-hidden': 'true' });
   const node = make('h1', { class: 'dsc-headline', 'aria-label': HEADLINES[0] }, [line]);
   let index = 0;
