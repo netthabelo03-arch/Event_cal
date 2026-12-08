@@ -21,6 +21,7 @@ import { loadViewer } from '../viewer.js';
 import { topBar, displayName } from '../usermenu.js';
 import { el, icon, linkTo } from '../dom.js';
 import { NOW, shownSides } from '../switches.js';
+import { watchEnds } from '../events/ended.js';
 
 function sampleCard(kind, item) {
   return el('a', { class: `card card--${kind}`, href: hashFor({ screen: 'detail', kind, id: item.id }) }, [
@@ -275,10 +276,18 @@ export async function renderDiscover({ session, id = null }) {
   // Events | Music is chosen in the bottom bar on a phone and in the side menu
   // on a laptop, so the switch itself is no longer on the screen (4 Dec).
   // Saved events were shown: when the fresh list differs, draw the Events side again with it.
+  // The events on the screen now. When one ends, it leaves at once: from the
+  // Featured strip, the grids and the counts (also while the app stays open).
+  let onScreenNow = liveEvents;
+  function redrawEvents(list, failed = eventsFailed) {
+    onScreenNow = list;
+    eventsView.replaceChildren(...eventsSide(list, { profile, session, eventsFailed: failed }), ...(roleLink ? [roleLink] : []));
+  }
+  watchEnds(() => onScreenNow, (left) => redrawEvents(left), eventsView);
   if (saved) {
     fresh.then((list) => {
       if (!eventsView.isConnected || sameEvents(list, saved)) return;
-      eventsView.replaceChildren(...eventsSide(list, { profile, session, eventsFailed: false }), ...(roleLink ? [roleLink] : []));
+      redrawEvents(list, false);
     }).catch(() => {
       // Offline or the request failed: the saved events stay.
     });
