@@ -109,13 +109,14 @@ export const REPEATED_HEADLINE = 'chieftown to the world 👶 Masigwena';
 export const REPEAT_AFTER = 5;
 
 /**
- * Four lines that always come together and in this order, after the tenth
+ * Five lines that always come together and in this order, after the tenth
  * line of each round (owner's wording, 8 Dec 2026). They are not among the 70.
  */
 export const STORY_HEADLINES = [
   "For the next event you're looking for",
   'Taki bought the ticket',
   'Hope also bought the ticket',
+  'Your friends already bought tickets',
   'What are you waiting for?',
 ];
 
