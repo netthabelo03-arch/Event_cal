@@ -118,7 +118,7 @@ export const TERMS = [
   ]],
   ['Disputes and the law', [
     'These terms follow the law of South Africa.',
-    'Tell us first: write to NetsiandaTL.Work@gmail.com and give us 30 days to put it right. Most problems are solved this way.',
+    'Tell us first: write to pulsespotcomplaints@gmail.com and give us 30 days to put it right. Most problems are solved this way.',
     'A dispute about an event itself is between the buyer and the Host. We may help the two sides talk, but we do not have to decide it.',
     'If it cannot be settled, the courts in Johannesburg have authority, and you agree that a Magistrate\'s Court may hear it whatever the amount. You may still use the consumer bodies the law provides, such as the National Consumer Commission.',
     'If one part of these terms cannot be enforced, the rest still stands. If we do not act on a breach at once, we have not given up the right to act later. These terms and the Privacy page are the whole agreement between you and plusespot. plusespot may pass its rights and duties to another business that takes over plusespot.',

@@ -92,6 +92,7 @@ test('the five story lines come together, in order, after every ten other lines'
 test('the legal pages name the company and how to reach it', () => {
   const legal = read('../src/screens/legal.js');
   assert.match(legal, /plusespot is run by MYD Studio \(Pty\) Ltd, registration number 2025\/734126\/07/);
-  assert.equal((legal.match(/NetsiandaTL\.Work@gmail\.com/g) ?? []).length, 3);
+  assert.equal((legal.match(/NetsiandaTL\.Work@gmail\.com/g) ?? []).length, 2);
+  assert.match(legal, /'Tell us first: write to pulsespotcomplaints@gmail\.com and give us 30 days/, 'complaints go to their own address');
   assert.doesNotMatch(legal, /\[contact email\]|\[company or owner name\]/);
 });
