@@ -8,10 +8,10 @@
 import { brand, el, linkTo } from '../dom.js';
 
 /** Shown at the top of both pages until the wording has been reviewed. */
-export const LEGAL_STATUS = 'Draft, last updated 5 December 2026. This wording is still to be reviewed by a lawyer before launch.';
+export const LEGAL_STATUS = 'Draft, last updated 12 December 2026. This wording is still to be reviewed by a lawyer before launch.';
 
 export const TERMS = [
-  ['Who we are', ['plusespot is run by [company or owner name], based in Johannesburg, South Africa. You can reach us at [contact email].']],
+  ['Who we are', ['plusespot is run by MYD Studio (Pty) Ltd, registration number 2025/734126/07, based in Johannesburg, South Africa. You can reach us at NetsiandaTL.Work@gmail.com.']],
   ['Using plusespot without an account', [
     'Anyone can browse events and music and open the page of an event, song, artist or Host.',
     'Without an account you can play up to 3 different songs on each device. After that, and to buy tickets, set reminders, follow artists, like songs, report something or post content, you need a free account.',
@@ -118,7 +118,7 @@ export const TERMS = [
   ]],
   ['Disputes and the law', [
     'These terms follow the law of South Africa.',
-    'Tell us first: write to [contact email] and give us 30 days to put it right. Most problems are solved this way.',
+    'Tell us first: write to NetsiandaTL.Work@gmail.com and give us 30 days to put it right. Most problems are solved this way.',
     'A dispute about an event itself is between the buyer and the Host. We may help the two sides talk, but we do not have to decide it.',
     'If it cannot be settled, the courts in Johannesburg have authority, and you agree that a Magistrate\'s Court may hear it whatever the amount. You may still use the consumer bodies the law provides, such as the National Consumer Commission.',
     'If one part of these terms cannot be enforced, the rest still stands. If we do not act on a breach at once, we have not given up the right to act later. These terms and the Privacy page are the whole agreement between you and plusespot. plusespot may pass its rights and duties to another business that takes over plusespot.',
@@ -185,7 +185,7 @@ export const PRIVACY = [
   ]],
   ['Your choices', [
     'You can change your name and role in your profile, unfollow artists, unlike songs, and switch alerts and phone notifications off at any time.',
-    'You can ask for a copy of your information, ask us to correct it, or ask us to delete your account, by writing to [contact email].',
+    'You can ask for a copy of your information, ask us to correct it, or ask us to delete your account, by writing to NetsiandaTL.Work@gmail.com.',
     'If you are unhappy with how we handle your information, you can complain to the Information Regulator of South Africa.',
   ]],
   ['Children', ['plusespot is not meant for children under 18 without a parent\'s or guardian\'s consent.']],

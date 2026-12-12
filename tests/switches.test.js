@@ -88,3 +88,10 @@ test('the five story lines come together, in order, after every ten other lines'
   assert.equal(HEADLINES.length, 70);
   assert.match(read('../src/screens/headlines.js'), /const lines = withStory\(headlineOrder\(shownHeadlines\(HEADLINES\)\)\);/);
 });
+
+test('the legal pages name the company and how to reach it', () => {
+  const legal = read('../src/screens/legal.js');
+  assert.match(legal, /plusespot is run by MYD Studio \(Pty\) Ltd, registration number 2025\/734126\/07/);
+  assert.equal((legal.match(/NetsiandaTL\.Work@gmail\.com/g) ?? []).length, 3);
+  assert.doesNotMatch(legal, /\[contact email\]|\[company or owner name\]/);
+});

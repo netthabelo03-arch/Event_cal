@@ -38,5 +38,5 @@ test('privacy: lawful grounds, alerts only after yes, records kept as the law re
   assert.match(words(part(PRIVACY, 'Messages from plusespot')), /sent only after you say yes/);
   assert.match(words(part(PRIVACY, 'When we share or keep information without asking again')), /for as long as the law requires/);
   assert.match(words(part(PRIVACY, 'Your choices')), /Information Regulator/, 'the right to complain stays');
-  assert.match(LEGAL_STATUS, /5 December 2026.*reviewed by a lawyer/);
+  assert.match(LEGAL_STATUS, /12 December 2026.*reviewed by a lawyer/);
 });
