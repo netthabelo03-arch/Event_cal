@@ -6,7 +6,7 @@ const page = readFileSync(new URL('../src/screens/discover.js', import.meta.url)
 
 test('signed out too: Events | Music at the top, the same as after logging in', () => {
   assert.doesNotMatch(page, /if \(!session\) \{\n\s+return \[topBar/, 'no separate signed-out page');
-  assert.match(page, /const events = eventsSide\(liveEvents, \{ profile, session, eventsFailed \}\);/, 'one events side for everyone');
+  assert.match(page, /const events = eventsSide\(liveEvents, \{ profile, session, eventsFailed, search \}\);/, 'one events side for everyone');
   assert.match(page, /musicSpot\.replaceChildren\(el\('div', \{ class: 'music-home' \}, home\.musicHome\(tracks/, 'the music home fills the Music side once it is first shown');
 });
 

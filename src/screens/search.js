@@ -34,7 +34,7 @@ export async function renderSearch({ session }) {
   let latest = 0;
   let timer = null;
 
-  const input = el('input', { id: 'search', type: 'search', class: 'input', placeholder: 'Event, venue or host', autocomplete: 'off', value: text });
+  const input = el('input', { id: 'search', type: 'search', class: 'input', placeholder: 'Event, venue, host or city', autocomplete: 'off', enterkeyhint: 'search', value: text });
   const status = el('p', { class: 'lead', role: 'status' });
   const results = el('div', { class: 'grid' });
 

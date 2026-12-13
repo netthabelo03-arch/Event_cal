@@ -3,7 +3,7 @@
 
 import { withPromoted } from '../boosts/rules.js';
 import { getClient } from '../auth/client.js';
-import { clipPath, startsAtIso } from './rules.js';
+import { clipPath, startsAtIso, CATEGORIES } from './rules.js';
 import { cleanSearch } from './discovery.js';
 import { KEEP_SECONDS } from '../media/keep.js';
 
@@ -193,7 +193,9 @@ export async function searchEvents({ text = '', category = null, from, to }) {
   const words = cleanSearch(text);
   if (words) {
     const pattern = `%${words}%`;
-    query = query.or(`title.ilike.${pattern},venue.ilike.${pattern},host_name.ilike.${pattern}`);
+    // A category's name finds its events too ("sport", "Food").
+    const named = CATEGORIES.find((option) => option.name.toLowerCase() === words.toLowerCase());
+    query = query.or(`title.ilike.${pattern},venue.ilike.${pattern},city.ilike.${pattern},host_name.ilike.${pattern}${named ? `,category.eq.${named.id}` : ''}`);
   }
   const { data, error } = await query.order('starts_at', { ascending: true }).limit(50);
   if (error) throw error;

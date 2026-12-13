@@ -64,7 +64,7 @@ export function greeting(profile, session, now = new Date()) {
  * (Today | This weekend | This month) as picture tiles, the first one big;
  * Watch the feed; More coming up. A category card filters both grids.
  */
-function eventsSide(liveEvents, { profile, session, eventsFailed }) {
+function eventsSide(liveEvents, { profile, session, eventsFailed, search = searchBox() }) {
   const samples = SAMPLE_SECTIONS.find((sample) => sample.kind === 'event')?.items ?? [];
   const real = liveEvents.length > 0;
   let tab = firstTab(liveEvents);
@@ -137,7 +137,7 @@ function eventsSide(liveEvents, { profile, session, eventsFailed }) {
   return [
     el('div', { class: 'dsc-hello' }, [
       el('div', { class: 'dsc-hello__text' }, [el('p', { class: 'dsc-hello__greeting', text: greeting(profile, session) }), headline(el)]),
-      searchBox(),
+      search,
     ]),
     // Say so when the real events could not be fetched, rather than quietly showing only samples.
     ...(eventsFailed ? [el('p', { class: 'message message--error', role: 'alert', text: 'Events could not be loaded just now. Check your connection and reload the page. The items below are samples.' })] : []),
@@ -158,9 +158,14 @@ function eventsSide(liveEvents, { profile, session, eventsFailed }) {
 }
 
 /** The search box at the top: typing and pressing Enter opens the Search screen with the words. */
+// The search box is made once per visit to Discover and kept when the events
+// are drawn again (fresh list, an event ending), so words being typed on a
+// phone are not lost and the keyboard stays open (13 Dec). It has its own
+// button, since not every phone keyboard shows a Search key.
 function searchBox() {
-  const input = el('input', { type: 'search', class: 'dsc-search__input', placeholder: 'Search events, venues, hosts', 'aria-label': 'Search events', autocomplete: 'off' });
-  const form = el('form', { class: 'dsc-search', role: 'search' }, [icon(SEARCH_ICON, 18), input]);
+  const input = el('input', { type: 'search', class: 'dsc-search__input', placeholder: 'Search events, venues, hosts', 'aria-label': 'Search events', autocomplete: 'off', enterkeyhint: 'search' });
+  const go = el('button', { type: 'submit', class: 'dsc-search__go', 'aria-label': 'Search', text: '→' });
+  const form = el('form', { class: 'dsc-search', role: 'search' }, [icon(SEARCH_ICON, 18), input, go]);
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     rememberSearch(input.value);
@@ -206,7 +211,8 @@ export async function renderDiscover({ session, id = null }) {
     }),
   ]);
 
-  const events = eventsSide(liveEvents, { profile, session, eventsFailed });
+  const search = searchBox();
+  const events = eventsSide(liveEvents, { profile, session, eventsFailed, search });
 
   // Music: its songs and its code are fetched the first time the Music side is
   // shown, so the Events side never waits for them.
@@ -279,10 +285,23 @@ export async function renderDiscover({ session, id = null }) {
   // The events on the screen now. When one ends, it leaves at once: from the
   // Featured strip, the grids and the counts (also while the app stays open).
   let onScreenNow = liveEvents;
+  // Not while someone is typing a search: moving the box would close the
+  // phone's keyboard. The new list is drawn when they leave the box.
+  let waiting = null;
   function redrawEvents(list, failed = eventsFailed) {
     onScreenNow = list;
-    eventsView.replaceChildren(...eventsSide(list, { profile, session, eventsFailed: failed }), ...(roleLink ? [roleLink] : []));
+    if (search.contains(document.activeElement)) {
+      waiting = failed;
+      return;
+    }
+    eventsView.replaceChildren(...eventsSide(list, { profile, session, eventsFailed: failed, search }), ...(roleLink ? [roleLink] : []));
   }
+  search.addEventListener('focusout', () => setTimeout(() => {
+    if (waiting === null || search.contains(document.activeElement) || !eventsView.isConnected) return;
+    const failed = waiting;
+    waiting = null;
+    redrawEvents(onScreenNow, failed);
+  }, 300));
   watchEnds(() => onScreenNow, (left) => redrawEvents(left), eventsView);
   if (saved) {
     fresh.then((list) => {

@@ -96,3 +96,15 @@ test('the legal pages name the company and how to reach it', () => {
   assert.match(legal, /'Tell us first: write to pulsespotcomplaints@gmail\.com and give us 30 days/, 'complaints go to their own address');
   assert.doesNotMatch(legal, /\[contact email\]|\[company or owner name\]/);
 });
+
+test('search on a phone: the box survives redraws, has its own button, and does not zoom', () => {
+  const discover = read('../src/screens/discover.js');
+  assert.match(discover, /const search = searchBox\(\);\n  const events = eventsSide\(liveEvents, \{ profile, session, eventsFailed, search \}\);/);
+  assert.match(discover, /if \(search\.contains\(document\.activeElement\)\) \{\s+waiting = failed;\s+return;/, 'no redraw while typing');
+  assert.match(discover, /eventsSide\(list, \{ profile, session, eventsFailed: failed, search \}\)/, 'the same box is kept');
+  assert.match(discover, /el\('button', \{ type: 'submit', class: 'dsc-search__go', 'aria-label': 'Search'/);
+  assert.match(discover, /enterkeyhint: 'search'/);
+  assert.match(read('../src/app.css'), /\.dsc-search__input \{ font-size: 16px; \}/);
+  const api = read('../src/events/api.js');
+  assert.match(api, /city\.ilike\.\$\{pattern\},host_name\.ilike\.\$\{pattern\}\$\{named \? `,category\.eq\.\$\{named\.id\}` : ''\}/);
+});
