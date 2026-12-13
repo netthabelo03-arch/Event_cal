@@ -8,6 +8,7 @@ import { canAskRefund, refundCents, refundPercent, nextRefundDrop, refundStatusL
 import { qrSvg } from '../tickets/qr.js';
 import { windowAt, secondsLeft, liveDigits, liveText, digitsLabel, loadKeys } from '../tickets/live.js';
 import { canSend, shareLink, shareTicket, cancelShare, myShares, shareErrorMessage } from '../tickets/share.js';
+import { walletFor, walletUrl, walletErrorMessage, WALLET_LABEL, WALLET_NOTE } from '../tickets/wallet.js';
 import { formatRand, moneyErrorMessage } from '../tickets/rules.js';
 import { formatWhen } from '../events/rules.js';
 import { clipUrl } from '../events/api.js';
@@ -167,6 +168,27 @@ async function passOn(link, event) {
   }
 }
 
+/** Under a ticket's QR code: save it to the phone's wallet, when that wallet is switched on. */
+function walletBox(ticket) {
+  const kind = walletFor();
+  const box = el('div', { class: 'tk-wallet' });
+  if (!kind || ticket.checked_in_at) return box;
+  const problem = el('span', { class: 'field__error', role: 'alert' });
+  problem.hidden = true;
+  const add = el('button', { type: 'button', class: `button button--small tk-wallet__add tk-wallet__add--${kind}`, text: WALLET_LABEL[kind] });
+  add.addEventListener('click', () => whileBusy(add, 'Getting it ready…', async () => {
+    problem.hidden = true;
+    try {
+      window.location.href = await walletUrl(kind, ticket.id);
+    } catch (error) {
+      problem.textContent = walletErrorMessage(error);
+      problem.hidden = false;
+    }
+  }));
+  box.append(add, el('span', { class: 'tk-send__note', text: WALLET_NOTE[kind] }), problem);
+  return box;
+}
+
 /**
  * Under a ticket's QR code: send it to someone by link (054). Only the buyer
  * sees this, and a ticket that was sent to someone cannot be sent on.
@@ -251,6 +273,7 @@ async function qrPanel(tickets, event, live) {
       el('span', { class: 'tk-qr__text' }, [ticket.code, ' ', digits]),
       timer,
       el('span', { class: 'tk-qr__label', text: `${ticket.ticket_types?.name ?? 'Ticket'}${ticket.checked_in_at ? ' · used at the door' : ''}` }),
+      walletBox(ticket),
       sendBox(ticket, event, live),
     ]);
     slide.ticket = ticket;

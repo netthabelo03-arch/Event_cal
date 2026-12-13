@@ -1,9 +1,9 @@
 // Live ticket codes (054). A ticket's QR code holds its 12-character code
 // followed by 6 digits that change every 45 seconds, so a picture of a ticket
 // stops working within moments. The digits are worked out from the ticket's
-// secret and the time, the same way the database does it at the door:
-// the first 8 hex characters of sha256("<secret>:<window>") as a number,
-// modulo one million.
+// secret and the time, the same way the database does it at the door and the
+// way Google Wallet does it on a saved ticket (056): standard TOTP (RFC 6238)
+// with SHA-1, a 45-second step and 6 digits, the secret read as hex.
 //
 // The secrets are fetched once and kept on the phone, so the code keeps
 // changing even without signal at the door. The server's time is kept with
@@ -31,9 +31,22 @@ export function secondsLeft(ms) {
  * @returns {Promise<string>}
  */
 export async function liveDigits(secret, window) {
-  const bytes = new TextEncoder().encode(`${secret}:${window}`);
-  const hash = new DataView(await crypto.subtle.digest('SHA-256', bytes));
-  return String(hash.getUint32(0) % 1_000_000).padStart(6, '0');
+  const key = await crypto.subtle.importKey('raw', hexBytes(secret), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const counter = new DataView(new ArrayBuffer(8));
+  counter.setUint32(0, Math.floor(window / 2 ** 32));
+  counter.setUint32(4, window >>> 0);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, counter.buffer));
+  const at = mac[mac.length - 1] & 15;
+  const number = ((mac[at] & 127) << 24 | mac[at + 1] << 16 | mac[at + 2] << 8 | mac[at + 3]) >>> 0;
+  return String(number % 1_000_000).padStart(6, '0');
+}
+
+/** A hex string as bytes. */
+export function hexBytes(hex) {
+  const clean = String(hex).replace(/[^0-9a-f]/gi, '');
+  const bytes = new Uint8Array(Math.floor(clean.length / 2));
+  for (let i = 0; i < bytes.length; i += 1) bytes[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  return bytes;
 }
 
 /** What the QR code holds: the ticket's code, then the digits. */

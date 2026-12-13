@@ -1934,6 +1934,10 @@ body:has(.tabbar[hidden]) .pay-bar { bottom: calc(12px + env(safe-area-inset-bot
 .tk-qr__timer { font-size: 13px; color: var(--color-text-muted); text-align: center; font-variant-numeric: tabular-nums; }
 .tk-send { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 4px; }
 .tk-send:empty { display: none; }
+.tk-wallet { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tk-wallet:empty { display: none; }
+.tk-wallet__add { background: #000; color: #fff; border-radius: 10px; }
+.tk-wallet__add:hover { background: #222; }
 .tk-send__note { font-size: 13px; color: var(--color-text-muted); text-align: center; max-width: 34ch; }
 .tk-send__link { font-size: 13px; }
 .tk-send__link[hidden] { display: none; }

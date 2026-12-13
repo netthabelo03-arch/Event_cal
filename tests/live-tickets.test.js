@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
 import { CODE_SECONDS, windowAt, secondsLeft, liveDigits, liveText, digitsLabel, clockOffset } from '../src/tickets/live.js';
 import { scanParts, codeFromScan, scanMessage } from '../src/tickets/scan.js';
 import { canSend, shareLink, SHARE_TOKEN, SHARE_HOURS_AFTER_END, shareErrorMessage, shareStateMessage } from '../src/tickets/share.js';
@@ -21,16 +20,19 @@ test('live codes: a new code every 45 seconds, the same in the app and the datab
   assert.equal(secondsLeft(0), 45);
   assert.equal(secondsLeft(44_000), 1);
   assert.equal(secondsLeft(45_000), 45);
-  // The database's rule, written out: the first 8 hex of sha256("<secret>:<window>") as a number, modulo one million.
-  assert.match(sql, /substr\(encode\(sha256\(convert_to\(p_secret \|\| ':' \|\| p_window::text, 'UTF8'\)\), 'hex'\), 1, 8\)\)::bit\(32\)::bigint\) % 1000000\)::text, 6, '0'\)/);
-  const byHand = (secret, window) => String(parseInt(createHash('sha256').update(`${secret}:${window}`).digest('hex').slice(0, 8), 16) % 1_000_000).padStart(6, '0');
-  for (const [secret, window] of [['abc', 1], ['0f3c9d7e2b1a4c5d8e9f0a1b2c3d4e5f', 39_912_345], ['x', 0]]) {
-    assert.equal(await liveDigits(secret, window), byHand(secret, window));
+  // Standard TOTP (RFC 6238), so Google Wallet shows the same digits: its published test values, 30-second steps, last 6 digits.
+  const hex = Buffer.from('12345678901234567890').toString('hex');
+  for (const [t, want] of [[59, '287082'], [1111111109, '081804'], [1111111111, '050471'], [1234567890, '005924'], [2000000000, '279037']]) {
+    assert.equal(await liveDigits(hex, Math.floor(t / 30)), want, String(t));
   }
-  const now = await liveDigits('secret', 100);
+  const totp = read('../supabase/056_totp_codes.sql');
+  assert.match(totp, /extensions\.hmac\(int8send\(p_window\), decode\(p_secret, 'hex'\), 'sha1'\)/);
+  assert.match(totp, /get_byte\(m, 19\) & 15 as at/);
+  assert.match(totp, /% 1000000\)::text, 6, '0'\)/);
+  const now = await liveDigits('0f3c9d7e2b1a4c5d8e9f0a1b2c3d4e5f', 100);
   assert.match(now, /^[0-9]{6}$/);
-  assert.notEqual(now, await liveDigits('secret', 101), 'the next 45 seconds have another code');
-  assert.notEqual(now, await liveDigits('other', 100), 'another ticket has another code');
+  assert.notEqual(now, await liveDigits('0f3c9d7e2b1a4c5d8e9f0a1b2c3d4e5f', 101), 'the next 45 seconds have another code');
+  assert.notEqual(now, await liveDigits('aa3c9d7e2b1a4c5d8e9f0a1b2c3d4e5f', 100), 'another ticket has another code');
   assert.equal(liveText('3F9A1C7B2D4E', '048213'), '3F9A1C7B2D4E048213');
   assert.equal(digitsLabel('048213'), '048 213');
 });
