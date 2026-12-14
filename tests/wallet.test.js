@@ -61,7 +61,7 @@ test('the wallet button: Apple on iPhones, Google elsewhere, and off until set u
   assert.equal(walletFor(android, { google: true, apple: true }), 'google');
   assert.equal(walletFor(iphone, { google: true, apple: false }), null);
   assert.equal(WALLET_LABEL.google, 'Add to Google Wallet');
-  assert.equal(GOOGLE_WALLET_ON, false);
+  assert.equal(GOOGLE_WALLET_ON, true, 'Google Wallet keys are in Supabase (15 Dec)');
   assert.equal(APPLE_WALLET_ON, false);
   assert.match(read('../supabase/056_totp_codes.sql'), /\('F5', 'Planned features', 'Set up Google Wallet and Apple Wallet for tickets/);
 });

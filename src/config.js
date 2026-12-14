@@ -33,6 +33,6 @@ export const FEED_ON = false;
 // Saving tickets to the phone's wallet (13 Dec 2026). Each switches on once
 // its accounts are set up and their secrets are in Supabase (Admin to-do F5):
 // Google Wallet on Android, Apple Wallet on iPhones.
-export const GOOGLE_WALLET_ON = false;
+export const GOOGLE_WALLET_ON = true;
 export const APPLE_WALLET_ON = false;
 export const MUSIC_ON = false;
