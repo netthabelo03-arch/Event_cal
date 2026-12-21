@@ -300,7 +300,7 @@ function cancelPanel(event, row) {
       );
     });
     area.replaceChildren(
-      el('p', { class: 'event-row__meta', text: 'This cannot be undone. The event leaves Discover, every ticket stops working, and every buyer gets their money back in full, booking fee included. As the Host you are responsible for paying every buyer back: the refunds come out of your sales, and anything they do not cover you owe plusespot. Your payouts pause until plusespot has spoken to you.' }),
+      el('p', { class: 'event-row__meta', text: 'This cannot be undone. The event leaves Discover, every ticket stops working, and every buyer gets their money back in full, booking fee included. As the Host you are responsible for paying every buyer back: the refunds come out of your sales, and you owe plusespot the card fees on those refunds (about 3% of each sale), taken from your next payouts. Your payouts pause until plusespot has spoken to you.' }),
       problem,
       el('div', { class: 'confirm-row' }, [keep, sure]),
     );

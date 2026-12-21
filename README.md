@@ -231,6 +231,7 @@ No Host is paid before their event ends. Ticket money waits in plusespot's Payst
 
 - **New Hosts** (fewer than 2 finished events): everything 3 days after the end.
 - **Trusted Hosts** (2 or more): 80% 1, 2 or 3 hours after the end (an Admin chooses per event; default 1 hour), the rest 3 days after.
+- A Host who cancels an event owes plusespot the card fees on the refunds (the booking fees given back to buyers), taken from their next payouts.
 - **Paused Hosts** (cancelled an event, or owe plusespot more than is waiting for them, or paused by an Admin): nothing until an Admin clears them.
 
 Admins control everything under **Menu → Payouts** (`#/admin-payouts`): the hours per event, hold and release an event's payout, a Host's level, money a Host owes (taken from their next payouts) and covering it from the reserve. Every change needs a reason and is logged. The reserve takes 1% of each event's ticket money out of plusespot's 5% until it holds R20,000. The numbers are in `supabase/056_payouts_after_event.sql` and `src/rules/payouts.js`; keep the two the same. Orders paid before 056 were already split to their Hosts and are never paid again.

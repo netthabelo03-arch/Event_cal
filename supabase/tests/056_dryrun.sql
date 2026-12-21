@@ -24,6 +24,8 @@ begin
 --                waits, shown to Admins as "held")
 --     A Host becomes trusted by itself. Cancelling an event, or owing plusespot
 --     money that their waiting payouts cannot cover, pauses them by itself.
+--   * A Host who cancels owes plusespot the card fees on the refunds (the
+--     booking fees given back to buyers), taken from their next payouts.
 --     Admins can also set any level, with a reason.
 --   * Admins can hold any event's payout (with a reason) and release it.
 --   * Money a Host owes plusespot (for example a chargeback after they were
@@ -301,15 +303,39 @@ end;
 $$;
 revoke all on function public.pause_host(uuid, text, uuid) from public, anon, authenticated;
 
--- A Host who cancels an event is paused until an Admin clears them.
+-- A Host who cancels an event is paused until an Admin clears them, and owes
+-- plusespot what the refunds cost it (owner's decision, 21 Dec 2026): every
+-- buyer gets the booking fee back, but Paystack keeps its card fee, which is
+-- what the booking fee paid for. For orders split at the sale before 056 the
+-- Host already has their share, so that is owed back too. The orders still to
+-- be refunded are the paid ones not yet refunded (cancel_event marks them
+-- right after this runs). The debt comes off the Host's next payouts.
 create or replace function public.pause_host_on_cancel()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  fees bigint;
+  shares bigint;
+  owed bigint;
+  why text;
 begin
   if new.status = 'cancelled' and old.status is distinct from 'cancelled' then
+    select coalesce(sum(o.booking_fee_cents), 0),
+           coalesce(sum(o.total_cents - o.booking_fee_cents - o.fee_cents) filter (where o.paid_before_056), 0)
+      into fees, shares
+      from public.orders o
+      where o.event_id = new.id and o.status = 'paid' and o.refund_status is null and o.total_cents > 0;
+    owed := fees + greatest(shares, 0);
+    if owed > 0 then
+      why := left('Cancelled ' || new.title || ': card fees on the refunds'
+                  || case when shares > 0 then ' and ticket money already paid to the Host' else '' end, 300);
+      insert into public.host_debts (host_id, event_id, cents, reason, created_by) values (new.host_id, new.id, owed, why, null);
+      insert into public.payout_log (admin_id, host_id, event_id, what, new_value, reason)
+        values (null, new.host_id, new.id, 'debt', owed::text, why);
+    end if;
     perform public.pause_host(new.host_id, left('Cancelled an event: ' || new.title, 300), new.id);
   end if;
   return new;
@@ -911,8 +937,18 @@ $ddl$;
   perform public.plan_payouts();
   if (select gross_cents from public.payouts where event_id = e2 and status = 'ready') <> 5600 then raise exception 'DRYRUN FAIL resend after reversal'; end if;
 
-  -- Host H2 cancels an upcoming event: paused, waiting payouts held
-  update public.events set status = 'cancelled', cancelled_at = now() where id = e5;
+  -- Host H2 cancels an upcoming event with 2 paid orders (one paid before 056): paused, waiting payouts held,
+  -- and owes the 2 booking fees plus the share already split to them for the old order.
+  insert into public.orders (buyer_id, event_id, status, total_cents, booking_fee_cents, fee_cents, paid_at, paid_before_056)
+    values (b, e5, 'paid', 20000 + public.booking_fee_cents(20000), public.booking_fee_cents(20000), 1000, now(), false),
+           (b, e5, 'paid', 20000 + public.booking_fee_cents(20000), public.booking_fee_cents(20000), 1000, now(), true);
+  perform set_config('request.jwt.claims', json_build_object('sub', h2, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', h2, 'role', 'authenticated')::text, true);
+  if (select count(*) from public.cancel_event(e5)) <> 2 then raise exception 'DRYRUN FAIL cancel refunds'; end if;
+  perform set_config('request.jwt.claims', '', true);
+  select cents, reason into r from public.host_debts where host_id = h2 and event_id = e5;
+  if r.cents <> 2 * public.booking_fee_cents(20000) + 19000 or r.reason not like '%card fees on the refunds and ticket money already paid%' then raise exception 'DRYRUN FAIL cancel debt %', r; end if;
+  if (select count(*) from public.payout_log where host_id = h2 and what = 'debt' and admin_id is null) <> 1 then raise exception 'DRYRUN FAIL cancel debt not logged'; end if;
   if public.host_level_at(h2, now()) <> 'paused' then raise exception 'DRYRUN FAIL not paused after cancel'; end if;
   if exists (select 1 from public.payouts where host_id = h2 and status = 'ready') then raise exception 'DRYRUN FAIL ready payouts after pause'; end if;
   if (select count(*) from public.payout_log where host_id = h2 and what = 'level' and admin_id is null) <> 1 then raise exception 'DRYRUN FAIL pause not logged'; end if;

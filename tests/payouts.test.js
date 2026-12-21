@@ -130,7 +130,9 @@ test('056: the database rules: after the end only, Admin-only controls, nothing 
   assert.match(sql, /if not pg_try_advisory_xact_lock\(56056\) then return 0; end if;/, 'one run at a time');
   // Trusted counts only events that ended before this one.
   assert.match(sql, /e\.host_id = p_host_id and e\.status = 'live' and e\.ends_at < p_at\) >= public\.trusted_after_events\(\)/);
-  // A cancelling Host is paused.
+  // A cancelling Host is paused and owes the card fees on the refunds (plus any share already split to them before 056).
+  assert.match(sql, /select coalesce\(sum\(o\.booking_fee_cents\), 0\),\n\s+coalesce\(sum\(o\.total_cents - o\.booking_fee_cents - o\.fee_cents\) filter \(where o\.paid_before_056\), 0\)/);
+  assert.match(sql, /insert into public\.host_debts \(host_id, event_id, cents, reason, created_by\) values \(new\.host_id, new\.id, owed, why, null\);/);
   assert.match(sql, /create trigger events_pause_host_on_cancel after update of status on public\.events/);
   // Paid only from "sending": a failed payout may already have been replaced.
   assert.match(sql, /if p_result = 'paid' then\n\s+-- Only from sending[^\n]*\n\s+if p\.status <> 'sending' then return 'ignored'; end if;/);
@@ -163,7 +165,7 @@ test('056: screens: Admin Payouts is protected and linked; Hosts read when they 
   for (const call of ['setPayoutHours', 'holdPayout', 'releasePayout', 'setHostLevel', 'addDebt', 'coverDebt']) assert.ok(admin.includes(`await ${call}(`), call);
   const mine = read('../src/screens/myevents.js');
   assert.match(mine, /hostPayoutLine\(pay\)/);
-  assert.match(mine, /As the Host you are responsible for paying every buyer back/);
+  assert.match(mine, /As the Host you are responsible for paying every buyer back[^']*you owe plusespot the card fees on those refunds/);
   assert.match(read('../src/screens/newevent.js'), /as the Host you are responsible for paying them back, not plusespot/);
   assert.match(read('../src/screens/payouts.js'), /after each event ends, never before/);
   assert.match(read('../src/screens/legal.js'), /No Host is paid before their event ends\./);

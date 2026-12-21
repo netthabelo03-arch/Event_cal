@@ -13,6 +13,8 @@
 --                waits, shown to Admins as "held")
 --     A Host becomes trusted by itself. Cancelling an event, or owing plusespot
 --     money that their waiting payouts cannot cover, pauses them by itself.
+--   * A Host who cancels owes plusespot the card fees on the refunds (the
+--     booking fees given back to buyers), taken from their next payouts.
 --     Admins can also set any level, with a reason.
 --   * Admins can hold any event's payout (with a reason) and release it.
 --   * Money a Host owes plusespot (for example a chargeback after they were
@@ -290,15 +292,39 @@ end;
 $$;
 revoke all on function public.pause_host(uuid, text, uuid) from public, anon, authenticated;
 
--- A Host who cancels an event is paused until an Admin clears them.
+-- A Host who cancels an event is paused until an Admin clears them, and owes
+-- plusespot what the refunds cost it (owner's decision, 21 Dec 2026): every
+-- buyer gets the booking fee back, but Paystack keeps its card fee, which is
+-- what the booking fee paid for. For orders split at the sale before 056 the
+-- Host already has their share, so that is owed back too. The orders still to
+-- be refunded are the paid ones not yet refunded (cancel_event marks them
+-- right after this runs). The debt comes off the Host's next payouts.
 create or replace function public.pause_host_on_cancel()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  fees bigint;
+  shares bigint;
+  owed bigint;
+  why text;
 begin
   if new.status = 'cancelled' and old.status is distinct from 'cancelled' then
+    select coalesce(sum(o.booking_fee_cents), 0),
+           coalesce(sum(o.total_cents - o.booking_fee_cents - o.fee_cents) filter (where o.paid_before_056), 0)
+      into fees, shares
+      from public.orders o
+      where o.event_id = new.id and o.status = 'paid' and o.refund_status is null and o.total_cents > 0;
+    owed := fees + greatest(shares, 0);
+    if owed > 0 then
+      why := left('Cancelled ' || new.title || ': card fees on the refunds'
+                  || case when shares > 0 then ' and ticket money already paid to the Host' else '' end, 300);
+      insert into public.host_debts (host_id, event_id, cents, reason, created_by) values (new.host_id, new.id, owed, why, null);
+      insert into public.payout_log (admin_id, host_id, event_id, what, new_value, reason)
+        values (null, new.host_id, new.id, 'debt', owed::text, why);
+    end if;
     perform public.pause_host(new.host_id, left('Cancelled an event: ' || new.title, 300), new.id);
   end if;
   return new;
