@@ -69,13 +69,13 @@ test('buyers get the ticket price back; a cancelled event pays back everything',
   assert.match(refundStatusLabel('failed'), /did not go through/);
 });
 
-test('the Paystack split sends the Host the ticket price less 5%; plusespot pays the card fee', () => {
+test('056: ticket money is no longer split at checkout; it waits in plusespot\'s balance until after the event', () => {
   const order = { fee_cents: 500, booking_fee_cents: 464 };
-  assert.deepEqual(splitFor(order, 'ACCT_abc123'), { subaccount: 'ACCT_abc123', transaction_charge: 964, bearer: 'account' });
-  // R104.64 paid: plusespot gets R9.64 and pays Paystack's ~R4.64; the Host gets R95.
-  assert.equal(10464 - splitFor(order, 'ACCT_abc123').transaction_charge, 9500);
-  assert.deepEqual(splitFor(order, null), {}, 'no bank details yet: no split');
-  assert.deepEqual(splitFor(order, 'not-a-code'), {});
+  assert.deepEqual(splitFor(order, 'ACCT_abc123'), {}, 'even with an old subaccount: no split');
+  assert.deepEqual(splitFor(order, null), {});
+  const checkout = read('../supabase/functions/checkout/index.ts');
+  assert.doesNotMatch(checkout, /subaccount|transaction_charge|splitFor/);
+  assert.match(checkout, /No split: the money waits in plusespot's balance until after the event \(056\)/);
 });
 
 test('refund webhooks are matched to our orders', () => {
@@ -126,7 +126,7 @@ test('the database script: fees in start_order, safe refunds and cancellations',
 test('the checkout and webhook handle refunds, cancelling and payouts', () => {
   const checkout = read('../supabase/functions/checkout/index.ts');
   for (const action of ["'refund'", "'cancel_event'", "'payout_banks'", "'payout_save'"]) assert.ok(checkout.includes(`body.action === ${action}`), action);
-  assert.match(checkout, /\.\.\.\(await splitForOrder\(ctx, order\.order_id\)\)/);
+  assert.match(checkout, /paystack\('\/transferrecipient'/, 'bank details become a transfer recipient (056)');
   assert.match(checkout, /if \(!\(await isHost\(ctx\)\)\) return fail\('hosts_only', 403\);/);
   assert.match(checkout, /account_last4: details\.account_number\.slice\(-4\)/);
   const webhook = read('../supabase/functions/paystack-webhook/index.ts');

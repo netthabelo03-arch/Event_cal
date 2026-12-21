@@ -28,6 +28,7 @@ const SCREENS = {
   profile: () => import('./screens/profile.js').then((m) => m.renderProfile),
   'my-events': () => import('./screens/myevents.js').then((m) => m.renderMyEvents),
   payouts: () => import('./screens/payouts.js').then((m) => m.renderPayouts),
+  'admin-payouts': () => import('./screens/adminpayouts.js').then((m) => m.renderAdminPayouts),
   'new-event': () => import('./screens/newevent.js').then((m) => m.renderNewEvent),
   review: () => import('./screens/review.js').then((m) => m.renderReview),
   admin: () => import('./screens/admin.js').then((m) => m.renderAdmin),

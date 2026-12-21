@@ -9,8 +9,11 @@ Everything here must be done, or decided, before real users are invited. Tick ea
 | 1 | Add `PAYSTACK_SECRET_KEY` (live key) in Supabase, Edge Functions, Secrets | Without it no real payment can be taken | You | ☐ |
 | 2 | **Delete** the `PAYMENTS_MODE` secret | While it says `demo` and there is no Paystack key, anyone gets tickets and boosts without paying | You | ☐ |
 | 3 | Turn "Verify JWT" off for `paystack-webhook` and set the webhook URL in Paystack (live) | Paystack must be able to tell the app a payment went through | You | ☐ |
-| 4 | Decide the refund policy and how Hosts are paid out; build payouts and refunds | Built in Sprint 10 (Host picks the refund window; Paystack split pays Hosts; buyer pays the booking fee). Test with `docs/sprint-10-test-cases.md` | You, then Claude | ☑ |
-| 4a | Decide who covers refunds when a Host has already been paid: Paystack takes refunds from plusespot's balance, not the Host's | A cancelled event after payout means plusespot pays buyers back out of its own money | You | ☐ |
+| 4 | Decide the refund policy and how Hosts are paid out; build payouts and refunds | Built in Sprint 10 (Host picks the refund window; buyer pays the booking fee). From 21 Dec Hosts are paid after the event by transfer, not by split (056). Test with `docs/sprint-10-test-cases.md` | You, then Claude | ☑ |
+| 4a | Decide who covers refunds when a Host has already been paid | Decided 21 Dec: no Host is paid before the event ends; the Host is liable for refunds when they cancel; debts come off later payouts, then a 1% reserve (056) | You, then Claude | ☑ |
+| 4c | Switch on Host payouts after the event: dry run, run 056, deploy `checkout`, `paystack-webhook` and the new `release-payouts` (Verify JWT off), run 057, switch on Paystack Transfers and turn off OTP for transfers (README, Host payouts after the event) | Hosts are paid only by this from now on | You | ☐ |
+| 4d | Run `docs/payouts-test-cases.md` (demo mode first, then Paystack test mode) | Proves payouts, holds, levels and debts | You | ☐ |
+| 4e | Ask the lawyer about plusespot holding Hosts' money until each event ends, and the Host-liability wording | The Terms now say so | You | ☐ |
 | 4b | Update the Terms with the refund rules, the 5% commission and the booking fee | Buyers and Hosts must be told | Claude (done 2 Dec: also free songs, line-ups, follows and likes, device storage) | ☑ |
 | 5 | Confirm the boost prices (now R50, R120, R250) | They are placeholders | You | ☑ (confirmed 6 Dec) |
 | 5a | Tickets sell until the last one; the shown "% sold" stops at 90, then "Sold out" (owner's decision, 6 Dec; script 052) | Replaces "sales stop at 90%" | Claude | ☐ |

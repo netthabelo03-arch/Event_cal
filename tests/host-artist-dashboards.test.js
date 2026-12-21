@@ -27,7 +27,7 @@ test('My events: cards with stats and action pills, past events small; My music:
   assert.match(events, /rotatingPicture\(event, clipUrl, 'ev-card__picture'\)/, 'the picture rotates');
   assert.match(events, /addPill\('Cancel event…', cancelPanel\(event, card\), \{ auto: true, danger: true \}\)/, 'cancel is a red pill at the end');
   assert.match(events, /tile\('Takings', \[takings, takingsNote\]\)/);
-  assert.match(events, /past\.slice\(0, 12\)\.map\(pastRow\)/);
+  assert.match(events, /past\.slice\(0, 12\)\.map\(\(event\) => pastRow\(event, payFor\.get\(event\.id\)\)\)/);
   const music = readFileSync(new URL('../src/screens/mymusic.js', import.meta.url), 'utf8');
   assert.match(music, /class: 'mm-hero'/);
   assert.match(music, /songCard\(track, disputes\.filter/);

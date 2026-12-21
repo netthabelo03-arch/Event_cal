@@ -44,7 +44,7 @@ export function menuLinks(profile, admin, on = NOW) {
   if (on.music && isArtist(profile)) links.push({ href: '#/my-music', text: 'My music' });
   // Sellers (050): their applications and the events that want sellers.
   if (profile?.also_seller === true) links.push({ href: '#/stalls', text: 'My stalls' });
-  if (admin === true) links.push({ href: '#/admin', text: 'Admin overview' }, { href: '#/review', text: 'Review inbox' }, { href: '#/finance', text: 'Finance' });
+  if (admin === true) links.push({ href: '#/admin', text: 'Admin overview' }, { href: '#/review', text: 'Review inbox' }, { href: '#/finance', text: 'Finance' }, { href: '#/admin-payouts', text: 'Payouts' });
   return links;
 }
 

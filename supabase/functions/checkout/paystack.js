@@ -56,17 +56,71 @@ export function returnUrl(appUrl, id, kind = 'order') {
 }
 
 /**
- * The split for a ticket payment: the Host's subaccount gets the ticket price
- * less plusespot's 5%; plusespot gets the 5% and the booking fee, and pays
- * Paystack's card fee out of it (bearer "account"). No subaccount (the Host
- * has not added bank details yet) means no split: plusespot receives it all
- * and pays the Host by hand.
- * @param {{ fee_cents: number, booking_fee_cents: number }} order
- * @param {string | null | undefined} subaccountCode
+ * Ticket payments are no longer split (056): every payment lands in
+ * plusespot's Paystack balance, and Hosts are paid after the event by
+ * Paystack Transfer (release-payouts). Kept so an old call cannot split.
+ * @returns {{}}
  */
-export function splitFor(order, subaccountCode) {
-  if (!subaccountCode || !/^ACCT_[A-Za-z0-9]+$/.test(subaccountCode)) return {};
-  return { subaccount: subaccountCode, transaction_charge: order.fee_cents + order.booking_fee_cents, bearer: 'account' };
+export function splitFor() {
+  return {};
+}
+
+/** A payout id we use as the transfer reference (a UUID, like orders). */
+export const isPayoutId = isOrderId;
+
+/**
+ * The transfer request for one payout: from plusespot's balance to the Host's
+ * recipient, with the payout id as the reference so Paystack never sends the
+ * same payout twice.
+ * @param {{ payout_id: string, net_cents: number, recipient_code: string, event_title?: string }} payout
+ */
+export function transferRequest(payout) {
+  if (!isPayoutId(payout?.payout_id)) throw new Error('bad_payout');
+  if (!Number.isInteger(payout.net_cents) || payout.net_cents <= 0) throw new Error('bad_amount');
+  if (!/^RCP_[A-Za-z0-9]+$/.test(String(payout.recipient_code))) throw new Error('bad_recipient');
+  const title = String(payout.event_title ?? '').replace(/\s+/g, ' ').trim();
+  return {
+    source: 'balance',
+    amount: payout.net_cents,
+    currency: 'ZAR',
+    recipient: payout.recipient_code,
+    reference: payout.payout_id,
+    reason: `plusespot payout${title ? `: ${title}` : ''}`.slice(0, 100),
+  };
+}
+
+/**
+ * What Paystack's status for a transfer means for a payout. Anything we do not
+ * know stays "pending": the payout is checked again later and is never sent twice.
+ * @returns {'paid' | 'pending' | 'failed'}
+ */
+export function transferOutcome(status) {
+  const value = String(status ?? '').toLowerCase();
+  if (value === 'success') return 'paid';
+  if (value === 'failed' || value === 'reversed' || value === 'abandoned' || value === 'rejected') return 'failed';
+  return 'pending';
+}
+
+/**
+ * What a Paystack transfer webhook means for us, or null if it is not about one
+ * of our payouts.
+ * @returns {{ payoutId: string, result: 'paid' | 'failed', transferCode: string | null, failure: string | null } | null}
+ */
+export function transferResultFrom(event) {
+  const result = { 'transfer.success': 'paid', 'transfer.failed': 'failed', 'transfer.reversed': 'failed' }[event?.event];
+  if (!result) return null;
+  const data = event.data ?? {};
+  if (!isPayoutId(data.reference)) return null;
+  const failure = result === 'failed' ? String(data.reason || data.gateway_response || (event.event === 'transfer.reversed' ? 'Reversed by the bank' : 'Transfer failed')).slice(0, 300) : null;
+  return { payoutId: data.reference, result, transferCode: data.transfer_code ? String(data.transfer_code).slice(0, 60) : null, failure };
+}
+
+/**
+ * The transfer recipient for a Host's bank account (South Africa: type "basa").
+ * @param {{ bank_code: string, account_number: string, business_name: string }} details
+ */
+export function recipientRequest(details) {
+  return { type: 'basa', name: details.business_name, account_number: details.account_number, bank_code: details.bank_code, currency: 'ZAR' };
 }
 
 /**

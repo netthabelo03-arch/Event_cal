@@ -12,7 +12,8 @@ There are three roles:
 
 - A clip is at most 30 seconds long.
 - In the Discover feed a clip plays for 5 seconds, then the feed moves to the next one.
-- Posting a clip is free. Hosts pay 5% of every ticket sold; buyers pay no booking fee.
+- Posting a clip is free. Hosts pay 5% of every ticket sold; buyers pay the booking fee (the card fee).
+- No Host is paid before their event ends (see Host payouts after the event).
 - Hosts and artists can pay to boost a clip. Boosted clips are labelled "Promoted".
 - Launch city: Johannesburg.
 
@@ -223,6 +224,28 @@ You need Node.js 20 or newer. Nothing has to be installed.
 ```
 npm test
 ```
+
+## Host payouts after the event (056, 21 Dec 2026)
+
+No Host is paid before their event ends. Ticket money waits in plusespot's Paystack balance (no split at checkout); after the end the `release-payouts` function pays each Host by Paystack Transfer:
+
+- **New Hosts** (fewer than 2 finished events): everything 3 days after the end.
+- **Trusted Hosts** (2 or more): 80% 1, 2 or 3 hours after the end (an Admin chooses per event; default 1 hour), the rest 3 days after.
+- A Host who cancels an event owes plusespot the card fees on the refunds (the booking fees given back to buyers), taken from their next payouts.
+- **Paused Hosts** (cancelled an event, or owe plusespot more than is waiting for them, or paused by an Admin): nothing until an Admin clears them.
+
+Admins control everything under **Menu → Payouts** (`#/admin-payouts`): the hours per event, hold and release an event's payout, a Host's level, money a Host owes (taken from their next payouts) and covering it from the reserve. Every change needs a reason and is logged. The reserve takes 1% of each event's ticket money out of plusespot's 5% until it holds R20,000. The numbers are in `supabase/056_payouts_after_event.sql` and `src/rules/payouts.js`; keep the two the same. Orders paid before 056 were already split to their Hosts and are never paid again.
+
+Setting it up (in this order):
+
+1. **Dry run.** In Supabase, SQL Editor, paste `supabase/tests/056_dryrun.sql` and Run. The answer must be an error that starts with `DRYRUN OK` (it changes nothing).
+2. **Database.** Paste `supabase/056_payouts_after_event.sql` and Run.
+3. **Functions.** Deploy `checkout` and `paystack-webhook` again (their `index.ts` and `paystack.js` changed). Create a new function `release-payouts` with `index.ts` and `paystack.js` from `supabase/functions/release-payouts/`, and turn **off** "Enforce JWT verification" for it (it checks the project's secret key, like `send-reminders`).
+4. **Schedule.** Paste `supabase/057_schedule_payouts.sql` and Run: the payouts run every 15 minutes.
+5. **Paystack.** Make sure Transfers are switched on for the account, and turn off OTP for transfers (Settings → Preferences), or every transfer waits for a code. In the webhook, nothing changes: transfer results come to the same address.
+6. **Hosts.** Hosts who saved bank details before 056 see "Confirm your bank details again" in My events and must save them once more (they become a transfer recipient).
+
+In demo mode (`PAYMENTS_MODE = demo`) payouts are recorded as paid without moving money or needing bank details. Test with `docs/payouts-test-cases.md`.
 
 ## Deploying
 

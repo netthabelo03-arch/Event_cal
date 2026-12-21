@@ -1,7 +1,8 @@
 // Edge Function: paystack-webhook.
 // Paystack calls this address when a payment succeeds, even if the buyer
-// closed the page before coming back to the app, and when a refund is
-// processed or fails. The signature proves the
+// closed the page before coming back to the app, when a refund is processed
+// or fails, and when a payout to a Host (a transfer, 056) succeeds, fails or
+// is reversed. The signature proves the
 // call came from Paystack; anything unsigned is refused.
 //
 // Secret: PAYSTACK_SECRET_KEY.
@@ -10,7 +11,7 @@
 //   https://tylodszndhehbiedlqjp.supabase.co/functions/v1/paystack-webhook
 
 import { withSupabase } from 'npm:@supabase/server@^1';
-import { PAYSTACK_API, verifySignature, paidOrderFrom, refundResultFrom } from './paystack.js';
+import { PAYSTACK_API, verifySignature, paidOrderFrom, refundResultFrom, transferResultFrom } from './paystack.js';
 
 export default {
   fetch: withSupabase({ auth: 'none' }, async (req, ctx) => {
@@ -48,6 +49,14 @@ export default {
     if (refund) {
       const { error } = await ctx.supabaseAdmin.rpc('record_refund', { p_order_id: refund.orderId, p_result: refund.result });
       if (error) return new Response('could not record refund', { status: 500 });
+    }
+    // A payout to a Host finished, failed or was reversed (056).
+    const transfer = transferResultFrom(event);
+    if (transfer) {
+      const { error } = await ctx.supabaseAdmin.rpc('record_payout', {
+        p_payout_id: transfer.payoutId, p_result: transfer.result, p_transfer_code: transfer.transferCode, p_failure: transfer.failure,
+      });
+      if (error) return new Response('could not record payout', { status: 500 });
     }
     return new Response('ok');
   }),

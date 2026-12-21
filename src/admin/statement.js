@@ -63,7 +63,7 @@ export function statementSheets(f, today) {
   put({ v: 'TICKET MONEY HANDLED (not plusespot income)', s: S.heading }, { v: 'Amount', s: S.heading }, { v: 'Note', s: S.heading });
   put('Paid by ticket buyers', { v: R(f.buyers_paid_cents), s: S.money }, 'Collected by Paystack at checkout and split at once; plusespot never holds it');
   put('  of which card processing fees (Paystack)', { v: R(f.card_fee_cents), s: S.money }, 'Paid by the buyer on top of the ticket price');
-  put("  of which hosts' share", { v: R(f.hosts_share_cents), s: S.money }, `Paid by Paystack straight to ${f.hosts} host${Number(f.hosts) === 1 ? '' : 's'}' bank accounts`);
+  put("  of which hosts' share", { v: R(f.hosts_share_cents), s: S.money }, `Paid after each event by Paystack Transfer to ${f.hosts} host${Number(f.hosts) === 1 ? '' : 's'}' bank accounts (split at checkout before 21 Dec 2026)`);
   put('  of which plusespot commission (5%)', { v: R(f.ticket_fee_cents), s: S.money }, 'The same amount as under Income');
   put('Refunded to buyers', { v: R(f.refunded_cents), s: S.money }, `${f.refunds} refunded order${Number(f.refunds) === 1 ? '' : 's'}; a refunded order earns plusespot nothing`);
 
