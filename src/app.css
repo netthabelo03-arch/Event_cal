@@ -2519,3 +2519,23 @@ img.is-whole, video.is-whole { object-fit: contain; }
 @media (min-width: 1024px) {
   .install-card { left: auto; right: 24px; bottom: 96px; width: 380px; }
 }
+
+/* Host payouts (056): Admin Payouts screen and the money line on a Host's event. */
+.pay-body { display: flex; flex-direction: column; gap: 16px; }
+.pay-row { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 14px; background: var(--veil); }
+.pay-row__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.pay-row__head p { margin: 2px 0 0; }
+.pay-row__chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.pay-row__money { margin: 0; font-size: 14px; }
+.pay-row__controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-start; }
+.pay-reason { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pay-reason .input { min-width: 0; flex: 1 1 220px; }
+.input--small { padding: 6px 10px; font-size: 13px; width: auto; }
+.pay-debt { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--veil); }
+.pay-debt p { margin: 0; }
+.pay-line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; font-size: 13px; }
+.pay-line__money { font-weight: 700; }
+.pay-log { margin: 0; font-size: 13px; }
+.ev-pay { margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 13px; background: var(--veil); }
+.ev-pay--ok { background: var(--color-success-bg); }
+.ev-pay--warn { background: var(--tint-orange-bg); color: var(--color-warning); }

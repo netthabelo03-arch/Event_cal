@@ -145,7 +145,7 @@ export function savePayout(details) {
 /** Where the signed-in Host is paid (bank and last 4 digits), or null. */
 export async function getMyPayout(userId) {
   const client = await getClient();
-  const { data, error } = await client.from('host_payouts').select('business_name, bank_name, account_last4, updated_at').eq('host_id', userId).maybeSingle();
+  const { data, error } = await client.from('host_payouts').select('business_name, bank_name, account_last4, updated_at, recipient_code').eq('host_id', userId).maybeSingle();
   if (error) throw error;
   return data;
 }

@@ -10,7 +10,7 @@ import { switchedOff, NOW } from './switches.js';
 const DISCOVER = { screen: 'discover' };
 
 /** Screens whose address is just their name, like "#/signin". */
-const NAMED_SCREENS = ['signup', 'signin', 'forgot', 'new-password', 'profile', 'my-events', 'new-event', 'review', 'feed', 'search', 'reminders', 'tickets', 'stalls', 'my-music', 'new-track', 'terms', 'privacy', 'payouts', 'admin', 'finance'];
+const NAMED_SCREENS = ['signup', 'signin', 'forgot', 'new-password', 'profile', 'my-events', 'new-event', 'review', 'feed', 'search', 'reminders', 'tickets', 'stalls', 'my-music', 'new-track', 'terms', 'privacy', 'payouts', 'admin', 'finance', 'admin-payouts'];
 
 /** The kinds of item that have a details screen. */
 export const ITEM_KINDS = ['event', 'host', 'artist', 'track'];
@@ -21,7 +21,7 @@ const ITEM_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Screens that only a signed-in person may open. */
-export const PROTECTED_SCREENS = ['profile', 'new-password', 'my-events', 'new-event', 'review', 'reminders', 'tickets', 'order', 'scan', 'stalls', 'sellers', 'my-music', 'new-track', 'edit-track', 'edit-event', 'payouts', 'admin', 'finance'];
+export const PROTECTED_SCREENS = ['profile', 'new-password', 'my-events', 'new-event', 'review', 'reminders', 'tickets', 'order', 'scan', 'stalls', 'sellers', 'my-music', 'new-track', 'edit-track', 'edit-event', 'payouts', 'admin', 'finance', 'admin-payouts'];
 
 /**
  * Where a person may be sent back to after logging in: the screens that need
@@ -37,7 +37,7 @@ export const GUEST_SCREENS = ['signup', 'signin', 'forgot'];
 export const SHOWCASE_SCREENS = [...GUEST_SCREENS, 'new-password'];
 
 /** Screens that use the full width on big screens. */
-export const WIDE_SCREENS = ['discover', 'detail', 'search', 'review', 'admin', 'finance', 'reminders', 'my-events', 'my-music', 'tickets', 'new-event', 'edit-event', 'stalls', 'sellers'];
+export const WIDE_SCREENS = ['discover', 'detail', 'search', 'review', 'admin', 'finance', 'admin-payouts', 'reminders', 'my-events', 'my-music', 'tickets', 'new-event', 'edit-event', 'stalls', 'sellers'];
 
 /** The feed's sections besides Events, which is the plain "#/feed". */
 export const FEED_SECTIONS = ['music'];

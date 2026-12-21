@@ -19,8 +19,12 @@
 //     A Host cancels their own upcoming event; every buyer is refunded in full.
 //   { action: 'payout_banks' }                       (Hosts: the banks Paystack pays into)
 //   { action: 'payout_save', bank_code, account_number, business_name }
-//     A Host adds or changes the bank account their ticket money is paid into.
-//     Paystack keeps the account number; we keep only its last 4 digits.
+//     A Host adds or changes the bank account their ticket money is paid into
+//     (a Paystack transfer recipient). Paystack keeps the account number; we
+//     keep only its last 4 digits.
+//
+// Ticket money is not split at checkout (056): it all lands in plusespot's
+// Paystack balance, and Hosts are paid after the event by release-payouts.
 //
 // Secrets: PAYSTACK_SECRET_KEY (sk_test_... while testing), APP_URL.
 // Demo payments (no real money): leave PAYSTACK_SECRET_KEY out and set
@@ -28,7 +32,7 @@
 // Keep "Verify JWT" on for this function: only signed-in people may call it.
 
 import { withSupabase } from 'npm:@supabase/server@^1';
-import { PAYSTACK_API, isOrderId, paidOrderFrom, paymentMode, returnUrl, splitFor, checkBankDetails } from './paystack.js';
+import { PAYSTACK_API, isOrderId, paidOrderFrom, paymentMode, returnUrl, checkBankDetails, recipientRequest } from './paystack.js';
 
 const env = (name) => Deno.env.get(name) ?? '';
 const fail = (message, status = 400) => Response.json({ error: message }, { status });
@@ -67,14 +71,6 @@ async function payBack(ctx, mode, orderId, cents, reason) {
     await ctx.supabaseAdmin.rpc('record_refund', { p_order_id: orderId, p_result: result });
     return result === 'undo' ? 'undone' : 'failed';
   }
-}
-
-/** The order a payment is for, then the Paystack split for its Host (if they added bank details). */
-async function splitForOrder(ctx, orderId) {
-  const { data: order } = await ctx.supabaseAdmin.from('orders').select('fee_cents, booking_fee_cents, events(host_id)').eq('id', orderId).maybeSingle();
-  if (!order?.events?.host_id) return {};
-  const { data: payout } = await ctx.supabaseAdmin.from('host_payouts').select('subaccount_code').eq('host_id', order.events.host_id).maybeSingle();
-  return splitFor(order, payout?.subaccount_code);
 }
 
 /** Whether the signed-in person is a Host. */
@@ -116,8 +112,7 @@ export default {
             reference: order.order_id,
             callback_url: returnUrl(env('APP_URL'), order.order_id),
             metadata: { order_id: order.order_id },
-            // The Host's share goes straight to their bank (see splitFor).
-            ...(await splitForOrder(ctx, order.order_id)),
+            // No split: the money waits in plusespot's balance until after the event (056).
           }),
         });
         return Response.json({ order_id: order.order_id, status: 'pending', authorization_url: payment.authorization_url });
@@ -251,32 +246,21 @@ export default {
       if (!checked.ok) return fail(checked.error);
       const details = checked.value;
       const hostId = ctx.userClaims?.id ?? ctx.userClaims?.sub;
-      const { data: current } = await ctx.supabaseAdmin.from('host_payouts').select('subaccount_code').eq('host_id', hostId).maybeSingle();
-      const fields = {
-        business_name: details.business_name,
-        settlement_bank: details.bank_code,
-        account_number: details.account_number,
-        percentage_charge: 5,
-        description: `plusespot Host ${hostId}`,
-        ...(ctx.userClaims?.email ? { primary_contact_email: ctx.userClaims.email } : {}),
-      };
-      let account;
+      let recipient;
       try {
-        account = current?.subaccount_code
-          ? await paystack(`/subaccount/${encodeURIComponent(current.subaccount_code)}`, { method: 'PUT', body: JSON.stringify(fields) })
-          : await paystack('/subaccount', { method: 'POST', body: JSON.stringify(fields) });
+        recipient = await paystack('/transferrecipient', { method: 'POST', body: JSON.stringify(recipientRequest(details)) });
       } catch (problem) {
         return fail(`bank_details_refused: ${problem.message}`, 400);
       }
       const saved = {
         host_id: hostId,
-        subaccount_code: String(account?.subaccount_code ?? current?.subaccount_code ?? ''),
+        recipient_code: String(recipient?.recipient_code ?? ''),
         business_name: details.business_name,
-        bank_name: String(account?.settlement_bank ?? body.bank_name ?? 'Bank').slice(0, 80),
+        bank_name: String(recipient?.details?.bank_name ?? body.bank_name ?? 'Bank').slice(0, 80),
         account_last4: details.account_number.slice(-4),
         updated_at: new Date().toISOString(),
       };
-      if (!saved.subaccount_code) return fail('bank_details_refused', 502);
+      if (!/^RCP_[A-Za-z0-9]+$/.test(saved.recipient_code)) return fail('bank_details_refused', 502);
       const { error } = await ctx.supabaseAdmin.from('host_payouts').upsert(saved);
       if (error) return fail(error.message, 500);
       return Response.json({ status: 'saved', bank_name: saved.bank_name, account_last4: saved.account_last4 });

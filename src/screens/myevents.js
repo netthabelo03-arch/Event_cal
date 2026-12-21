@@ -8,6 +8,8 @@ import { listMyEvents, requestEventEnd, latestEndRequest, clipUrl } from '../eve
 import { rotatingPicture } from '../events/rotator.js';
 import { photoUrl } from '../events/photos.js';
 import { addTicketTypes, cancelEvent, eventTakings, getMyPayout, setRefundDays } from '../tickets/api.js';
+import { loadMyPayouts } from '../admin/payouts.js';
+import { hostPayoutLine, levelText } from '../rules/payouts.js';
 import { REFUND_CHOICES, refundPolicyLabel } from '../rules/fees.js';
 import { ticketEditor } from '../tickets/editor.js';
 import { formatRand, moneyErrorMessage } from '../tickets/rules.js';
@@ -298,7 +300,7 @@ function cancelPanel(event, row) {
       );
     });
     area.replaceChildren(
-      el('p', { class: 'event-row__meta', text: 'This cannot be undone. The event leaves Discover, every ticket stops working, and every buyer gets their money back in full, booking fee included. Refunds come out of your sales.' }),
+      el('p', { class: 'event-row__meta', text: 'This cannot be undone. The event leaves Discover, every ticket stops working, and every buyer gets their money back in full, booking fee included. As the Host you are responsible for paying every buyer back: the refunds come out of your sales, and anything they do not cover you owe plusespot. Your payouts pause until plusespot has spoken to you.' }),
       problem,
       el('div', { class: 'confirm-row' }, [keep, sure]),
     );
@@ -364,7 +366,7 @@ function statTiles(event) {
  * details, the numbers, then a row of actions. Managing panels (boost,
  * line-up, refund rule, more time, cancel) open in a drawer under the row.
  */
-function eventCard(event) {
+function eventCard(event, pay) {
   const upcoming = Date.parse(event.starts_at) > Date.now();
   const running = (event.status === 'live' || event.status === 'in_review') && !event.cancelled_at && Date.parse(event.ends_at ?? event.starts_at) > Date.now();
   const hasTickets = Array.isArray(event.ticket_types) && event.ticket_types.length > 0;
@@ -388,6 +390,9 @@ function eventCard(event) {
     parts.push(el('p', { class: 'ev-card__reason' }, [el('strong', { text: 'Reason: ' }), event.reject_reason]));
   }
   if (event.status === 'live' || event.status === 'cancelled') parts.push(statTiles(event));
+  // When the Host's ticket money is paid (056): always after the event ends.
+  const line = event.status === 'live' ? hostPayoutLine(pay) : null;
+  if (line) parts.push(el('p', { class: `ev-pay ev-pay--${line.tone}`, text: line.text }));
   if (!hasTickets && (event.status === 'live' || event.status === 'in_review') && upcoming) {
     parts.push(el('div', { class: 'ev-card__prompt' }, [
       el('span', { text: event.status === 'live' ? 'No tickets yet. Add them and sales start right away.' : 'No tickets yet. Add them now so sales start the moment it goes live.' }),
@@ -448,13 +453,16 @@ function eventCard(event) {
 }
 
 /** A past or cancelled event: one small grey line. */
-function pastRow(event) {
+function pastRow(event, pay) {
   const types = Array.isArray(event.ticket_types) ? event.ticket_types : [];
   const sold = types.reduce((sum, type) => sum + type.sold, 0);
   const total = types.reduce((sum, type) => sum + type.quantity, 0);
   const { node: picture } = eventStill(event);
   const note = el('span', { class: 'event-row__meta', text: event.status === 'cancelled' ? 'Cancelled' : `${formatWhen(event.starts_at)}${total ? ` · ${sold} / ${total} sold` : ''}` });
-  if (event.status !== 'cancelled') {
+  const line = event.status === 'live' ? hostPayoutLine(pay) : null;
+  if (line) {
+    note.textContent += ` · ${line.text}`;
+  } else if (event.status !== 'cancelled') {
     eventTakings(event.id).then((t) => {
       if (t && t.paid_orders > 0) note.textContent += ` · ${formatRand(Number(t.tickets_cents) - Number(t.commission_cents))} yours`;
     }).catch(() => {});
@@ -599,15 +607,26 @@ async function doorDevicesCard(userId) {
   ]);
 }
 
-/** Where the Host's ticket money goes: their bank, or a nudge to add it. */
-async function payoutCard(userId) {
+/**
+ * Where the Host's ticket money goes and when (056: always after the event):
+ * their bank, or a nudge to add it. Bank details saved before 056 must be
+ * saved once more (Paystack now pays by transfer).
+ */
+async function payoutCard(userId, pay) {
   const payout = await getMyPayout(userId).catch(() => null);
-  return el('a', { href: '#/payouts', class: `ev-setup${payout ? ' ev-setup--on' : ' ev-setup--warn'}` }, [
+  const ready = Boolean(payout?.recipient_code);
+  const level = pay?.level ?? 'new';
+  const debt = Number(pay?.debt_cents) || 0;
+  const title = !payout ? 'Add your bank details' : !ready ? 'Confirm your bank details again' : `Payouts go to ${payout.bank_name} ···· ${payout.account_last4}`;
+  const note = !payout ? 'So your ticket money reaches you after each event'
+    : !ready ? 'We changed how Hosts are paid: save your bank details once more'
+    : `${levelText(level)}${debt > 0 ? ` · You owe plusespot R${Math.round(debt / 100)}; it comes off your next payout` : ''}`;
+  return el('a', { href: '#/payouts', class: `ev-setup${ready && level !== 'paused' ? ' ev-setup--on' : ' ev-setup--warn'}` }, [
     el('span', { class: 'ev-setup__text' }, [
-      el('span', { class: 'ev-setup__title', text: payout ? `Payouts go to ${payout.bank_name} ···· ${payout.account_last4}` : 'Add your bank details' }),
-      el('span', { class: 'ev-setup__note', text: payout ? 'Paid the next business day after each sale, less 5%' : 'So your ticket money reaches you automatically' }),
+      el('span', { class: 'ev-setup__title', text: title }),
+      el('span', { class: 'ev-setup__note', text: note }),
     ]),
-    el('span', { class: 'button button--quiet button--small', text: payout ? 'Change' : 'Add' }),
+    el('span', { class: 'button button--quiet button--small', text: payout ? (ready ? 'Change' : 'Confirm') : 'Add' }),
   ]);
 }
 
@@ -652,12 +671,14 @@ export async function renderMyEvents({ session }) {
     : [[count('live'), 'live'], [count('in_review'), 'in review'], [count('rejected'), 'sent back'], [past.length, 'past']].filter(([n]) => n > 0).map(([n, word]) => `${n} ${word}`).join(' · ') });
 
   const head = el('header', { class: 'admin-head' }, [el('div', {}, [title, sub]), promote]);
-  const setup = el('section', { class: 'ev-setups', 'aria-label': 'Set-up' }, [await payoutCard(session.user.id), await doorDevicesCard(session.user.id)]);
+  const pay = await loadMyPayouts().catch(() => null);
+  const payFor = new Map((pay?.events ?? []).map((item) => [item.event_id, item]));
+  const setup = el('section', { class: 'ev-setups', 'aria-label': 'Set-up' }, [await payoutCard(session.user.id, pay), await doorDevicesCard(session.user.id)]);
   if (events.length === 0) return [bar, back, head, setup];
 
   // Filters: all, live, in review, sent back.
   const filters = el('div', { class: 'inbox__tabs', role: 'group', 'aria-label': 'Show' });
-  const cards = current.map((event) => ({ event, node: eventCard(event) }));
+  const cards = current.map((event) => ({ event, node: eventCard(event, payFor.get(event.id)) }));
   const list = el('div', { class: 'ev-list' }, cards.map((item) => item.node));
   let filter = 'all';
   const draw = () => {
@@ -679,7 +700,7 @@ export async function renderMyEvents({ session }) {
     ...(current.length > 0 ? [filters, list] : []),
     ...(past.length > 0 ? [el('section', { class: 'rem-section rem-section--past', 'aria-label': 'Past events' }, [
       el('h2', { class: 'rem-section__title', text: 'Past events' }),
-      el('div', { class: 'ev-past-grid' }, past.slice(0, 12).map(pastRow)),
+      el('div', { class: 'ev-past-grid' }, past.slice(0, 12).map((event) => pastRow(event, payFor.get(event.id)))),
     ])] : []),
   ];
 }

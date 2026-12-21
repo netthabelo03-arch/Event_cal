@@ -1,7 +1,7 @@
 // Get paid: a Host adds the bank account their ticket money goes to. The
-// details go to Paystack, which pays the Host's share of every sale (ticket
-// price less plusespot's 5%) the next business day. plusespot keeps only the
-// bank's name and the last 4 digits of the account.
+// details go to Paystack. After each event ends (never before), plusespot pays
+// the Host's share (ticket price less plusespot's 5%) into it by Paystack
+// Transfer (056). plusespot keeps only the bank's name and the last 4 digits.
 
 import { isHost } from '../roles.js';
 import { getMyPayout, payoutBanks, savePayout } from '../tickets/api.js';
@@ -22,9 +22,11 @@ export async function renderPayouts({ session }) {
   }
 
   const current = await getMyPayout(session.user.id).catch(() => null);
-  const intro = el('p', { class: 'lead', text: 'Your share of each ticket sale (the ticket price less plusespot\'s 5%) is paid by Paystack into this account the next business day. Buyers pay the card fee.' });
+  const intro = el('p', { class: 'lead', text: 'Your share of the ticket money (the ticket price less plusespot\'s 5%) is paid into this account after each event ends, never before. New Hosts are paid 3 days after the end. After your first 2 events, 80% comes about an hour after the end (plusespot may set up to 3 hours) and the rest 3 days after. Buyers pay the card fee.' });
   const now = current
-    ? el('p', { class: 'notice', text: `Now paid to ${current.bank_name}, account ending ${current.account_last4} (${current.business_name}).` })
+    ? el('p', { class: 'notice', text: current.recipient_code
+      ? `Now paid to ${current.bank_name}, account ending ${current.account_last4} (${current.business_name}).`
+      : `We changed how Hosts are paid. Please save your bank details once more (now: ${current.bank_name}, account ending ${current.account_last4}).` })
     : null;
 
   let banks = [];
@@ -68,7 +70,7 @@ export async function renderPayouts({ session }) {
         account.input.value = '';
         heading.textContent = 'Bank details saved';
         form.replaceWith(el('div', { class: 'stack' }, [
-          el('p', { class: 'lead', role: 'status', text: `Ticket money will be paid to ${saved.bank_name}, account ending ${saved.account_last4}.` }),
+          el('p', { class: 'lead', role: 'status', text: `Ticket money will be paid to ${saved.bank_name}, account ending ${saved.account_last4}, after each event ends.` }),
           el('a', { href: '#/my-events', class: 'button button--primary', text: 'Back to my events' }),
         ]));
       } catch (error) {

@@ -56,7 +56,7 @@ function flow(f) {
   return el('section', { class: 'admin-card', 'aria-labelledby': 'fin-flow' }, [
     el('div', { class: 'admin-card__head' }, [
       el('h2', { id: 'fin-flow', class: 'admin-card__title', text: 'Where ticket money went' }),
-      el('span', { class: 'event-row__meta', text: 'Paystack splits each payment at checkout. Hosts are paid straight to their bank.' }),
+      el('span', { class: 'event-row__meta', text: 'Ticket money waits in plusespot\'s Paystack balance until each event ends; Hosts are then paid by transfer (see Payouts).' }),
     ]),
     el('div', { class: 'fin-flow__bar', role: 'img', 'aria-label': `Buyers paid ${rand(paid)}: card fees ${rand(f.card_fee_cents)}, hosts ${rand(f.hosts_share_cents)}, plusespot ${rand(f.ticket_fee_cents)}` }, [
       part(f.card_fee_cents, 'fin-key--card'), part(f.hosts_share_cents, 'fin-key--hosts'), part(f.ticket_fee_cents, 'fin-key--ours'),
